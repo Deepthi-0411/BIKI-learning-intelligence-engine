@@ -1,0 +1,7 @@
+* text=auto eol=lf
+
+# Binary assets: never normalise
+*.pdf  binary
+*.png  binary
+*.webp binary
+*.jpg  binary
