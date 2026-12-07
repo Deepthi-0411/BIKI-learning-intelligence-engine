@@ -1,0 +1,114 @@
+"""Settings validation and secret handling. No database needed."""
+
+from __future__ import annotations
+
+import logging
+
+import pytest
+from fastapi.testclient import TestClient
+from pydantic import ValidationError
+
+from app.core.config import Settings
+from app.main import create_app
+
+ENV_VARS = (
+    "DATABASE_URL",
+    "POSTGRES_DB",
+    "POSTGRES_USER",
+    "POSTGRES_PASSWORD",
+    "POSTGRES_HOST",
+    "POSTGRES_PORT",
+    "GEMINI_API_KEY",
+    "GEMINI_GENERATION_MODEL",
+    "GEMINI_EMBEDDING_MODEL",
+    "EMBEDDING_DIMENSIONS",
+    "APP_ENV",
+    "LOG_LEVEL",
+)
+PASSWORD = "Sup3r-Secret-Pw!"
+API_KEY = "AIza-fake-key-for-tests-only"
+
+
+@pytest.fixture(autouse=True)
+def clean_env(monkeypatch: pytest.MonkeyPatch) -> None:
+    for name in ENV_VARS:
+        monkeypatch.delenv(name, raising=False)
+
+
+def make(**kwargs: object) -> Settings:
+    # _env_file=None: ignore the developer's .env files so tests are deterministic.
+    return Settings(_env_file=None, **kwargs)
+
+
+def test_missing_database_config_gives_clear_error() -> None:
+    with pytest.raises(ValidationError) as exc:
+        make()
+    message = str(exc.value)
+    assert "Database is not configured" in message
+    for name in ("POSTGRES_DB", "POSTGRES_USER", "POSTGRES_PASSWORD", "DATABASE_URL"):
+        assert name in message
+
+
+def test_partially_missing_values_are_named() -> None:
+    with pytest.raises(ValidationError) as exc:
+        make(postgres_db="x", postgres_user="u")
+    assert "POSTGRES_PASSWORD" in str(exc.value)
+    assert "POSTGRES_USER," not in str(exc.value)
+
+
+def test_url_built_from_postgres_parts_uses_psycopg3() -> None:
+    s = make(postgres_db="biki", postgres_user="u", postgres_password=PASSWORD)
+    url = s.sqlalchemy_url
+    assert url.drivername == "postgresql+psycopg"
+    assert (url.host, url.port, url.database, url.username) == ("127.0.0.1", 5433, "biki", "u")
+
+
+def test_plain_postgresql_database_url_is_normalised(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("DATABASE_URL", f"postgresql://u:{PASSWORD}@db.example:5432/biki")
+    s = make()
+    assert s.sqlalchemy_url.drivername == "postgresql+psycopg"
+
+
+def test_model_ids_come_from_environment(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("GEMINI_GENERATION_MODEL", "some-other-model")
+    monkeypatch.setenv("GEMINI_EMBEDDING_MODEL", "some-embedding-model")
+    s = make(postgres_db="d", postgres_user="u", postgres_password="p")
+    assert s.gemini_generation_model == "some-other-model"
+    assert s.gemini_embedding_model == "some-embedding-model"
+
+
+def test_embedding_dimension_must_match_schema() -> None:
+    with pytest.raises(ValidationError, match="vector\\(768\\)"):
+        make(postgres_db="d", postgres_user="u", postgres_password="p", embedding_dimensions=1536)
+
+
+def test_blank_api_key_means_not_configured() -> None:
+    s = make(postgres_db="d", postgres_user="u", postgres_password="p", gemini_api_key="  ")
+    assert s.gemini_api_key is None
+    assert s.gemini_key_configured is False
+
+
+def test_secrets_never_appear_in_repr_or_safe_url() -> None:
+    s = make(postgres_db="d", postgres_user="u", postgres_password=PASSWORD, gemini_api_key=API_KEY)
+    for rendered in (repr(s), str(s), s.model_dump_json(), s.database_url_for_logs()):
+        assert PASSWORD not in rendered
+        assert API_KEY not in rendered
+    assert s.gemini_key_configured is True
+
+
+def test_secrets_never_appear_in_startup_logs(caplog: pytest.LogCaptureFixture, capsys) -> None:
+    s = make(
+        postgres_db="d",
+        postgres_user="u",
+        postgres_password=PASSWORD,
+        postgres_port=1,
+        gemini_api_key=API_KEY,
+        app_env="test",
+    )
+    with caplog.at_level(logging.INFO), TestClient(create_app(s)) as c:
+        c.get("/health")
+    out = capsys.readouterr().out
+    assert "starting biki-academic-ai" in caplog.text
+    for text in (caplog.text, out):
+        assert PASSWORD not in text
+        assert API_KEY not in text
