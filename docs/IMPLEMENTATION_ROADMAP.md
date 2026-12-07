@@ -20,7 +20,7 @@ Status legend: ☐ not started · ◐ in progress · ☑ verified
 ## M2 — Backend foundation
 **Files:** `docker-compose.yml`, `.gitignore`, `backend/pyproject.toml`, `backend/.env.example`, `backend/app/{main.py, core/config.py, core/logging.py, database/session.py, models/*.py}`, `backend/alembic/*`, `backend/tests/test_health.py`
 **Done when:**
-- `docker compose up -d db` gives a healthy Postgres with pgvector, and `CREATE EXTENSION vector` succeeds.
+- `docker compose up -d` gives a healthy `postgres` service (pgvector image); the extension is created by the initial migration, not by hand.
 - `uv run alembic upgrade head` creates all 6 tables + the HNSW index; `alembic downgrade base` works.
 - `GET /health` returns DB status + the pgvector version; pytest passes against the real DB.
 - First commit (initial structure + docs).

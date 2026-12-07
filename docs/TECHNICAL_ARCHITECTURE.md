@@ -21,7 +21,7 @@ Status: Milestone 1 design. Sections marked *(L2)* are designed now and built af
 | Embeddings | `gemini-embedding-2`, `output_dimensionality=768` | Recommended current model. 768 dims keep the HNSW index small with little quality loss, and the vector gets L2-normalised before storage. Uses document/query **text prefixes** (the model rejects `task_type`) |
 | Parsing | PyMuPDF (PDF), BeautifulSoup4 + lxml (HTML) | Required by the brief; PyMuPDF keeps page numbers for citations |
 | Frontend | React + TypeScript + Vite (versions from the current `create-vite` template, recorded in M7), plain CSS, `fetch` | Required. No UI kit or state library needed at this size |
-| Tooling | `uv` (Python 3.12 pinned), npm, Docker Compose, pytest, Vitest | Reproducible local setup |
+| Tooling | `uv` (Python 3.14 pinned, see ASSESSMENT_ANALYSIS D8), npm, Docker Compose, pytest, Vitest | Reproducible local setup |
 
 The embedding model and dimension are stored per chunk (`embedding_model`, `embedding_dim`). Retrieval refuses to run if the query embedding config doesn't match the stored config, so a model change forces re-ingestion instead of silently mixing vector spaces.
 

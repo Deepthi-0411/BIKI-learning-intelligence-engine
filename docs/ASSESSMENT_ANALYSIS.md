@@ -136,5 +136,5 @@ The example conversation in the reference (bus braking → seat belt) is an iner
 | D5 | Docker daemon not running. | **Blocker for Milestone 2 DB work.** Docker Desktop must be started. |
 | D6 | Imported historical sessions contain unverified tutor turns. | Imported sessions are **read-only**. Live conversation happens in live sessions; historical turns are never injected into LLM prompts as truth. |
 | D7 | Temperature cannot be pinned on current models. | "Comparable settings" for Direct vs RAG means same model, same defaults and same output cap. Variance is disclosed. |
-| D8 | Local Python is 3.14 (very new; some wheels may lag). | Backend pins Python 3.12 via `uv`. |
+| D8 | Local Python is 3.14 (very new; some wheels may lag). | **Revised in M2:** every dependency installed on 3.14.4 from native `cp314` wheels (none built from source), so the backend pins Python 3.14 via `backend/.python-version`; uv fetches it on other machines. Re-check when M4 adds PyMuPDF/lxml/google-genai. |
 | D9 | Empty placeholder files exist (`docs/architect-review/*`, `README.md`, `docker-compose.yml`, `.gitignore`, `backend/.env.example`, `docs/API_DOCUMENTATION.md`, `docs/SOURCE_INVENTORY.md`). | They will be filled in during the milestones that own them. `docs/architect-review/` is not in the brief, so it is left untouched. |
