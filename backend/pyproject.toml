@@ -47,3 +47,7 @@ known-first-party = ["app"]
 testpaths = ["tests"]
 pythonpath = ["."]
 addopts = "-ra"
+filterwarnings = [
+    # FastAPI's TestClient wraps Starlette's, which now asks for httpx2; we keep httpx (approved stack). Exact message only.
+    'ignore:Using `httpx` with `starlette\.testclient` is deprecated; install `httpx2` instead\.:starlette.exceptions.StarletteDeprecationWarning',
+]
