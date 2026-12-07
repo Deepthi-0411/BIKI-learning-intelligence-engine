@@ -44,6 +44,10 @@ class Source(CreatedAtMixin, Base):
     license_note: Mapped[str | None] = mapped_column(Text)
     sha256: Mapped[str | None] = mapped_column(String(64))
     curriculum_topic: Mapped[str | None] = mapped_column(String(128))
+    # "metadata" is reserved on declarative classes (see KnowledgeChunk.chunk_metadata).
+    source_metadata: Mapped[dict[str, Any]] = mapped_column(
+        "metadata", JSONB, nullable=False, server_default="{}"
+    )
 
     chunks: Mapped[list[KnowledgeChunk]] = relationship(back_populates="source")
 

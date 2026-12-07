@@ -43,7 +43,7 @@ def test_ready_returns_200_with_pgvector_and_revision(client: TestClient, migrat
     assert body["checks"] == {"database": "ok", "pgvector": "ok", "migrations": "ok"}
     assert body["pgvector_version"]  # e.g. "0.8.7"
     assert body["pgvector_version"][0].isdigit()
-    assert body["alembic_revision"] == head == "0001_initial"
+    assert body["alembic_revision"] == head == "0002_source_metadata"
     assert body["error"] is None
 
 
