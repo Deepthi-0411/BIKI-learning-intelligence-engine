@@ -49,6 +49,14 @@ class Settings(BaseSettings):
     postgres_user: str | None = None
     postgres_password: SecretStr | None = None
     db_connect_timeout_s: int = Field(default=3, ge=1, le=60)
+    db_ready_timeout_seconds: int = Field(
+        default=1,
+        ge=1,
+        le=30,
+        description="Deadline for GET /health/ready only (the request pool is unaffected). "
+        "Enforced in the app; the probe's own connect_timeout uses the same value but "
+        "libpq clamps that to >= 2 s, so an abandoned attempt ends in the background.",
+    )
 
     # --- Gemini (configured now, used from Milestone 4/5) ---
     gemini_api_key: SecretStr | None = None

@@ -9,6 +9,8 @@
 from __future__ import annotations
 
 import logging
+from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import TimeoutError as FutureTimeoutError
 
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
@@ -29,6 +31,24 @@ def health(request: Request) -> LivenessResponse:
     return LivenessResponse(app=settings.app_name, version=__version__, environment=settings.app_env)
 
 
+def _probe_database(engine: Engine) -> tuple[str | None, str | None]:
+    """Return (pgvector version, alembic revision). Raises SQLAlchemyError if unreachable."""
+    with engine.connect() as conn:
+        conn.execute(text("SELECT 1"))
+        pgvector_version = conn.execute(
+            text("SELECT extversion FROM pg_extension WHERE extname = 'vector'")
+        ).scalar_one_or_none()
+        has_alembic_table = conn.execute(
+            text("SELECT to_regclass('alembic_version') IS NOT NULL")
+        ).scalar_one()
+        revision = (
+            conn.execute(text("SELECT version_num FROM alembic_version")).scalar_one_or_none()
+            if has_alembic_table
+            else None
+        )
+    return pgvector_version, revision
+
+
 @router.get(
     "/health/ready",
     response_model=ReadinessResponse,
@@ -36,22 +56,16 @@ def health(request: Request) -> LivenessResponse:
     responses={503: {"model": ReadinessResponse, "description": "A dependency is not ready"}},
 )
 def ready(request: Request) -> JSONResponse:
-    engine: Engine = request.app.state.engine
+    settings: Settings = request.app.state.settings
+    executor: ThreadPoolExecutor = request.app.state.ready_executor
+    engine: Engine = request.app.state.ready_engine
+    # Hard deadline: connect_timeout alone cannot honour 1 s (libpq clamps it to 2 s, and on
+    # Windows even a refused localhost connect takes ~2 s). The abandoned attempt finishes in
+    # the background within the engine's own connect_timeout.
+    future = executor.submit(_probe_database, engine)
     try:
-        with engine.connect() as conn:
-            conn.execute(text("SELECT 1"))
-            pgvector_version = conn.execute(
-                text("SELECT extversion FROM pg_extension WHERE extname = 'vector'")
-            ).scalar_one_or_none()
-            has_alembic_table = conn.execute(
-                text("SELECT to_regclass('alembic_version') IS NOT NULL")
-            ).scalar_one()
-            revision = (
-                conn.execute(text("SELECT version_num FROM alembic_version")).scalar_one_or_none()
-                if has_alembic_table
-                else None
-            )
-    except SQLAlchemyError as exc:
+        pgvector_version, revision = future.result(timeout=settings.db_ready_timeout_seconds)
+    except (SQLAlchemyError, FutureTimeoutError) as exc:
         # Log only the exception type: driver messages can include host, port and user.
         logger.error(
             "readiness check failed: database unreachable",

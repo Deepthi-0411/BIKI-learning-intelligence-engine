@@ -12,6 +12,7 @@ from collections.abc import Iterator
 from fastapi import Request
 from sqlalchemy import Engine, create_engine
 from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.pool import NullPool
 
 from app.core.config import Settings
 
@@ -24,6 +25,27 @@ def build_engine(settings: Settings) -> Engine:
         max_overflow=5,
         pool_timeout=settings.db_connect_timeout_s,
         connect_args={"connect_timeout": settings.db_connect_timeout_s},
+    )
+
+
+def build_ready_engine(settings: Settings) -> Engine:
+    """Engine used only by ``GET /health/ready``.
+
+    * Its own short ``connect_timeout`` (DB_READY_TIMEOUT_SECONDS), so an attempt against a
+      database that is shutting down or not answering ends quickly. psycopg/libpq enforce a
+      2-second minimum, so the endpoint also applies a hard deadline (see app/api/health.py).
+    * ``statement_timeout`` bounds the probe queries once connected.
+    * ``NullPool``: every probe opens a fresh connection, so it measures real connectivity
+      and never takes a slot from (or waits on) the request pool.
+    """
+    timeout_s = settings.db_ready_timeout_seconds
+    return create_engine(
+        settings.sqlalchemy_url,
+        poolclass=NullPool,
+        connect_args={
+            "connect_timeout": timeout_s,
+            "options": f"-c statement_timeout={timeout_s * 1000}",
+        },
     )
 
 

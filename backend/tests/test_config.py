@@ -24,6 +24,8 @@ ENV_VARS = (
     "EMBEDDING_DIMENSIONS",
     "APP_ENV",
     "LOG_LEVEL",
+    "DB_READY_TIMEOUT_SECONDS",
+    "DB_CONNECT_TIMEOUT_S",
 )
 PASSWORD = "Sup3r-Secret-Pw!"
 API_KEY = "AIza-fake-key-for-tests-only"
@@ -112,3 +114,18 @@ def test_secrets_never_appear_in_startup_logs(caplog: pytest.LogCaptureFixture, 
     for text in (caplog.text, out):
         assert PASSWORD not in text
         assert API_KEY not in text
+
+
+def test_ready_timeout_default_and_environment(monkeypatch: pytest.MonkeyPatch) -> None:
+    base = {"postgres_db": "d", "postgres_user": "u", "postgres_password": "p"}
+    assert make(**base).db_ready_timeout_seconds == 1
+    monkeypatch.setenv("DB_READY_TIMEOUT_SECONDS", "5")
+    s = make(**base)
+    assert s.db_ready_timeout_seconds == 5
+    assert s.db_connect_timeout_s == 3  # request pool timeout is independent
+
+
+def test_ready_timeout_rejects_non_positive(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("DB_READY_TIMEOUT_SECONDS", "0")
+    with pytest.raises(ValidationError, match="db_ready_timeout_seconds"):
+        make(postgres_db="d", postgres_user="u", postgres_password="p")

@@ -9,6 +9,7 @@ import logging
 import time
 import uuid
 from collections.abc import AsyncIterator, Awaitable, Callable
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request, Response
@@ -17,7 +18,7 @@ from app import __version__
 from app.api.health import router as health_router
 from app.core.config import Settings, get_settings
 from app.core.logging import configure_logging
-from app.database.session import build_engine, build_session_factory
+from app.database.session import build_engine, build_ready_engine, build_session_factory
 
 logger = logging.getLogger("app")
 
@@ -43,6 +44,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         )
         yield
         app.state.engine.dispose()
+        app.state.ready_executor.shutdown(wait=False, cancel_futures=True)
+        app.state.ready_engine.dispose()
         logger.info("shutdown complete", extra={"event": "shutdown"})
 
     app = FastAPI(
@@ -56,6 +59,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = settings
     app.state.engine = engine
     app.state.session_factory = build_session_factory(engine)
+    app.state.ready_engine = build_ready_engine(settings)  # short-timeout probe engine
+    # Small dedicated pool for the readiness deadline: a hung probe can never occupy more than 2 threads.
+    app.state.ready_executor = ThreadPoolExecutor(max_workers=2, thread_name_prefix="ready-probe")
 
     @app.middleware("http")
     async def request_context(
