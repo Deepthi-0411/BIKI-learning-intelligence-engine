@@ -2,8 +2,8 @@
 
 An academic tutor for CBSE / NCERT Class 9 Science (Physics): *Motion* and *Force and Laws of Motion*. It uses retrieval-augmented generation over NCERT and curated NASA/ISRO sources, multi-turn sessions, and three learning modes (Learn, Challenge, Research).
 
-> **Current status: Milestone 4 (academic ingestion and retrieval).** What works: the PostgreSQL + pgvector database and migrations, health/readiness endpoints, validation and idempotent import of the supplied student dataset, the students/sessions API (historical timelines, new live sessions, ownership checks), and ingestion of the 12 curated NCERT/NASA/ISRO sources into pgvector with Gemini embeddings, plus a measured retrieval layer (recall@5 = 1.0 on 25 probes, evidence threshold tau = 0.67), with tests.
-> **Not implemented yet:** answer generation with Gemini (RAG prompts, citation validation), sending messages (`POST /sessions/{id}/messages`), diagnostics and sources endpoints, and the React frontend. See [docs/IMPLEMENTATION_ROADMAP.md](docs/IMPLEMENTATION_ROADMAP.md).
+> **Current status: Milestone 5 (grounded answers with Gemini).** What works: the PostgreSQL + pgvector database and migrations, health/readiness endpoints, validation and idempotent import of the supplied student dataset, the students/sessions API (historical timelines, new live sessions, ownership checks), ingestion of the 12 curated NCERT/NASA/ISRO sources into pgvector with Gemini embeddings, a measured retrieval layer (recall@5 = 1.0 on 25 probes, evidence threshold tau = 0.67), and single-turn grounded answers in three modes, with server-validated citations and explicit `provider_error` / `invalid_output` / `insufficient_evidence` states (CLI: `scripts.ask`), with tests.
+> **Not implemented yet:** multi-turn conversation over HTTP (`POST /sessions/{id}/messages`, query rewriting, history), diagnostics and sources endpoints, and the React frontend. See [docs/IMPLEMENTATION_ROADMAP.md](docs/IMPLEMENTATION_ROADMAP.md).
 
 Design documents: [Assessment analysis](docs/ASSESSMENT_ANALYSIS.md) · [Technical architecture](docs/TECHNICAL_ARCHITECTURE.md) · [Roadmap](docs/IMPLEMENTATION_ROADMAP.md) · [Source inventory](docs/SOURCE_INVENTORY.md) · [Retrieval evaluation](docs/RETRIEVAL_EVALUATION.md)
 
@@ -88,7 +88,33 @@ uv run python -m scripts.write_source_inventory # regenerates docs/SOURCE_INVENT
 - **Ingestion is idempotent.** A re-run reports every chunk `unchanged` and makes no embedding calls. Changed chunks are re-embedded and upserted, and chunks that no longer exist are deleted. Embeddings are also cached in `data/processed/embedding_cache.jsonl`. Exit codes: `0` ok, `1` a source failed (re-run to resume; HTTP 429 is retried with backoff), `2` missing key, files or acquisition.
 - **`validate_retrieval --sweep 300 400 500`** re-chunks in memory and compares chunk sizes without writing to the database. `--min-recall 0.9` exits `1` below that recall. Reports go to `backend/evaluation/results/`.
 
-### 7. Run the API
+### 7. Ask the tutor a question (single turn, needs `GEMINI_API_KEY` and step 6)
+
+```bash
+cd backend
+uv run python -m scripts.ask "Why does a rocket move upward when it fires its engine?"
+uv run python -m scripts.ask "What is inertia?" --mode challenge     # learn | challenge | research
+uv run python -m scripts.ask "..." --json                            # full TutorAnswer with diagnostics
+```
+
+It prints the status, the answer, the resolved citations (source, section, page, chunk ID), the evidence kept against τ, the model version the API reports, token counts, per-stage latency and any warnings. Nothing is stored.
+
+How an answer is produced (`backend/app/services/tutor_service.py`):
+1. The question is embedded and the top 5 chunks are retrieved. Only chunks scoring at least τ become evidence `E1..E5`.
+2. Gemini returns JSON that must match the schema in `app/schemas/tutor.py`. Malformed output gets exactly one repair call.
+3. The server checks every `[E#]` citation against this request's evidence, and removes any it can't resolve.
+
+Possible statuses:
+- `answered`
+- `clarification_needed`
+- `out_of_scope`
+- `insufficient_evidence`: with no evidence above τ the server never shows an `answered` reply, even if the model writes one.
+- `provider_error`: timeout, 429 or 5xx after one retry, an empty or blocked reply, or a failed embedding. A fixed "try again" message is shown, never model text.
+- `invalid_output`: the output was still invalid after the repair.
+
+If the default model is overloaded, `GEMINI_GENERATION_MODEL=gemini-3.5-flash-lite` (the Flash-Lite tier) is a configured alternative. Any switch is explicit and shows in diagnostics.
+
+### 8. Run the API
 
 ```bash
 cd backend
@@ -97,7 +123,7 @@ uv run uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 
 Interactive API docs (OpenAPI / Swagger UI) are at http://127.0.0.1:8000/docs. Logs are JSON lines on stdout.
 
-### 8. Run the tests
+### 9. Run the tests
 
 ```bash
 cd backend
@@ -107,7 +133,7 @@ uv run ruff check .
 
 The tests need the Docker database running. They use a separate database, `<POSTGRES_DB>_test`, which they create automatically, so the development database is never modified. The migration tests run downgrade/upgrade only against the `_test` database. A guard refuses any other database.
 
-### 9. (Optional) Check the Gemini connection
+### 10. (Optional) Check the Gemini connection
 
 With `GEMINI_API_KEY` in `backend/.env`, run:
 
@@ -124,6 +150,8 @@ The script confirms both configured models exist (`models.get`), makes one embed
 |---|---|---|---|
 | `GET /health` | No | `200 {"status":"ok","app":"biki-academic-ai","version":"0.1.0","environment":"development"}` | — (liveness only) |
 | `GET /health/ready` | Yes (`SELECT 1`, pgvector version, Alembic revision) | `200 {"status":"ready","checks":{"database":"ok","pgvector":"ok","migrations":"ok"},"pgvector_version":"0.8.7","alembic_revision":"0002_source_metadata","error":null}` | `503` with `error` = `database_unavailable`, `migrations_not_applied` or `pgvector_missing`. Connection details are never included |
+
+`GET /health/models` returns the startup `models.get` check of the configured Gemini models (`pending`, `ok`, `failed`, or `disabled` when `GEMINI_STARTUP_CHECK=false`). It runs in the background, so a slow or failing Gemini API never delays startup.
 
 Every response carries an `X-Request-ID` header. A caller-supplied `X-Request-ID` is echoed back.
 
@@ -155,6 +183,10 @@ Errors share one envelope: `{"error": {"code", "message", "request_id"}}` (plus 
 | `GEMINI_GENERATION_MODEL` | `gemini-3.8-flash` | Model IDs live only in configuration |
 | `GEMINI_EMBEDDING_MODEL` | `gemini-embedding-2` | |
 | `EMBEDDING_DIMENSIONS` | `768` | Must equal the `vector(768)` column. Any other value is rejected at startup |
+| `GEMINI_TIMEOUT_S` | `30` | Per generation call; minimum 10 (the API rejects shorter deadlines) |
+| `GEMINI_MAX_OUTPUT_TOKENS` | `4096` | Output cap per call (thinking tokens count against it) |
+| `GEMINI_MAX_RETRIES` | `1` | Retries after a transient 429/5xx; the SDK's own retries are disabled |
+| `GEMINI_STARTUP_CHECK` | `true` | Run `models.get` for both models at API startup |
 | `RETRIEVAL_TOP_K` | `5` | Chunks retrieved per query |
 | `RETRIEVAL_MIN_SCORE` | `0.67` | Evidence threshold tau (cosine similarity of the best chunk). Derived by `scripts.validate_retrieval`; re-derive it after changing the embedding model or chunking |
 
@@ -180,6 +212,13 @@ backend/
     ingestion/embedder.py                  Gemini embeddings (batching, retries, disk cache)
     ingestion/db_loader.py                 idempotent upsert of sources and chunks
     retrieval/retriever.py                 pgvector cosine search with citation fields
+    prompts/                               base_system + mode_learn/challenge/research + format_repair (versioned by hash)
+    schemas/tutor.py                       model output JSON schema, TutorAnswer, diagnostics
+    services/gemini_client.py              JSON generation: timeout, bounded retries, error kinds, models.get check
+    services/prompt_builder.py             escaped evidence blocks, E-map, prompt version
+    services/response_validator.py         JSON -> TutorLLMOutput
+    services/citation_validator.py         server-side citation checks
+    services/tutor_service.py              retrieve -> tau gate -> generate -> repair -> validate
     models/                SQLAlchemy 2 models for the Level 1 tables
     schemas/               health, student_interaction (dataset), sessions (API) models
     services/session_service.py  ownership checks, live session creation, timelines
@@ -187,9 +226,9 @@ backend/
   alembic/versions/        0001_initial_schema, 0002_source_metadata
   evaluation/              retrieval_probes.yaml, results/ (retrieval reports)
   scripts/                 check_gemini, validate/import_student_dataset, acquire_sources, ingest,
-                           validate_retrieval, write_source_inventory
+                           validate_retrieval, write_source_inventory, ask
   tests/                   config, health, migration, dataset, import, sessions-API, ingestion and
-                           knowledge-store tests (real Postgres, isolated _test DB; Gemini faked)
+                           knowledge-store and tutor tests (real Postgres, isolated _test DB; Gemini faked)
 data/reference/02_Student_Interactions.json   supplied dataset (unmodified)
 data/raw/, data/processed/                    downloaded sources, chunks, embedding cache (git-ignored)
 docs/                      assessment resources and design docs

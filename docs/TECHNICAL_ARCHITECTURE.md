@@ -76,7 +76,10 @@ flowchart LR
    ("How can it work without air?" → "How does rocket propulsion work in a vacuum without air? Newton's third law").
    Fallback on rewrite failure: concatenate the previous user turn + current turn. Recorded in diagnostics.
 6. Retriever: embed query → pgvector cosine top-K (K=5, configurable) with filters
-   (in-scope sources only; mode=research also searches the supplementary category) → drop below threshold τ (tuned in M4).
+   (all curated categories in every mode; see M5 note below) → drop chunks below threshold τ (0.67, tuned in M4).
+   *M5 note:* the design first limited Learn/Challenge to NCERT. The curated NASA/ISRO pages are all on-syllabus and the
+   rocket demo needs them in Learn mode, so every mode searches every category. NCERT is marked primary in the prompt,
+   and citations show the category.
 7. Decide grounding state: ≥1 chunk above τ → grounded; none → the model is told evidence is missing
    and must ask to clarify or state the limitation (status=insufficient_evidence / out_of_scope).
 8. PromptBuilder: system prompt (mode template + rules) | delimited evidence blocks [E1..E5] | conversation history | user turn.

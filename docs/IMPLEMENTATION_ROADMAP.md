@@ -61,7 +61,23 @@ Deviations:
 
 **Done when:** ingestion is re-runnable without duplicates; recall@5 is reported; SOURCE_INVENTORY lists every source with edition, date, URL, access date and licence note; raw files stay out of Git.
 
-## M5 — RAG + Gemini
+## M5 — RAG + Gemini ☑ (one open item)
+Verified 2026-12-07:
+- 120 tests pass (26 new, with fake Gemini clients), and ruff is clean.
+- Startup `models.get` against the real API confirms `gemini-3.8-flash` and `gemini-embedding-2` exist and support the actions we use. The result is at `GET /health/models`. Each answer's diagnostics record the configured ID and the model version the API reports.
+- Real grounded answers through `scripts/ask.py`:
+  - rocket lift-off (Learn), cited NCERT 6.6 p. 109 and NASA;
+  - a false premise about constant force, corrected and cited NCERT 6.3;
+  - photosynthesis gave `out_of_scope` (best score 0.582, below τ);
+  - Challenge mode asked a guiding question without revealing the answer;
+  - Research mode labelled facts, inferences and open questions.
+- Real failure path: `gemini-3.8-flash` answered 503 "high demand" or timed out all day, and every attempt became `provider_error` with no model text.
+- **Open item:** those real-model answers came from `gemini-3.5-flash-lite` (`GEMINI_GENERATION_MODEL` override). The default `gemini-3.8-flash` is confirmed to exist, but it produced no answer on 2026-12-07. Re-run `scripts/ask.py` on it when the service recovers.
+
+Deviations:
+- Every mode searches all curated categories (architecture §4, step 6 note).
+- The query-rewrite and direct-baseline prompts move to M6 and M8, where they are used.
+
 **Files:** `services/gemini_client.py`, `retrieval/retriever.py`, `services/prompt_builder.py`, `prompts/*.md`, `schemas/tutor.py`, `services/response_validator.py`, `services/citation_validator.py`, tests with fake clients
 **Done when:**
 - A startup check confirms the configured model IDs via `models.get`, and the actual IDs are recorded in diagnostics.
