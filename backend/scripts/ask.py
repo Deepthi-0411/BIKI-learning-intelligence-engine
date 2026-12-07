@@ -55,8 +55,10 @@ def render(a: TutorAnswer) -> str:
         "",
         f"evidence kept {d.retrieval.kept}/{d.retrieval.candidates} "
         f"(best {d.retrieval.best_score}, tau {d.retrieval.threshold})",
-        f"model {d.model_id} (reported version {d.model_version}), finish {d.finish_reason}, "
-        f"retries {d.retries}, repair {d.repair_attempted}",
+        f"model requested {d.model_requested}, used {d.model_used} (reported version {d.model_version}"
+        f"{', FALLBACK' if d.fallback_used else ''}), response {d.response_id}",
+        f"http {d.http_status}, attempts {d.attempts}, retries {d.retries}, finish {d.finish_reason}, "
+        f"repair {d.repair_attempted}, server-timing {d.server_timing}",
         f"tokens in {d.tokens.input} out {d.tokens.output} thoughts {d.tokens.thoughts} "
         f"| latency ms {d.latency_ms}",
         f"prompt {d.prompt_version} | warnings {d.warnings}"

@@ -88,7 +88,7 @@ class _GenUsage:
 @dataclass
 class GenResponse:
     text: str
-    model_version: str | None = "fake-model-001"
+    model_version: str | None = None  # None: echo the model ID from the request URL
     finish_reason: str = "STOP"
     usage: tuple[int | None, int | None, int | None] = (100, 50, 20)
 
@@ -131,3 +131,120 @@ class FakeGenModels:
 @dataclass
 class FakeGenClient:
     models: FakeGenModels = field(default_factory=FakeGenModels)
+
+
+# --------------------------------------------------------------------------- mock HTTP endpoint
+
+STATUS_NAMES = {
+    400: "INVALID_ARGUMENT",
+    401: "UNAUTHENTICATED",
+    403: "PERMISSION_DENIED",
+    404: "NOT_FOUND",
+    429: "RESOURCE_EXHAUSTED",
+    500: "INTERNAL",
+    502: "BAD_GATEWAY",
+    503: "UNAVAILABLE",
+    504: "DEADLINE_EXCEEDED",
+}
+
+
+@dataclass
+class HttpError:
+    """A scripted Gemini API error response (same JSON shape as the real API)."""
+
+    code: int
+    details: list[dict[str, Any]] = field(default_factory=list)
+    message: str = "scripted error"
+
+    def response(self) -> Any:
+        import httpx
+
+        body = {
+            "error": {
+                "code": self.code,
+                "message": self.message,
+                "status": STATUS_NAMES.get(self.code, "UNKNOWN"),
+                "details": self.details,
+            }
+        }
+        return httpx.Response(self.code, json=body, headers={"server-timing": "gfet4t7; dur=11"})
+
+
+def retry_info(seconds: float) -> dict[str, Any]:
+    return {"@type": "type.googleapis.com/google.rpc.RetryInfo", "retryDelay": f"{seconds}s"}
+
+
+def quota_failure(quota_id: str) -> dict[str, Any]:
+    return {
+        "@type": "type.googleapis.com/google.rpc.QuotaFailure",
+        "violations": [
+            {
+                "quotaMetric": "generativelanguage.googleapis.com/generate_content_requests",
+                "quotaId": quota_id,
+            }
+        ],
+    }
+
+
+INVALID_KEY = HttpError(
+    400,
+    [{"@type": "type.googleapis.com/google.rpc.ErrorInfo", "reason": "API_KEY_INVALID"}],
+    "API key not valid. Please pass a valid API key.",
+)
+
+
+class MockGemini:
+    """An httpx transport that plays a script against the real google-genai SDK.
+
+    Script items: ``GenResponse`` (200 with that text), ``HttpError`` or an exception instance
+    (raised as a transport error, e.g. ``httpx.ReadTimeout``). Requests are kept for inspection.
+    """
+
+    def __init__(self, *script: Any) -> None:
+        import httpx
+
+        self.script = list(script)
+        self.requests: list[Any] = []
+        self.transport = httpx.MockTransport(self._handle)
+
+    def _handle(self, request: Any) -> Any:
+        import httpx
+
+        self.requests.append(request)
+        if not self.script:
+            raise AssertionError("MockGemini script exhausted: more requests than expected")
+        item = self.script.pop(0)
+        if isinstance(item, BaseException):
+            raise item
+        if isinstance(item, HttpError):
+            return item.response()
+        model = request.url.path.split("/models/")[1].split(":")[0]
+        u_in, u_out, u_th = item.usage
+        body = {
+            "candidates": [
+                {
+                    "content": {"role": "model", "parts": [{"text": item.text}] if item.text else []},
+                    "finishReason": item.finish_reason,
+                }
+            ],
+            "usageMetadata": {
+                k: v
+                for k, v in (
+                    ("promptTokenCount", u_in),
+                    ("candidatesTokenCount", u_out),
+                    ("thoughtsTokenCount", u_th),
+                )
+                if v is not None
+            },
+            "modelVersion": item.model_version or model,
+            "responseId": f"resp-{len(self.requests)}",
+        }
+        return httpx.Response(200, json=body, headers={"server-timing": "gfet4t7; dur=42"})
+
+    def bodies(self) -> list[dict[str, Any]]:
+        import json
+
+        return [json.loads(r.content) for r in self.requests]
+
+    def models_sent(self) -> list[str]:
+        return [r.url.path.split("/models/")[1].split(":")[0] for r in self.requests]

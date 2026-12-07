@@ -3,7 +3,7 @@
 Usage (from backend/):
     uv run python -m scripts.check_gemini
 
-Reads only GEMINI_API_KEY, GEMINI_GENERATION_MODEL, GEMINI_EMBEDDING_MODEL and
+Reads only GEMINI_API_KEY, GEMINI_MODEL, GEMINI_EMBEDDING_MODEL and
 EMBEDDING_DIMENSIONS from the application settings, then:
 
 1. models.get for the generation and the embedding model (exists? supported actions?)
@@ -88,7 +88,7 @@ def _token_summary(usage: Any) -> str:
 
 def run_checks(config: GeminiCheckConfig, client_factory: ClientFactory, out: Output = print) -> int:
     out("Gemini connection check")
-    out(f"  generation model (GEMINI_GENERATION_MODEL): {config.generation_model}")
+    out(f"  generation model (GEMINI_MODEL):           {config.generation_model}")
     out(f"  embedding model  (GEMINI_EMBEDDING_MODEL):  {config.embedding_model}")
     out(f"  embedding dimensions (EMBEDDING_DIMENSIONS): {config.dimensions}")
 
@@ -235,7 +235,7 @@ def main() -> int:
 
     config = GeminiCheckConfig(
         api_key=settings.gemini_api_key.get_secret_value() if settings.gemini_api_key else None,
-        generation_model=settings.gemini_generation_model,
+        generation_model=settings.gemini_model,
         embedding_model=settings.gemini_embedding_model,
         dimensions=settings.embedding_dimensions,
     )

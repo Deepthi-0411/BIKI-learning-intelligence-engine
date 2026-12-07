@@ -1,0 +1,115 @@
+{
+  "generated_at": "20261207T105842Z",
+  "sdk": "3.7.0",
+  "results": [
+    {
+      "model_requested": "gemini-3.5-flash-lite",
+      "model_sent": "gemini-3.5-flash-lite",
+      "stage": "minimal",
+      "utc": "2026-12-07T10:58:27+00:00",
+      "latency_ms": 740.6,
+      "http_status": 200,
+      "attempts": 1,
+      "retries": 0,
+      "server_timing": "gfet4t7; dur=585",
+      "ok": true,
+      "reply_chars": 2,
+      "error_category": null,
+      "response_id": "UZEWa4jSN6KTz7sPpr6iyA8",
+      "model_version": "gemini-3.5-flash-lite",
+      "finish_reason": "STOP",
+      "tokens": {
+        "input": 7,
+        "output": 1,
+        "thoughts": null
+      }
+    },
+    {
+      "model_requested": "gemini-3.5-flash-lite",
+      "model_sent": "gemini-3.5-flash-lite",
+      "stage": "structured",
+      "utc": "2026-12-07T10:58:30+00:00",
+      "latency_ms": 1825.5,
+      "http_status": 200,
+      "attempts": 1,
+      "retries": 0,
+      "server_timing": "gfet4t7; dur=1809",
+      "ok": true,
+      "valid_json": true,
+      "cited": [
+        "E1"
+      ],
+      "error_category": null,
+      "response_id": "VJEWa72sIO2xz7sPzpbIwAE",
+      "model_version": "gemini-3.5-flash-lite",
+      "finish_reason": "STOP",
+      "tokens": {
+        "input": 35,
+        "output": 38,
+        "thoughts": null
+      }
+    },
+    {
+      "model_requested": "gemini-3.5-flash-lite",
+      "model_sent": "gemini-3.5-flash-lite",
+      "stage": "streaming",
+      "utc": "2026-12-07T10:58:33+00:00",
+      "latency_ms": 760.7,
+      "http_status": 200,
+      "attempts": 1,
+      "retries": 0,
+      "server_timing": "gfet4t7; dur=743",
+      "ok": true,
+      "chunks": 2,
+      "first_chunk_ms": 758.6,
+      "error_category": null,
+      "response_id": "WJEWa-TlFYri694PhYqOmQk",
+      "model_version": "gemini-3.5-flash-lite",
+      "finish_reason": "STOP",
+      "tokens": {
+        "input": 7,
+        "output": 1,
+        "thoughts": null
+      }
+    },
+    {
+      "model_requested": "gemini-3.5-flash-lite",
+      "model_sent": "gemini-3.5-flash-lite",
+      "stage": "rag",
+      "utc": "2026-12-07T10:58:40+00:00",
+      "latency_ms": 4084.4,
+      "http_status": 200,
+      "attempts": 1,
+      "retries": 0,
+      "server_timing": "gfet4t7; dur=2113",
+      "ok": true,
+      "tutor_status": "answered",
+      "error_category": null,
+      "provider_message": null,
+      "response_id": "XZEWa53wKsC-3LUPwuX_yAs",
+      "model_version": "gemini-3.5-flash-lite",
+      "tokens": {
+        "input": 2541,
+        "output": 363,
+        "thoughts": null
+      },
+      "evidence_kept": 5,
+      "citations": [
+        "E1:NASA-WHAT-IS-A-ROCKET-sintro-002",
+        "E2:NCERT-9SCI-2026-CH06-s6.6-005",
+        "E3:NASA-WHAT-IS-A-ROCKET-sintro-001"
+      ],
+      "citation_warnings": [
+        "citation_added_from_text:E1",
+        "citation_added_from_text:E3"
+      ],
+      "latency_breakdown_ms": {
+        "embedding": 0.0,
+        "retrieval": 87.3,
+        "generation": 2173.7,
+        "repair": null,
+        "total": 2262.2
+      }
+    }
+  ]
+}

@@ -19,7 +19,10 @@ ENV_VARS = (
     "POSTGRES_HOST",
     "POSTGRES_PORT",
     "GEMINI_API_KEY",
+    "GEMINI_MODEL",
     "GEMINI_GENERATION_MODEL",
+    "GEMINI_CANDIDATE_MODEL",
+    "GEMINI_FALLBACK_MODEL",
     "GEMINI_EMBEDDING_MODEL",
     "EMBEDDING_DIMENSIONS",
     "APP_ENV",
@@ -72,11 +75,27 @@ def test_plain_postgresql_database_url_is_normalised(monkeypatch: pytest.MonkeyP
 
 
 def test_model_ids_come_from_environment(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("GEMINI_GENERATION_MODEL", "some-other-model")
+    monkeypatch.setenv("GEMINI_MODEL", "some-other-model")
+    monkeypatch.setenv("GEMINI_CANDIDATE_MODEL", "some-candidate")
+    monkeypatch.setenv("GEMINI_FALLBACK_MODEL", "some-fallback")
     monkeypatch.setenv("GEMINI_EMBEDDING_MODEL", "some-embedding-model")
     s = make(postgres_db="d", postgres_user="u", postgres_password="p")
-    assert s.gemini_generation_model == "some-other-model"
+    assert s.gemini_model == "some-other-model"
+    assert s.gemini_candidate_model == "some-candidate" and s.gemini_fallback_model == "some-fallback"
     assert s.gemini_embedding_model == "some-embedding-model"
+
+
+def test_operational_model_defaults_and_legacy_variable(monkeypatch: pytest.MonkeyPatch) -> None:
+    s = make(postgres_db="d", postgres_user="u", postgres_password="p")
+    # Flash-Lite serves answers; 3.8 Flash is only a diagnostic candidate; no fallback by default.
+    assert s.gemini_model == "gemini-3.5-flash-lite"
+    assert s.gemini_candidate_model == "gemini-3.8-flash" and s.gemini_fallback_model is None
+    monkeypatch.setenv("GEMINI_GENERATION_MODEL", "legacy-name-model")
+    assert make(postgres_db="d", postgres_user="u", postgres_password="p").gemini_model == "legacy-name-model"
+    monkeypatch.setenv("GEMINI_MODEL", "new-name-wins")
+    assert make(postgres_db="d", postgres_user="u", postgres_password="p").gemini_model == "new-name-wins"
+    monkeypatch.setenv("GEMINI_CANDIDATE_MODEL", "")
+    assert make(postgres_db="d", postgres_user="u", postgres_password="p").gemini_candidate_model is None
 
 
 def test_embedding_dimension_must_match_schema() -> None:
@@ -149,7 +168,7 @@ def test_ready_timeout_rejects_non_positive(monkeypatch: pytest.MonkeyPatch) -> 
             "postgres_password": PASSWORD,
             "postgres_db": "d",
             "postgres_user": "u",
-            "gemini_generation_model": "  ",
+            "gemini_model": "  ",
         },
     ],
     ids=["missing-db", "bad-dimensions", "blank-model"],

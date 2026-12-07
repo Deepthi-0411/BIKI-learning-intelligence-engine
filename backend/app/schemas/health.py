@@ -31,7 +31,9 @@ class ReadinessResponse(BaseModel):
 
 class ModelCheckResult(BaseModel):
     model_id: str = Field(description="Model ID from configuration")
-    role: Literal["generation", "embedding"]
+    role: Literal["generation", "embedding", "candidate"] = Field(
+        description="candidate = GEMINI_CANDIDATE_MODEL: existence check only, never serves answers"
+    )
     ok: bool
     resolved_name: str | None = Field(default=None, description="Name returned by models.get")
     supported_actions: list[str] = []

@@ -35,7 +35,7 @@ React + TS (Vite)  ──HTTP/JSON──>  FastAPI (Pydantic v2, sync SQLAlchemy
 |---|---|
 | API | FastAPI + Uvicorn, Pydantic v2, error envelope `{error:{code,message,request_id}}`, `X-Request-ID` on every response |
 | Database | PostgreSQL 16 + pgvector 0.8.7 in Docker (`pgvector/pgvector:pg16`, port **5433**, localhost only), SQLAlchemy 2 (sync) + psycopg 3, Alembic |
-| Generation model | `gemini-3.8-flash` (env `GEMINI_GENERATION_MODEL`) |
+| Generation model | `gemini-3.5-flash-lite` (env `GEMINI_MODEL`). `gemini-3.8-flash` is a diagnostic candidate only (`GEMINI_CANDIDATE_MODEL`), unverified |
 | Embeddings | `gemini-embedding-2`, **768 dims** (env `GEMINI_EMBEDDING_MODEL`, `EMBEDDING_DIMENSIONS`), HNSW cosine index |
 | Parsing | PyMuPDF (PDF), BeautifulSoup + lxml (HTML) |
 | Orchestration | Plain Python services, no agent framework |
@@ -104,7 +104,12 @@ Migrations: `0001_initial`, then `0002_source_metadata`, which adds `sources.met
   - 120 tests pass (26 new, fake Gemini clients).
   - Real answers from `gemini-3.5-flash-lite`: rocket (Learn and Research), false premise, out-of-scope, Challenge.
   - Real `provider_error` from `gemini-3.8-flash`, which returned 503 or timed out all day.
-- **Open item:** re-run `scripts/ask.py` on the default `gemini-3.8-flash` once it is available. Decide whether to keep it as the default.
+- **Reliability remediation (2026-12-07, uncommitted until approved):**
+  - Root cause: `gemini-3.8-flash` returned 503 UNAVAILABLE / 504 DEADLINE_EXCEEDED on every request in an isolated diagnostic, while the same key, SDK and endpoint worked on `gemini-3.5-flash-lite`. It is provider capacity, not configuration.
+  - Default switched to Flash-Lite; 3.8 kept as `GEMINI_CANDIDATE_MODEL` (diagnostics and opt-in live tests only).
+  - SDK retries (D17, revised), traced HTTP attempts (`services/http_trace.py`), richer diagnostics, `scripts/diagnose_gemini.py`, opt-in live tests in `tests/live/`.
+  - 152 mocked tests pass. Live: Flash-Lite generation and a grounded RAG answer passed; 3.8 failed.
+- **Open item:** 3.8 stays unverified until a live run succeeds.
 - **Known limitation:** the server checks that a cited ID exists in the evidence, not that the evidence entails the claim. Some Flash-Lite claims were loosely supported. Measure this in M8.
 
 ---
@@ -112,7 +117,7 @@ Migrations: `0001_initial`, then `0002_source_metadata`, which adds `sources.met
 ## 4. Pending tasks
 
 ### Finish M5
-- Real-model run on `gemini-3.8-flash`, then merge `m5/rag-gemini` into `master` when approved.
+- Commit the reliability remediation (on approval), then merge `m5/rag-gemini` into `master` when approved. Re-test `gemini-3.8-flash` later with `scripts.diagnose_gemini`.
 
 ### Later milestones
 - **M6 — Multi-turn engine:**
@@ -145,7 +150,8 @@ Migrations: `0001_initial`, then `0002_source_metadata`, which adds `sources.met
 | D14 | Evidence threshold τ = 0.67 on the best chunk's cosine similarity (`RETRIEVAL_MIN_SCORE`). Below it, M5 answers `insufficient_evidence`. | Midpoint between off-topic (max 0.612, Ohm's law) and answerable (min 0.730) probes. It must be re-derived if the embedding model, prefixes or chunking change. |
 | D15 | Every mode searches all curated categories (NCERT, NASA, ISRO), with NCERT marked primary in the prompt. | The architecture first limited Learn/Challenge to NCERT, but the NASA/ISRO pages are on-syllabus and the rocket demo needs them in Learn mode. |
 | D16 | Each chunk must score ≥ τ to become evidence (not only the best one). | In the M4 probes all 85 relevant top-5 chunks scored ≥ 0.67, and only 1 irrelevant chunk scored below. |
-| D17 | The SDK's own retries are disabled (`HttpRetryOptions(attempts=1)`); the client retries 429/5xx at most `GEMINI_MAX_RETRIES` times, and never retries timeouts. `GEMINI_TIMEOUT_S` is at least 10. | Retries are bounded and visible in diagnostics. The server rejects deadlines under 10 s (verified). |
+| D17 | (Revised 2026-12-07) Retries use the SDK's `HttpRetryOptions`: `GEMINI_MAX_ATTEMPTS` (default 3) for 502/503/504, timeouts and connection errors, with exponential backoff and jitter. A 429 is waited once only for a short `RetryInfo` delay and a non-daily quota. 400/401/403/404 are never retried. Only generation is retried, never the whole RAG pipeline. Every attempt is traced through the httpx client. `GEMINI_TIMEOUT_S` (default 20, per attempt) is at least 10. | Measured: Flash-Lite also gets transient 503s, and one SDK retry recovered a live `ask` run. Retries are bounded and visible per attempt in diagnostics. The server rejects deadlines under 10 s. |
+| D20 | `GEMINI_MODEL=gemini-3.5-flash-lite` serves answers. `gemini-3.8-flash` is only a diagnostic candidate and is never used as a fallback. An optional `GEMINI_FALLBACK_MODEL` is off by default. | Only Flash-Lite has recorded successful live runs. A failing model must not be relied on silently. |
 | D18 | The model's output schema uses only required plain fields; an empty string means "none". | This is the simplest structured-output subset. Pydantic converts empty strings back to `None`. |
 | D19 | The server, not the model, enforces grounding: no evidence ≥ τ means `answered` becomes `insufficient_evidence`, and citations and inline `[E#]` markers in every displayed field are checked against this request's evidence map. | "Never fabricate citations". A real run showed the model citing an ID in the real-world-connection field only. |
 | D12 | Provider errors return HTTP 200 with `status="provider_error"` and a retry option, distinct from `insufficient_evidence` (planned for M5/M6). | The brief asks for these to be distinguished. |

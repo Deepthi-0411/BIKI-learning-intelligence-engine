@@ -1,4 +1,8 @@
-"""M5 tutor pipeline with fake Gemini clients: grounded answers and every failure path.
+"""M5 tutor pipeline over the real google-genai SDK and a scripted HTTP endpoint (no network).
+
+Generation requests go through the SDK, its retry policy and the traced httpx client; only the
+transport is replaced (``tests.fakes.MockGemini``). These are mocked tests: they verify the
+application's handling of API responses, not the behaviour of a real model (see tests/live/).
 
 Retrieval is replaced by a fixed result for the unit tests; one test runs the real
 retriever against the test database to show citations resolve to stored chunks.
@@ -27,7 +31,15 @@ from app.services.gemini_client import GeminiClient, ModelCheck, check_models
 from app.services.prompt_builder import Turn, build_prompt, prompt_version
 from app.services.tutor_service import TutorService
 from tests.conftest import settings_for
-from tests.fakes import ApiError, FakeGenaiClient, FakeGenClient, FakeGenModels, FakeModels, GenResponse
+from tests.fakes import (
+    FakeGenaiClient,
+    FakeGenClient,
+    FakeGenModels,
+    FakeModels,
+    GenResponse,
+    HttpError,
+    MockGemini,
+)
 from tests.test_knowledge_store import SRC_NCERT, _load_all, store  # noqa: F401  (fixture)
 
 
@@ -65,7 +77,15 @@ def _llm_json(**overrides: Any) -> str:
     return json.dumps({**data, **overrides})
 
 
-SETTINGS = Settings(app_env="test", gemini_startup_check=False)
+# A dummy key (requests never leave the process) and zero backoff so SDK retries run instantly.
+SETTINGS = Settings(
+    app_env="test",
+    gemini_startup_check=False,
+    gemini_api_key="test-key-not-real",
+    gemini_retry_initial_delay_s=0,
+    gemini_retry_max_delay_s=0,
+    gemini_retry_jitter_s=0,
+)
 
 
 @pytest.fixture
@@ -80,11 +100,20 @@ def chunks(monkeypatch: pytest.MonkeyPatch) -> list[RetrievedChunk]:
     return result
 
 
-def _service(*script: Any, models: FakeGenModels | None = None) -> tuple[TutorService, FakeGenModels]:
-    models = models or FakeGenModels(script=list(script))
-    embedder = GeminiEmbedder(SETTINGS, client=FakeGenaiClient(FakeModels()), cache_path=None)
-    llm = GeminiClient(SETTINGS, client=FakeGenClient(models), sleep=lambda _s: None)
-    return TutorService(SETTINGS, embedder, llm), models
+def _service(*script: Any, settings: Settings = SETTINGS) -> tuple[TutorService, MockGemini]:
+    api = MockGemini(*script)
+    api.sleeps = []  # type: ignore[attr-defined]  # waits requested by the client (429 RetryInfo)
+    embedder = GeminiEmbedder(settings, client=FakeGenaiClient(FakeModels()), cache_path=None)
+    llm = GeminiClient(settings, transport=api.transport, sleep=api.sleeps.append)  # type: ignore[attr-defined]
+    return TutorService(settings, embedder, llm), api
+
+
+def _system(body: dict[str, Any]) -> str:
+    return body["systemInstruction"]["parts"][0]["text"]
+
+
+def _contents(body: dict[str, Any]) -> str:
+    return body["contents"][0]["parts"][0]["text"]
 
 
 def _ask(service: TutorService, question: str = "What is Newton's second law?", **kw: Any):
@@ -95,7 +124,7 @@ def _ask(service: TutorService, question: str = "What is Newton's second law?", 
 
 
 def test_grounded_answer_resolves_citations_and_reports_measured_diagnostics(chunks: list) -> None:
-    service, models = _service(GenResponse(_llm_json()))
+    service, api = _service(GenResponse(_llm_json()))
     a = _ask(service)
     assert a.status == "answered"
     assert [c.chunk_id for c in a.citations] == ["NCERT-TEST-s6.1-001", "NCERT-TEST-s6.2-001"]
@@ -105,22 +134,27 @@ def test_grounded_answer_resolves_citations_and_reports_measured_diagnostics(chu
     d = a.diagnostics
     assert d.retrieval.kept == 2 and d.retrieval.candidates == 3 and d.retrieval.grounded
     assert d.retrieval.best_score == 0.8 and d.retrieval.threshold == 0.67
-    assert d.model_id == "gemini-3.8-flash" and d.model_version == "fake-model-001"
+    assert d.model_requested == d.model_used == "gemini-3.5-flash-lite" and not d.fallback_used
+    assert d.model_version == "gemini-3.5-flash-lite" and d.response_id == "resp-1"
+    assert d.http_status == 200 and d.attempts == 1 and d.error_category is None
     assert (d.tokens.input, d.tokens.output, d.tokens.thoughts) == (100, 50, 20)
     assert d.latency_ms["generation"] is not None and d.latency_ms["total"] is not None
     assert d.prompt_version == prompt_version() and d.warnings == [] and d.retries == 0
 
-    call = models.calls[0]
-    assert call["config"].response_mime_type == "application/json"
-    assert call["config"].response_json_schema["required"][0] == "status"
-    assert "Mode: Learn" in call["config"].system_instruction
-    assert call["contents"].count("<evidence ") == 2
+    assert api.models_sent() == ["gemini-3.5-flash-lite"]
+    body = api.bodies()[0]
+    assert body["generationConfig"]["responseMimeType"] == "application/json"
+    assert body["generationConfig"]["responseJsonSchema"]["required"][0] == "status"
+    assert "Mode: Learn" in _system(body)
+    assert _contents(body).count("<evidence ") == 2
 
 
-def test_transient_error_is_retried_once_then_answers(chunks: list) -> None:
-    service, _ = _service(ApiError(503), GenResponse(_llm_json()))
+def test_transient_error_is_retried_by_the_sdk_then_answers(chunks: list) -> None:
+    service, api = _service(HttpError(503), GenResponse(_llm_json()))
     a = _ask(service)
-    assert a.status == "answered" and a.diagnostics.retries == 1
+    assert a.status == "answered" and a.diagnostics.retries == 1 and a.diagnostics.attempts == 2
+    assert [x["status"] for x in a.diagnostics.attempt_log] == [503, 200]
+    assert len(api.requests) == 2
 
 
 # --------------------------------------------------------------------------- failure paths
@@ -129,11 +163,11 @@ def test_transient_error_is_retried_once_then_answers(chunks: list) -> None:
 @pytest.mark.parametrize(
     ("script", "kind", "retries"),
     [
-        ([httpx.ReadTimeout("slow")], "timeout", 0),
-        ([ApiError(504)], "timeout", 0),
-        ([ApiError(503), ApiError(503)], "unavailable", 1),
-        ([ApiError(429), ApiError(429)], "rate_limited", 1),
-        ([ApiError(400)], "rejected", 0),
+        ([httpx.ReadTimeout("slow")] * 3, "timeout", 2),
+        ([HttpError(504)] * 3, "timeout", 2),
+        ([HttpError(503)] * 3, "unavailable", 2),
+        ([HttpError(429)], "rate_limited", 0),
+        ([HttpError(400)], "bad_request", 0),
         ([GenResponse("", finish_reason="SAFETY")], "blocked", 0),
         ([GenResponse("   ")], "empty", 0),
     ],
@@ -141,33 +175,35 @@ def test_transient_error_is_retried_once_then_answers(chunks: list) -> None:
 def test_provider_failures_give_provider_error_without_model_text(
     chunks: list, script: list, kind: str, retries: int
 ) -> None:
-    service, models = _service(*script)
+    service, api = _service(*script)
     a = _ask(service)
     assert a.status == "provider_error"
     assert a.diagnostics.provider_error is not None and a.diagnostics.provider_error.startswith(kind)
+    assert a.diagnostics.error_category == kind
     assert a.diagnostics.retries == retries
     assert a.citations == [] and "busy or unavailable" in a.answer
-    assert len(models.calls) == retries + 1
+    assert len(api.requests) == retries + 1 and api.script == []
 
 
 def test_malformed_json_gets_one_repair(chunks: list) -> None:
-    service, models = _service(
+    service, api = _service(
         GenResponse('{"status": "answered", "answer_markdown": '), GenResponse(_llm_json())
     )
     a = _ask(service)
     assert a.status == "answered" and a.diagnostics.repair_attempted
     assert a.diagnostics.tokens.input == 200  # both calls counted
     assert any(w.startswith("format_repair: not valid JSON") for w in a.diagnostics.warnings)
-    assert "repair malformed JSON" in models.calls[1]["config"].system_instruction
+    assert "repair malformed JSON" in _system(api.bodies()[1])
+    assert a.diagnostics.attempts == 2 and a.diagnostics.retries == 0  # a repair is not a retry
 
 
 def test_output_still_invalid_after_repair_is_invalid_output(chunks: list) -> None:
     bad_schema = json.dumps({"status": "maybe", "answer_markdown": "x"})
-    service, models = _service(GenResponse("not json"), GenResponse(bad_schema))
+    service, api = _service(GenResponse("not json"), GenResponse(bad_schema))
     a = _ask(service)
     assert a.status == "invalid_output" and a.citations == []
     assert "could not be checked" in a.answer
-    assert len(models.calls) == 2  # exactly one repair
+    assert len(api.requests) == 2  # exactly one repair
     assert any(w.startswith("repair_failed: schema mismatch") for w in a.diagnostics.warnings)
 
 
@@ -217,13 +253,13 @@ def test_no_evidence_above_tau_forces_insufficient_evidence(monkeypatch: pytest.
         tutor_service, "search", lambda db, v, **kw: RetrievalResult(low, 5, None, None, 2, 1.0)
     )
     # The model ignores the instruction and answers from memory anyway: the server blocks it.
-    service, models = _service(GenResponse(_llm_json(answer_markdown="Photosynthesis uses light [E1].")))
+    service, api = _service(GenResponse(_llm_json(answer_markdown="Photosynthesis uses light [E1].")))
     a = _ask(service, "How do plants make food?")
     assert a.status == "insufficient_evidence"
     assert "Photosynthesis" not in a.answer and a.citations == [] and a.evidence == []
     assert "ungrounded_answer_blocked" in a.diagnostics.warnings
     assert not a.diagnostics.retrieval.grounded and a.diagnostics.retrieval.best_score == 0.61
-    assert "Evidence for this question: NONE" in models.calls[0]["contents"]
+    assert "Evidence for this question: NONE" in _contents(api.bodies()[0])
 
 
 def test_out_of_scope_reply_is_kept_when_no_evidence(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -237,7 +273,7 @@ def test_out_of_scope_reply_is_kept_when_no_evidence(monkeypatch: pytest.MonkeyP
 
 
 def test_embedding_failure_is_a_provider_error(chunks: list) -> None:
-    service, models = _service()
+    service, api = _service()
     service.embedder = GeminiEmbedder(
         SETTINGS,
         client=FakeGenaiClient(FakeModels(fail_with=[503] * 4)),
@@ -245,7 +281,8 @@ def test_embedding_failure_is_a_provider_error(chunks: list) -> None:
         sleep=lambda _s: None,
     )
     a = _ask(service)
-    assert a.status == "provider_error" and models.calls == []
+    assert a.status == "provider_error" and api.requests == []
+    assert "embedding_failed" in a.diagnostics.warnings
 
 
 # --------------------------------------------------------------------------- prompt safety
@@ -291,16 +328,19 @@ def test_prompt_modes_history_and_question_are_delimited() -> None:
 
 
 def test_check_models_reports_resolved_names_and_failures() -> None:
-    fake = FakeGenClient(FakeGenModels(model_names={"gemini-3.8-flash": ["generateContent"]}))
+    fake = FakeGenClient(FakeGenModels(model_names={"gemini-3.5-flash-lite": ["generateContent"]}))
     checks = {c.role: c for c in check_models(SETTINGS, client=fake)}
-    assert checks["generation"].ok and checks["generation"].resolved_name == "models/gemini-3.8-flash"
+    assert checks["generation"].ok
+    assert checks["generation"].resolved_name == "models/gemini-3.5-flash-lite"
     assert not checks["embedding"].ok and checks["embedding"].error is not None
+    assert checks["candidate"].model_id == "gemini-3.8-flash" and not checks["candidate"].ok
     wrong = FakeGenClient(
         FakeGenModels(
-            model_names={"gemini-3.8-flash": ["embedContent"], "gemini-embedding-2": ["embedContent"]}
+            model_names={"gemini-3.5-flash-lite": ["embedContent"], "gemini-embedding-2": ["embedContent"]}
         )
     )
-    assert [c.ok for c in check_models(SETTINGS, client=wrong)] == [False, True]
+    no_candidate = SETTINGS.model_copy(update={"gemini_candidate_model": None})
+    assert [c.ok for c in check_models(no_candidate, client=wrong)] == [False, True]
 
 
 def test_gemini_timeout_below_server_minimum_is_rejected() -> None:
@@ -352,21 +392,15 @@ def loaded(store: sessionmaker[Session]) -> Iterator[sessionmaker[Session]]:  # 
 
 def test_citations_resolve_to_stored_chunks(loaded: sessionmaker[Session]) -> None:
     # Bag-of-words fake embeddings give lower scores than Gemini, so tau is lowered for this test.
-    settings = Settings(app_env="test", gemini_startup_check=False, retrieval_min_score=0.3)
-    models = FakeGenModels(
-        script=[
-            GenResponse(
-                _llm_json(
-                    answer_markdown="Inertia is resistance to a change in the state of rest [E1].",
-                    citations=[{"evidence_id": "E1", "claim": "inertia"}],
-                )
+    settings = SETTINGS.model_copy(update={"retrieval_min_score": 0.3})
+    service, _ = _service(
+        GenResponse(
+            _llm_json(
+                answer_markdown="Inertia is resistance to a change in the state of rest [E1].",
+                citations=[{"evidence_id": "E1", "claim": "inertia"}],
             )
-        ]
-    )
-    service = TutorService(
-        settings,
-        GeminiEmbedder(settings, client=FakeGenaiClient(FakeModels()), cache_path=None),
-        GeminiClient(settings, client=FakeGenClient(models), sleep=lambda _s: None),
+        ),
+        settings=settings,
     )
     with loaded() as db:
         a = service.answer(db, "tendency of a body to resist a change in its state of rest")

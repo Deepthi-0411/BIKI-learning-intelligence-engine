@@ -53,6 +53,9 @@ known-first-party = ["app"]
 testpaths = ["tests"]
 pythonpath = ["."]
 addopts = "-ra"
+markers = [
+    "live: calls the real Gemini API; skipped unless RUN_LIVE_GEMINI=1 (see tests/live/)",
+]
 filterwarnings = [
     # FastAPI's TestClient wraps Starlette's, which now asks for httpx2; we keep httpx (approved stack). Exact message only.
     'ignore:Using `httpx` with `starlette\.testclient` is deprecated; install `httpx2` instead\.:starlette.exceptions.StarletteDeprecationWarning',

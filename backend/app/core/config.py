@@ -13,7 +13,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field, SecretStr, field_validator, model_validator
+from pydantic import AliasChoices, Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy.engine import URL, make_url
 
@@ -61,17 +61,37 @@ class Settings(BaseSettings):
         "libpq clamps that to >= 2 s, so an abandoned attempt ends in the background.",
     )
 
-    # --- Gemini (configured now, used from Milestone 4/5) ---
+    # --- Gemini ---
     gemini_api_key: SecretStr | None = None
-    gemini_generation_model: str = "gemini-3.8-flash"
+    # Operational generation model. gemini-3.5-flash-lite is the model with recorded successful
+    # live runs (2026-12-07). GEMINI_GENERATION_MODEL is accepted as the older name.
+    gemini_model: str = Field(
+        default="gemini-3.5-flash-lite",
+        validation_alias=AliasChoices(
+            "gemini_model", "GEMINI_MODEL", "gemini_generation_model", "GEMINI_GENERATION_MODEL"
+        ),
+    )
+    # Evaluated only by scripts.diagnose_gemini and the opt-in live tests. Never serves answers and is
+    # never used as a fallback. Unverified until a successful live run is recorded.
+    gemini_candidate_model: str | None = "gemini-3.8-flash"
+    # Optional second model, tried once only when the primary fails with a transient error after its
+    # retries. Off unless set explicitly; diagnostics then report requested vs. used model.
+    gemini_fallback_model: str | None = None
     gemini_embedding_model: str = "gemini-embedding-2"
     embedding_dimensions: int = SCHEMA_EMBEDDING_DIMENSIONS
-    # The SDK forwards the timeout to the server, which rejects deadlines under 10 s (verified 2026-12-07).
-    gemini_timeout_s: int = Field(default=30, ge=10, le=300)
+    # Per HTTP attempt. The SDK forwards it to the server, which rejects deadlines under 10 s (verified).
+    gemini_timeout_s: int = Field(default=20, ge=10, le=300)
     # Thinking tokens count against this cap, so it must leave room beyond the visible answer.
     gemini_max_output_tokens: int = Field(default=4096, ge=256, le=65536)
-    # Retries of a generation call after a transient 429/5xx. The SDK's own retries are disabled.
-    gemini_max_retries: int = Field(default=1, ge=0, le=3)
+    # SDK retry policy (HttpRetryOptions) for 502/503/504 and transport errors (timeouts, connection
+    # errors). Attempts include the first request. Delay = min(max, initial * 2^n) + uniform(0, jitter).
+    gemini_max_attempts: int = Field(default=3, ge=1, le=5)
+    gemini_retry_initial_delay_s: float = Field(default=1.0, ge=0, le=30)
+    gemini_retry_max_delay_s: float = Field(default=8.0, ge=0, le=60)
+    gemini_retry_jitter_s: float = Field(default=1.0, ge=0, le=10)
+    # 429: retried once, and only if the error carries a RetryInfo delay no longer than this and the
+    # exhausted quota is not a daily one. Otherwise the call fails at once with the retry-after time.
+    gemini_rate_limit_max_wait_s: float = Field(default=10.0, ge=0, le=60)
     # Confirm the configured model IDs with models.get when the API starts (needs GEMINI_API_KEY).
     gemini_startup_check: bool = True
 
@@ -91,12 +111,14 @@ class Settings(BaseSettings):
     def _upper_log_level(cls, v: object) -> object:
         return v.upper() if isinstance(v, str) else v
 
-    @field_validator("gemini_api_key", "database_url", mode="before")
+    @field_validator(
+        "gemini_api_key", "database_url", "gemini_candidate_model", "gemini_fallback_model", mode="before"
+    )
     @classmethod
     def _blank_is_none(cls, v: object) -> object:
         return None if isinstance(v, str) and not v.strip() else v
 
-    @field_validator("gemini_generation_model", "gemini_embedding_model")
+    @field_validator("gemini_model", "gemini_embedding_model")
     @classmethod
     def _model_id_not_blank(cls, v: str) -> str:
         if not v.strip():

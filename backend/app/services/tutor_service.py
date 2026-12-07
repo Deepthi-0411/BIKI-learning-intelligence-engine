@@ -85,7 +85,7 @@ class TutorService:
             *,
             output: TutorLLMOutput | None = None,
             evidence: dict[str, RetrievedChunk] | None = None,
-            gen: GenerationResult | None = None,
+            calls: Sequence[GenerationResult] = (),
             error: ProviderError | None = None,
             repair_attempted: bool = False,
         ) -> TutorAnswer:
@@ -106,6 +106,9 @@ class TutorService:
                 if status == "answered" and not citations and not guiding_question:
                     warnings.append("answer_without_valid_citations")
             cited = {c.evidence_id for c in citations}
+            attempts = [a for c in calls for a in c.attempts] + (error.attempts if error else [])
+            logical_calls = len(calls) + (1 if error and error.attempts else 0)
+            last = calls[-1] if calls else None
             result = TutorAnswer(
                 mode=mode,
                 status=status,  # type: ignore[arg-type]
@@ -129,8 +132,20 @@ class TutorService:
                     for eid, c in evidence.items()
                 ],
                 diagnostics=TutorDiagnostics(
-                    model_id=self.llm.model,
-                    model_version=gen.model_version if gen else None,
+                    model_requested=self.llm.model,
+                    model_used=(error.model_used if error else None) or (last.model_used if last else None),
+                    fallback_used=any(c.fallback_used for c in calls)
+                    or bool(error and error.model_used and error.model_used != self.llm.model),
+                    model_version=last.model_version if last else None,
+                    response_id=last.response_id if last and not error else None,
+                    http_status=attempts[-1].status if attempts else None,
+                    attempts=len(attempts),
+                    attempt_log=[a.as_dict() for a in attempts],
+                    server_timing=next(
+                        (a.server_timing for a in reversed(attempts) if a.server_timing), None
+                    ),
+                    error_category=error.kind if error else None,
+                    retry_after_s=error.retry_after_s if error else None,
                     embedding_model=self.embedder.model,
                     latency_ms=latency,
                     tokens=TokenCounts(
@@ -139,9 +154,9 @@ class TutorService:
                     retrieval=retrieval,
                     prompt_version=prompt_version(),
                     repair_attempted=repair_attempted,
-                    retries=(gen.retries if gen else 0) + (error.retries if error else 0),
+                    retries=max(0, len(attempts) - logical_calls),
                     provider_error=f"{error.kind}: {error}" if error else None,
-                    finish_reason=gen.finish_reason if gen else None,
+                    finish_reason=last.finish_reason if last else None,
                     warnings=warnings,
                 ),
             )
@@ -154,6 +169,9 @@ class TutorService:
                     "kept": retrieval.kept,
                     "best_score": retrieval.best_score,
                     "latency_ms": latency["total"],
+                    "model_used": result.diagnostics.model_used,
+                    "attempts": len(attempts),
+                    "error_category": error.kind if error else None,
                     "warnings": warnings,
                 },
             )
@@ -164,6 +182,7 @@ class TutorService:
         try:
             query_vector = self.embedder.embed_query(question)
         except EmbeddingError as exc:
+            warnings.append("embedding_failed")
             return finish("provider_error", error=ProviderError("unavailable", f"embedding failed: {exc}"))
         latency["embedding"] = round((time.perf_counter() - t) * 1000, 1)
         t = time.perf_counter()
@@ -207,20 +226,23 @@ class TutorService:
                 )
             except ProviderError as exc:
                 return finish(
-                    "provider_error", evidence=prompt.evidence, gen=gen, error=exc, repair_attempted=True
+                    "provider_error", evidence=prompt.evidence, calls=[gen], error=exc, repair_attempted=True
                 )
             usage = usage.add(repaired.usage)
             latency["repair"] = round(repaired.latency_ms, 1)
             parsed = parse_output(repaired.text)
             if parsed.output is None:
                 warnings.append(f"repair_failed: {parsed.error}")
-                return finish("invalid_output", evidence=prompt.evidence, gen=gen, repair_attempted=True)
+                return finish(
+                    "invalid_output", evidence=prompt.evidence, calls=[gen, repaired], repair_attempted=True
+                )
 
+        calls = [gen, repaired] if repair_attempted else [gen]
         output = parsed.output
         status = output.status
         if status == "answered" and not retrieval.grounded:
             warnings.append("ungrounded_answer_blocked")
             status = "insufficient_evidence"
         return finish(
-            status, output=output, evidence=prompt.evidence, gen=gen, repair_attempted=repair_attempted
+            status, output=output, evidence=prompt.evidence, calls=calls, repair_attempted=repair_attempted
         )

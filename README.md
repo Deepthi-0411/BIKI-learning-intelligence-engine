@@ -109,10 +109,12 @@ Possible statuses:
 - `clarification_needed`
 - `out_of_scope`
 - `insufficient_evidence`: with no evidence above τ the server never shows an `answered` reply, even if the model writes one.
-- `provider_error`: timeout, 429 or 5xx after one retry, an empty or blocked reply, or a failed embedding. A fixed "try again" message is shown, never model text.
+- `provider_error`: the generation call failed after its bounded retries (timeout, 502/503/504), was rate limited or out of quota (429), was rejected (invalid key, unknown model, malformed request), returned an empty or blocked reply, or the embedding failed. A fixed "try again" message is shown, never model text. `diagnostics.error_category` says which.
 - `invalid_output`: the output was still invalid after the repair.
 
-If the default model is overloaded, `GEMINI_GENERATION_MODEL=gemini-3.5-flash-lite` (the Flash-Lite tier) is a configured alternative. Any switch is explicit and shows in diagnostics.
+**Model and retries.** Answers come from `GEMINI_MODEL` (default `gemini-3.5-flash-lite`). `GEMINI_CANDIDATE_MODEL` (default `gemini-3.8-flash`) is only exercised by the diagnostic tools below and is **unverified**: on 2026-12-07 every request to it returned 503 UNAVAILABLE or 504 DEADLINE_EXCEEDED. Retries use the SDK's `HttpRetryOptions`: 502/503/504, timeouts and connection errors get up to `GEMINI_MAX_ATTEMPTS` attempts with exponential backoff and jitter. A 429 is waited once only when the API's `RetryInfo` asks for at most `GEMINI_RATE_LIMIT_MAX_WAIT_S` seconds and the quota is not a daily one. Invalid keys, unknown model IDs and malformed requests are never retried. Only the generation call is retried; retrieval runs once. An optional `GEMINI_FALLBACK_MODEL` (off by default) is tried once after a timeout/unavailable failure. Diagnostics then show `model_requested` and `model_used` separately, with `fallback_used`.
+
+Each answer's diagnostics report the model ID actually sent (read from the request URL), HTTP status, attempts and retries with a per-attempt log, error category, response ID, token usage, the `Server-Timing` header and per-stage latency (retrieval, generation).
 
 ### 8. Run the API
 
@@ -142,7 +144,30 @@ cd backend
 uv run python -m scripts.check_gemini
 ```
 
-The script confirms both configured models exist (`models.get`), makes one embedding call at `EMBEDDING_DIMENSIONS` and prints the returned length, and makes one tiny generation call. It prints model names, supported actions, latency and token counts. It never prints the key. Exit codes: `0` all checks passed, `1` a check failed (the exact error class and message are printed), `2` key or configuration missing.
+The script confirms the configured models exist (`models.get`), makes one embedding call at `EMBEDDING_DIMENSIONS` and prints the returned length, and makes one tiny generation call. It prints model names, supported actions, latency and token counts. It never prints the key. Exit codes: `0` all checks passed, `1` a check failed (the exact error class and message are printed), `2` key or configuration missing.
+
+### 11. (Optional) Diagnose the generation models against the real API
+
+```bash
+cd backend
+uv run python -m scripts.diagnose_gemini                                     # GEMINI_MODEL and GEMINI_CANDIDATE_MODEL, all stages
+uv run python -m scripts.diagnose_gemini --models gemini-3.5-flash-lite
+uv run python -m scripts.diagnose_gemini --models gemini-3.8-flash --stages minimal structured
+```
+
+One request per stage (`minimal`, `structured`, `streaming` with SDK retries off; `rag` through the application pipeline), a 2 s pause between requests, the same key, SDK and endpoint for every model. It records the model ID sent, UTC time, HTTP status, error category, sanitized provider message, latency, attempts, response ID, tokens and `Server-Timing`, and writes `backend/evaluation/results/gemini_diagnostics_<UTC>.json`. The key is never printed. Exit codes: `0` all passed, `1` a stage failed, `2` no key.
+
+### 12. (Optional) Live Gemini tests
+
+`uv run pytest` never calls Google: generation tests run the real SDK against a scripted HTTP transport, so they are **mocked** and do not verify a model. The live suite is opt-in:
+
+```powershell
+cd backend
+$env:RUN_LIVE_GEMINI = "1"; uv run pytest tests/live -v -s
+$env:RUN_LIVE_GEMINI_CANDIDATE = "1"; uv run pytest tests/live -v -s      # also calls GEMINI_CANDIDATE_MODEL
+```
+
+It makes one structured generation on `GEMINI_MODEL` and one grounded RAG answer against the development database (read only), checking that every citation resolves to a stored chunk. Unset the variables afterwards (`Remove-Item Env:RUN_LIVE_GEMINI, Env:RUN_LIVE_GEMINI_CANDIDATE`).
 
 ## Health endpoints
 
@@ -180,13 +205,17 @@ Errors share one envelope: `{"error": {"code", "message", "request_id"}}` (plus 
 | `APP_ENV` | `development` | `development` / `test` / `production` |
 | `LOG_LEVEL` | `INFO` | |
 | `GEMINI_API_KEY` | unset | Needed for ingestion and retrieval (embeddings). Stored as a secret, never logged |
-| `GEMINI_GENERATION_MODEL` | `gemini-3.8-flash` | Model IDs live only in configuration |
+| `GEMINI_MODEL` | `gemini-3.5-flash-lite` | Generation model that serves answers. `GEMINI_GENERATION_MODEL` is accepted as the older name. Model IDs live only in configuration |
+| `GEMINI_CANDIDATE_MODEL` | `gemini-3.8-flash` | Diagnostic only (`scripts.diagnose_gemini`, live tests, startup check). Never serves answers, never a fallback. Unverified. Empty disables |
+| `GEMINI_FALLBACK_MODEL` | unset | Optional; tried once after a timeout/unavailable failure of `GEMINI_MODEL`. Reported as `model_used` with `fallback_used=true` |
 | `GEMINI_EMBEDDING_MODEL` | `gemini-embedding-2` | |
 | `EMBEDDING_DIMENSIONS` | `768` | Must equal the `vector(768)` column. Any other value is rejected at startup |
-| `GEMINI_TIMEOUT_S` | `30` | Per generation call; minimum 10 (the API rejects shorter deadlines) |
+| `GEMINI_TIMEOUT_S` | `20` | Per HTTP attempt; minimum 10 (the API rejects shorter deadlines) |
 | `GEMINI_MAX_OUTPUT_TOKENS` | `4096` | Output cap per call (thinking tokens count against it) |
-| `GEMINI_MAX_RETRIES` | `1` | Retries after a transient 429/5xx; the SDK's own retries are disabled |
-| `GEMINI_STARTUP_CHECK` | `true` | Run `models.get` for both models at API startup |
+| `GEMINI_MAX_ATTEMPTS` | `3` | SDK attempts (first request included, 1–5) for 502/503/504, timeouts and connection errors |
+| `GEMINI_RETRY_INITIAL_DELAY_S`, `GEMINI_RETRY_MAX_DELAY_S`, `GEMINI_RETRY_JITTER_S` | `1.0`, `8.0`, `1.0` | Backoff: `min(max, initial * 2^n) + uniform(0, jitter)` |
+| `GEMINI_RATE_LIMIT_MAX_WAIT_S` | `10` | A 429 is waited once only if `RetryInfo` asks for at most this and the quota is not daily |
+| `GEMINI_STARTUP_CHECK` | `true` | Run `models.get` for the generation, embedding and candidate models at API startup (the candidate does not affect the overall status) |
 | `RETRIEVAL_TOP_K` | `5` | Chunks retrieved per query |
 | `RETRIEVAL_MIN_SCORE` | `0.67` | Evidence threshold tau (cosine similarity of the best chunk). Derived by `scripts.validate_retrieval`; re-derive it after changing the embedding model or chunking |
 

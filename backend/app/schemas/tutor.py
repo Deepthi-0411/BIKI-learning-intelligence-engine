@@ -146,15 +146,29 @@ class RetrievalDiagnostics(BaseModel):
 
 
 class TutorDiagnostics(BaseModel):
-    model_id: str = Field(description="Configured generation model ID")
-    model_version: str | None = Field(description="Model version reported in the API response")
+    model_requested: str = Field(description="Configured generation model (GEMINI_MODEL)")
+    model_used: str | None = Field(
+        description="Model ID in the request URL of the last attempt; differs from model_requested only "
+        "when GEMINI_FALLBACK_MODEL was used. Null if no request was sent"
+    )
+    fallback_used: bool = False
+    model_version: str | None = Field(description="Model version reported in the API response body")
+    response_id: str | None = Field(default=None, description="responseId of the answer's generation call")
+    http_status: int | None = Field(default=None, description="HTTP status of the last attempt")
+    attempts: int = Field(default=0, description="HTTP requests sent to the generation API, all calls")
+    attempt_log: list[dict[str, Any]] = Field(
+        default=[], description="Per attempt: model, status, latency_ms, server_timing, error"
+    )
+    server_timing: str | None = Field(default=None, description="Server-Timing header of the last response")
+    error_category: str | None = Field(default=None, description="ProviderError kind, e.g. unavailable")
+    retry_after_s: float | None = Field(default=None, description="From a 429 RetryInfo, when given")
     embedding_model: str
     latency_ms: dict[str, float | None]
     tokens: TokenCounts
     retrieval: RetrievalDiagnostics
     prompt_version: str
     repair_attempted: bool = False
-    retries: int = 0
+    retries: int = Field(default=0, description="attempts minus logical calls (retries inside calls)")
     provider_error: str | None = None
     finish_reason: str | None = None
     warnings: list[str] = []

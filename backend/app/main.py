@@ -43,7 +43,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             __version__,
             settings.app_env,
             settings.database_url_for_logs(),
-            settings.gemini_generation_model,
+            settings.gemini_model,
             settings.gemini_embedding_model,
             settings.embedding_dimensions,
             settings.gemini_key_configured,
@@ -109,7 +109,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
 async def _check_models(app: FastAPI, settings: Settings) -> None:
     checks = await asyncio.to_thread(check_models, settings)
-    ok = all(c.ok for c in checks)
+    # The candidate model is informational: it never serves answers, so it cannot fail the check.
+    ok = all(c.ok for c in checks if c.role != "candidate")
     app.state.model_check = ModelsResponse(
         status="ok" if ok else "failed",
         checked_at=datetime.now(UTC).replace(microsecond=0).isoformat(),
