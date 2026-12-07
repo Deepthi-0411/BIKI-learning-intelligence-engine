@@ -5,12 +5,14 @@ Run locally (from backend/):  uv run uvicorn app.main:app --reload --port 8000
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import time
 import uuid
 from collections.abc import AsyncIterator, Awaitable, Callable
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
+from datetime import UTC, datetime
 
 from fastapi import FastAPI, Request, Response
 
@@ -22,6 +24,8 @@ from app.api.students import router as students_router
 from app.core.config import Settings, get_settings
 from app.core.logging import configure_logging
 from app.database.session import build_engine, build_ready_engine, build_session_factory
+from app.schemas.health import ModelCheckResult, ModelsResponse
+from app.services.gemini_client import check_models
 
 logger = logging.getLogger("app")
 
@@ -45,7 +49,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             settings.gemini_key_configured,
             extra={"event": "startup"},
         )
+        task = None
+        if settings.gemini_startup_check:
+            app.state.model_check = ModelsResponse(status="pending")
+            # In the background: a slow or failing Gemini API must not delay or block startup.
+            task = asyncio.create_task(_check_models(app, settings))
         yield
+        if task is not None:
+            task.cancel()
         app.state.engine.dispose()
         app.state.ready_executor.shutdown(wait=False, cancel_futures=True)
         app.state.ready_engine.dispose()
@@ -55,7 +66,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         title="B.I.K.I. Academic AI API",
         version=__version__,
         description="Context-aware academic tutor for CBSE/NCERT Class 9 Physics. "
-        "Milestone 3: health, students, sessions and the historical/live conversation timeline.",
+        "Milestone 5: health (incl. Gemini model check), students, sessions and the "
+        "historical/live conversation timeline.",
         lifespan=lifespan,
     )
     engine = build_engine(settings)
@@ -93,6 +105,23 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(students_router)
     app.include_router(sessions_router)
     return app
+
+
+async def _check_models(app: FastAPI, settings: Settings) -> None:
+    checks = await asyncio.to_thread(check_models, settings)
+    ok = all(c.ok for c in checks)
+    app.state.model_check = ModelsResponse(
+        status="ok" if ok else "failed",
+        checked_at=datetime.now(UTC).replace(microsecond=0).isoformat(),
+        models=[ModelCheckResult(**c.__dict__) for c in checks],
+    )
+    logger.log(
+        logging.INFO if ok else logging.WARNING,
+        "model check %s: %s",
+        "ok" if ok else "FAILED",
+        ", ".join(f"{c.role}={c.model_id}->{c.resolved_name or c.error}" for c in checks),
+        extra={"event": "model_check"},
+    )
 
 
 def __getattr__(name: str) -> FastAPI:

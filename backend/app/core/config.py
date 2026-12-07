@@ -66,6 +66,14 @@ class Settings(BaseSettings):
     gemini_generation_model: str = "gemini-3.8-flash"
     gemini_embedding_model: str = "gemini-embedding-2"
     embedding_dimensions: int = SCHEMA_EMBEDDING_DIMENSIONS
+    # The SDK forwards the timeout to the server, which rejects deadlines under 10 s (verified 2026-12-07).
+    gemini_timeout_s: int = Field(default=30, ge=10, le=300)
+    # Thinking tokens count against this cap, so it must leave room beyond the visible answer.
+    gemini_max_output_tokens: int = Field(default=4096, ge=256, le=65536)
+    # Retries of a generation call after a transient 429/5xx. The SDK's own retries are disabled.
+    gemini_max_retries: int = Field(default=1, ge=0, le=3)
+    # Confirm the configured model IDs with models.get when the API starts (needs GEMINI_API_KEY).
+    gemini_startup_check: bool = True
 
     # --- Retrieval (values from scripts.validate_retrieval, 2026-12-07; see docs/RETRIEVAL_EVALUATION.md) ---
     retrieval_top_k: int = Field(default=5, ge=1, le=20)

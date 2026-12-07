@@ -27,3 +27,18 @@ class ReadinessResponse(BaseModel):
         default=None,
         description="Machine-readable failure reason. Never contains connection details.",
     )
+
+
+class ModelCheckResult(BaseModel):
+    model_id: str = Field(description="Model ID from configuration")
+    role: Literal["generation", "embedding"]
+    ok: bool
+    resolved_name: str | None = Field(default=None, description="Name returned by models.get")
+    supported_actions: list[str] = []
+    error: str | None = None
+
+
+class ModelsResponse(BaseModel):
+    status: Literal["ok", "failed", "pending", "disabled"]
+    checked_at: str | None = Field(default=None, description="UTC time of the startup check")
+    models: list[ModelCheckResult] = []

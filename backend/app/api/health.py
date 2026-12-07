@@ -19,7 +19,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app import __version__
 from app.core.config import Settings
-from app.schemas.health import LivenessResponse, ReadinessChecks, ReadinessResponse
+from app.schemas.health import LivenessResponse, ModelsResponse, ReadinessChecks, ReadinessResponse
 
 logger = logging.getLogger(__name__)
 router = APIRouter(tags=["health"])
@@ -96,3 +96,15 @@ def ready(request: Request) -> JSONResponse:
         error=error,
     )
     return JSONResponse(status_code=200 if is_ready else 503, content=body.model_dump())
+
+
+@router.get(
+    "/health/models",
+    response_model=ModelsResponse,
+    summary="Result of the startup check of the configured Gemini model IDs (models.get)",
+)
+def models(request: Request) -> ModelsResponse:
+    state = getattr(request.app.state, "model_check", None)
+    if state is None:
+        return ModelsResponse(status="disabled")
+    return state

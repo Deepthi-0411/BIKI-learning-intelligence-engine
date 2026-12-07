@@ -42,7 +42,7 @@ def settings_for(url: URL, **overrides: object) -> Settings:
     return Settings(
         database_url=url.render_as_string(hide_password=False),
         app_env="test",
-        **overrides,
+        **{"gemini_startup_check": False, **overrides},
     )
 
 
