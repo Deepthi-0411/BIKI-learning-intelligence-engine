@@ -67,6 +67,17 @@ class Settings(BaseSettings):
     gemini_embedding_model: str = "gemini-embedding-2"
     embedding_dimensions: int = SCHEMA_EMBEDDING_DIMENSIONS
 
+    # --- Retrieval (values from scripts.validate_retrieval, 2026-12-07; see docs/RETRIEVAL_EVALUATION.md) ---
+    retrieval_top_k: int = Field(default=5, ge=1, le=20)
+    retrieval_min_score: float = Field(
+        default=0.67,
+        ge=-1.0,
+        le=1.0,
+        description="tau: if the best chunk's cosine similarity is below this, the corpus has no "
+        "evidence for the question. Midpoint between off-topic (max 0.612) and answerable "
+        "(min 0.730) probes. Re-derive it after changing the embedding model or chunking.",
+    )
+
     @field_validator("log_level", mode="before")
     @classmethod
     def _upper_log_level(cls, v: object) -> object:
