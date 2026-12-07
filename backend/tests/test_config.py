@@ -129,3 +129,36 @@ def test_ready_timeout_rejects_non_positive(monkeypatch: pytest.MonkeyPatch) -> 
     monkeypatch.setenv("DB_READY_TIMEOUT_SECONDS", "0")
     with pytest.raises(ValidationError, match="db_ready_timeout_seconds"):
         make(postgres_db="d", postgres_user="u", postgres_password="p")
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        # model-level validator (database not configured): pydantic would echo the whole input dict
+        {"gemini_api_key": API_KEY, "postgres_password": PASSWORD},
+        # field-level validators
+        {
+            "gemini_api_key": API_KEY,
+            "postgres_password": PASSWORD,
+            "postgres_db": "d",
+            "postgres_user": "u",
+            "embedding_dimensions": 5,
+        },
+        {
+            "gemini_api_key": API_KEY,
+            "postgres_password": PASSWORD,
+            "postgres_db": "d",
+            "postgres_user": "u",
+            "gemini_generation_model": "  ",
+        },
+    ],
+    ids=["missing-db", "bad-dimensions", "blank-model"],
+)
+def test_validation_errors_never_echo_secrets(kwargs: dict[str, object]) -> None:
+    with pytest.raises(ValidationError) as exc:
+        make(**kwargs)
+    # str/repr are what tracebacks and logs print. Structured forms (.errors()/.json()) still
+    # carry raw inputs by pydantic design, so any code rendering them must pass include_input=False.
+    rendered = " | ".join((str(exc.value), repr(exc.value), exc.value.json(include_input=False)))
+    assert API_KEY not in rendered
+    assert PASSWORD not in rendered

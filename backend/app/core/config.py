@@ -32,6 +32,9 @@ class Settings(BaseSettings):
         env_file_encoding="utf-8",
         extra="ignore",  # the root .env is shared with docker compose
         case_sensitive=False,
+        # Validation errors must not echo inputs: a model-level error would otherwise print
+        # the whole input dict, including GEMINI_API_KEY and POSTGRES_PASSWORD.
+        hide_input_in_errors=True,
     )
 
     # --- application ---
