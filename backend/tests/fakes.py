@@ -63,3 +63,71 @@ class FakeModels:
 @dataclass
 class FakeGenaiClient:
     models: FakeModels = field(default_factory=FakeModels)
+
+
+# --------------------------------------------------------------------------- generation
+
+
+@dataclass
+class _FinishReason:
+    name: str
+
+
+@dataclass
+class _Candidate:
+    finish_reason: _FinishReason
+
+
+@dataclass
+class _GenUsage:
+    prompt_token_count: int | None
+    candidates_token_count: int | None
+    thoughts_token_count: int | None
+
+
+@dataclass
+class GenResponse:
+    text: str
+    model_version: str | None = "fake-model-001"
+    finish_reason: str = "STOP"
+    usage: tuple[int | None, int | None, int | None] = (100, 50, 20)
+
+    @property
+    def candidates(self) -> list[_Candidate]:
+        return [_Candidate(_FinishReason(self.finish_reason))]
+
+    @property
+    def usage_metadata(self) -> _GenUsage:
+        return _GenUsage(*self.usage)
+
+
+@dataclass
+class FakeGenModels:
+    """Plays back scripted results in order: a GenResponse, or an exception to raise."""
+
+    script: list[Any] = field(default_factory=list)
+    calls: list[dict[str, Any]] = field(default_factory=list)
+    model_names: dict[str, list[str]] = field(default_factory=dict)  # for models.get
+
+    def generate_content(self, *, model: str, contents: str, config: Any) -> GenResponse:
+        self.calls.append({"model": model, "contents": contents, "config": config})
+        item = self.script.pop(0)
+        if isinstance(item, BaseException):
+            raise item
+        return item
+
+    def get(self, *, model: str) -> Any:
+        if model not in self.model_names:
+            raise ApiError(404)
+
+        @dataclass
+        class _Model:
+            name: str
+            supported_actions: list[str]
+
+        return _Model(f"models/{model}", self.model_names[model])
+
+
+@dataclass
+class FakeGenClient:
+    models: FakeGenModels = field(default_factory=FakeGenModels)
