@@ -114,7 +114,9 @@ Possible statuses:
 
 **Model and retries.** Answers come from `GEMINI_MODEL` (default `gemini-3.5-flash-lite`). `GEMINI_CANDIDATE_MODEL` (default `gemini-3.8-flash`) is only exercised by the diagnostic tools below and is **unverified**: on 2026-12-07 every request to it returned 503 UNAVAILABLE or 504 DEADLINE_EXCEEDED. Retries use the SDK's `HttpRetryOptions`: 502/503/504, timeouts and connection errors get up to `GEMINI_MAX_ATTEMPTS` attempts with exponential backoff and jitter. A 429 is waited once only when the API's `RetryInfo` asks for at most `GEMINI_RATE_LIMIT_MAX_WAIT_S` seconds and the quota is not a daily one. Invalid keys, unknown model IDs and malformed requests are never retried. Only the generation call is retried; retrieval runs once. An optional `GEMINI_FALLBACK_MODEL` (off by default) is tried once after a timeout/unavailable failure. Diagnostics then show `model_requested` and `model_used` separately, with `fallback_used`.
 
-Each answer's diagnostics report the model ID actually sent (read from the request URL), HTTP status, attempts and retries with a per-attempt log, error category, response ID, token usage, the `Server-Timing` header and per-stage latency (retrieval, generation).
+**Embedding and the request deadline.** The query embedding still uses `gemini-embedding-2` at 768 dimensions; nothing is re-embedded. The SDK sends exactly one request per embedding call (verified), so the embedder's own loop is the only retry layer: up to `GEMINI_EMBEDDING_MAX_ATTEMPTS` attempts for timeouts, connection errors, 5xx and per-minute 429s, waiting 2, 4 and 8 s. A daily quota, an invalid key, an unknown model or a malformed request fails at once. After `EMBEDDING_BREAKER_FAILURE_THRESHOLD` consecutive failed calls, a circuit breaker refuses embedding calls without sending anything for `EMBEDDING_BREAKER_RESET_S` seconds, then lets one trial call through. One budget, `TUTOR_REQUEST_DEADLINE_S` (default 90 s), covers embedding, generation and the repair: each call cuts its attempt timeout and attempt count to fit what is left, no attempt starts with under 10 s left (the API's minimum), and the repair is skipped when there is no time for it.
+
+Each answer's diagnostics report the model ID actually sent (read from the request URL), HTTP status, attempts and retries with a per-attempt log, error category, which stage failed (`embedding` or `generation`), the embedding's cache hit, attempts and breaker state, the deadline, response ID, token usage, the `Server-Timing` header and per-stage latency.
 
 ### 8. Run the API
 
@@ -215,6 +217,10 @@ Errors share one envelope: `{"error": {"code", "message", "request_id"}}` (plus 
 | `GEMINI_MAX_ATTEMPTS` | `3` | SDK attempts (first request included, 1–5) for 502/503/504, timeouts and connection errors |
 | `GEMINI_RETRY_INITIAL_DELAY_S`, `GEMINI_RETRY_MAX_DELAY_S`, `GEMINI_RETRY_JITTER_S` | `1.0`, `8.0`, `1.0` | Backoff: `min(max, initial * 2^n) + uniform(0, jitter)` |
 | `GEMINI_RATE_LIMIT_MAX_WAIT_S` | `10` | A 429 is waited once only if `RetryInfo` asks for at most this and the quota is not daily |
+| `GEMINI_EMBEDDING_TIMEOUT_S` | `30` | Per embedding attempt; minimum 10 |
+| `GEMINI_EMBEDDING_MAX_ATTEMPTS` | `4` | Embedding attempts per call (first included); waits from `GEMINI_EMBEDDING_RETRY_INITIAL_DELAY_S` (`2.0`) doubling to `GEMINI_EMBEDDING_RETRY_MAX_DELAY_S` (`8.0`) |
+| `EMBEDDING_BREAKER_FAILURE_THRESHOLD`, `EMBEDDING_BREAKER_RESET_S` | `3`, `30` | Circuit breaker for embedding calls (per process) |
+| `TUTOR_REQUEST_DEADLINE_S` | `90` | Time budget for one answer: embedding + generation + repair |
 | `GEMINI_STARTUP_CHECK` | `true` | Run `models.get` for the generation, embedding and candidate models at API startup (the candidate does not affect the overall status) |
 | `RETRIEVAL_TOP_K` | `5` | Chunks retrieved per query |
 | `RETRIEVAL_MIN_SCORE` | `0.67` | Evidence threshold tau (cosine similarity of the best chunk). Derived by `scripts.validate_retrieval`; re-derive it after changing the embedding model or chunking |

@@ -59,6 +59,11 @@ def render(a: TutorAnswer) -> str:
         f"{', FALLBACK' if d.fallback_used else ''}), response {d.response_id}",
         f"http {d.http_status}, attempts {d.attempts}, retries {d.retries}, finish {d.finish_reason}, "
         f"repair {d.repair_attempted}, server-timing {d.server_timing}",
+        f"embedding {d.embedding.model if d.embedding else d.embedding_model}: "
+        f"cache hit {d.embedding.cache_hit if d.embedding else None}, "
+        f"attempts {d.embedding.attempts if d.embedding else None}, "
+        f"breaker {d.embedding.breaker_state if d.embedding else None} | deadline {d.deadline_s} s"
+        + (f" | FAILED at {d.failed_stage}: {d.error_category}" if d.failed_stage else ""),
         f"tokens in {d.tokens.input} out {d.tokens.output} thoughts {d.tokens.thoughts} "
         f"| latency ms {d.latency_ms}",
         f"prompt {d.prompt_version} | warnings {d.warnings}"

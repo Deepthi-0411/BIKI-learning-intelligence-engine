@@ -23,6 +23,10 @@ Retry policy (one logical call):
   model (``model_not_found``), 500, blocked or empty output.
 * Optional ``GEMINI_FALLBACK_MODEL``: tried once (with the same policy) only after a
   ``timeout``/``unavailable`` failure of the primary model. Off by default.
+* Optional request :class:`Deadline`: each call's per-attempt timeout and number of attempts are
+  cut so that their worst case (attempts x timeout + waits) fits in the time left; with less
+  than 10 s left no request is sent (``deadline_exceeded``). Applied per request through
+  ``GenerateContentConfig.http_options``, which keeps the traced httpx client (verified).
 
 Every HTTP attempt passes through a traced httpx client (see ``http_trace``), so the result
 reports the model ID actually sent, the number of attempts, each status and ``Server-Timing``.
@@ -41,6 +45,7 @@ from typing import Any, Literal
 import httpx
 
 from app.core.config import Settings
+from app.services.deadline import SERVER_MIN_TIMEOUT_S, Deadline
 from app.services.http_trace import Attempt, traced_httpx_client, tracing
 
 logger = logging.getLogger(__name__)
@@ -57,6 +62,10 @@ ProviderErrorKind = Literal[
     "blocked",
     "empty",
     "not_configured",
+    "deadline_exceeded",
+    # Embedding-only categories, carried into tutor diagnostics:
+    "circuit_open",
+    "bad_response",
 ]
 RETRYABLE_STATUS_CODES = (502, 503, 504)
 FALLBACK_KINDS: frozenset[str] = frozenset({"timeout", "unavailable"})
@@ -223,6 +232,19 @@ def _usage(response: Any) -> Usage:
 # ----------------------------------------------------------------------------- client
 
 
+def retry_options(settings: Settings, attempts: int | None = None) -> Any:
+    from google.genai import types
+
+    return types.HttpRetryOptions(
+        attempts=attempts if attempts is not None else settings.gemini_max_attempts,
+        initial_delay=settings.gemini_retry_initial_delay_s,
+        max_delay=settings.gemini_retry_max_delay_s,
+        exp_base=2,
+        jitter=settings.gemini_retry_jitter_s,
+        http_status_codes=list(RETRYABLE_STATUS_CODES),
+    )
+
+
 def build_sdk_client(settings: Settings, transport: httpx.BaseTransport | None = None) -> Any:
     """A google-genai client whose retries follow the settings and whose HTTP attempts are traced."""
     from google import genai
@@ -234,14 +256,7 @@ def build_sdk_client(settings: Settings, transport: httpx.BaseTransport | None =
         api_key=settings.gemini_api_key.get_secret_value(),
         http_options=types.HttpOptions(
             timeout=settings.gemini_timeout_s * 1000,
-            retry_options=types.HttpRetryOptions(
-                attempts=settings.gemini_max_attempts,
-                initial_delay=settings.gemini_retry_initial_delay_s,
-                max_delay=settings.gemini_retry_max_delay_s,
-                exp_base=2,
-                jitter=settings.gemini_retry_jitter_s,
-                http_status_codes=list(RETRYABLE_STATUS_CODES),
-            ),
+            retry_options=retry_options(settings),
             httpx_client=traced_httpx_client(transport=transport) if transport else traced_httpx_client(),
         ),
     )
@@ -263,11 +278,17 @@ class GeminiClient:
         )
         self.max_output_tokens = settings.gemini_max_output_tokens
         self.rate_limit_max_wait_s = settings.gemini_rate_limit_max_wait_s
+        self._settings = settings
         self._sleep = sleep
         self._client = client if client is not None else build_sdk_client(settings, transport)
 
     def generate_json(
-        self, *, system_instruction: str, contents: str, response_json_schema: dict[str, Any]
+        self,
+        *,
+        system_instruction: str,
+        contents: str,
+        response_json_schema: dict[str, Any],
+        deadline: Deadline | None = None,
     ) -> GenerationResult:
         from google.genai import types
 
@@ -280,7 +301,7 @@ class GeminiClient:
         started = time.perf_counter()
         with tracing() as trace:
             try:
-                response, used = self._call(self.model, contents, config), self.model
+                response, used = self._call(self.model, contents, config, deadline), self.model
             except ProviderError as primary_error:
                 if self.fallback_model is None or primary_error.kind not in FALLBACK_KINDS:
                     raise self._fail(primary_error, trace.attempts, self.model) from primary_error
@@ -294,7 +315,8 @@ class GeminiClient:
                     },
                 )
                 try:
-                    response, used = self._call(self.fallback_model, contents, config), self.fallback_model
+                    response = self._call(self.fallback_model, contents, config, deadline)
+                    used = self.fallback_model
                 except ProviderError as fallback_error:
                     raise self._fail(fallback_error, trace.attempts, self.fallback_model) from fallback_error
             attempts = list(trace.attempts)
@@ -326,14 +348,39 @@ class GeminiClient:
         self._log(result.model_used, "ok", attempts, latency_ms)
         return result
 
-    def _call(self, model: str, contents: str, config: Any) -> Any:
+    def _budgeted(self, config: Any, deadline: Deadline | None) -> Any:
+        """``config`` with a per-request timeout and attempt count that fit the deadline."""
+        if deadline is None:
+            return config
+        from google.genai import types
+
+        s = self._settings
+        plan = deadline.plan(
+            s.gemini_timeout_s, s.gemini_max_attempts, s.gemini_retry_max_delay_s + s.gemini_retry_jitter_s
+        )
+        if plan is None:
+            raise ProviderError(
+                "deadline_exceeded", "the request deadline left too little time for a generation attempt"
+            )
+        options = types.HttpOptions(
+            timeout=int(plan.timeout_s * 1000), retry_options=retry_options(s, plan.attempts)
+        )
+        return config.model_copy(update={"http_options": options})
+
+    def _call(self, model: str, contents: str, config: Any, deadline: Deadline | None = None) -> Any:
         """One SDK call (with the SDK's own retries), plus at most one wait-and-retry on a 429."""
         try:
-            return self._client.models.generate_content(model=model, contents=contents, config=config)
+            return self._client.models.generate_content(
+                model=model, contents=contents, config=self._budgeted(config, deadline)
+            )
+        except ProviderError:
+            raise
         except Exception as exc:
             error = classify(exc)
             wait = error.retry_after_s
             if error.kind != "rate_limited" or wait is None or wait > self.rate_limit_max_wait_s:
+                raise error from exc
+            if deadline is not None and deadline.remaining() < wait + SERVER_MIN_TIMEOUT_S:
                 raise error from exc
             logger.warning(
                 "rate limited, waiting once as the API asked",
@@ -341,7 +388,11 @@ class GeminiClient:
             )
             self._sleep(wait)
         try:
-            return self._client.models.generate_content(model=model, contents=contents, config=config)
+            return self._client.models.generate_content(
+                model=model, contents=contents, config=self._budgeted(config, deadline)
+            )
+        except ProviderError:
+            raise
         except Exception as exc:
             raise classify(exc) from exc
 

@@ -145,6 +145,17 @@ class RetrievalDiagnostics(BaseModel):
     grounded: bool
 
 
+class EmbeddingDiagnostics(BaseModel):
+    model: str
+    cache_hit: bool = Field(
+        default=False, description="Query vector came from the on-disk cache (no request)"
+    )
+    attempts: int = Field(default=0, description="HTTP requests sent to the embedding API for this answer")
+    error_category: str | None = None
+    status_code: int | None = None
+    breaker_state: str = Field(description="Embedding circuit breaker after this call: closed/open/half_open")
+
+
 class TutorDiagnostics(BaseModel):
     model_requested: str = Field(description="Configured generation model (GEMINI_MODEL)")
     model_used: str | None = Field(
@@ -160,9 +171,18 @@ class TutorDiagnostics(BaseModel):
         default=[], description="Per attempt: model, status, latency_ms, server_timing, error"
     )
     server_timing: str | None = Field(default=None, description="Server-Timing header of the last response")
-    error_category: str | None = Field(default=None, description="ProviderError kind, e.g. unavailable")
+    error_category: str | None = Field(
+        default=None, description="Error kind of the failed stage, e.g. unavailable, deadline_exceeded"
+    )
+    failed_stage: Literal["embedding", "generation"] | None = Field(
+        default=None, description="Which call failed when status is provider_error"
+    )
     retry_after_s: float | None = Field(default=None, description="From a 429 RetryInfo, when given")
     embedding_model: str
+    embedding: EmbeddingDiagnostics | None = None
+    deadline_s: float | None = Field(
+        default=None, description="Request time budget (TUTOR_REQUEST_DEADLINE_S)"
+    )
     latency_ms: dict[str, float | None]
     tokens: TokenCounts
     retrieval: RetrievalDiagnostics

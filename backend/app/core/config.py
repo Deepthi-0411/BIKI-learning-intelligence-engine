@@ -95,6 +95,27 @@ class Settings(BaseSettings):
     # Confirm the configured model IDs with models.get when the API starts (needs GEMINI_API_KEY).
     gemini_startup_check: bool = True
 
+    # --- Embedding calls (model and dimensions unchanged; these only bound the calls) ---
+    # Per HTTP attempt; the server rejects deadlines under 10 s. The SDK adds no retries of its own
+    # (verified 2026-12-07): the embedder's loop is the only one.
+    gemini_embedding_timeout_s: int = Field(default=30, ge=10, le=300)
+    # Attempts include the first. Retried: timeouts, connection errors, 5xx and per-minute 429s.
+    # Never retried: daily quota, invalid key, unknown model, malformed request.
+    gemini_embedding_max_attempts: int = Field(default=4, ge=1, le=6)
+    # Wait before retry n = min(max, initial * 2^(n-1)), or the API's RetryInfo delay if longer.
+    gemini_embedding_retry_initial_delay_s: float = Field(default=2.0, ge=0, le=30)
+    gemini_embedding_retry_max_delay_s: float = Field(default=8.0, ge=0, le=60)
+    # Circuit breaker: after this many consecutive failed embedding calls (each after its retries),
+    # refuse calls for EMBEDDING_BREAKER_RESET_S seconds, then allow one trial call.
+    embedding_breaker_failure_threshold: int = Field(default=3, ge=1, le=20)
+    embedding_breaker_reset_s: float = Field(default=30.0, ge=1, le=600)
+
+    # --- Tutor request ---
+    # Total time budget for one answer: embedding + retrieval + generation + one repair. No new HTTP
+    # attempt starts unless at least 10 s of it are left. 90 s lets the default generation policy run
+    # in full in the worst case (3 x 20 s attempts + 2 x 9 s waits = 78 s); typical answers take 3-8 s.
+    tutor_request_deadline_s: float = Field(default=90.0, ge=15, le=600)
+
     # --- Retrieval (values from scripts.validate_retrieval, 2026-12-07; see docs/RETRIEVAL_EVALUATION.md) ---
     retrieval_top_k: int = Field(default=5, ge=1, le=20)
     retrieval_min_score: float = Field(

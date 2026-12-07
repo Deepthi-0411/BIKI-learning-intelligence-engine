@@ -3,15 +3,29 @@
 Evidence statuses: VERIFIED · IMPLEMENTED — UNVERIFIED · PARTIAL · MISSING · BLOCKED · NOT APPLICABLE.
 Reviews are based on the repository state observed on the stated date, not on claims.
 
-## Progress record (as of 2026-12-07)
+## Progress record (updated 2026-12-07, end of M5)
+
+Updated by the implementer from the repository state; M2 (re-submission) to M5 have no separate
+architect review entries below. The original M2 rejection is kept as history.
 
 | Item | State |
 |---|---|
-| Current milestone | **M2 — Backend foundation (REJECTED / incomplete)** |
-| Completed | M1 (with documentation caveats below) |
-| Next milestone | M3, blocked until M2 is re-reviewed and approved |
-| Git | `master`: `9686f19` baseline, `88ce3d4` security/ignore rules. Untracked: `README.md`, `docker-compose.yml`, `backend/` |
-| Tests | None exist. No pytest run possible. |
+| Completed | M1; M2 (re-submitted: scaffold, migrations, health endpoints, tests, `7dde7e4`..`b0df92c`); M3 (`a165188`..`3d27696`); M4 (`166cc2e`..`8d21be7`); M5 on branch `m5/rag-gemini` |
+| `master` | `8d21be7` (M4), 28 commits, not pushed |
+| `m5/rag-gemini` | 4 M5 commits + reliability remediation `c702460` + embedding reliability / M5 close; not merged |
+| Next milestone | M6 — multi-turn engine and modes (after the owner approves merging M5) |
+| Tests | 180 passed, 3 skipped (opt-in live suite). The live suite passed on `gemini-3.5-flash-lite` (structured generation and a grounded RAG answer) |
+| Open, non-blocking | `gemini-3.8-flash` unverified (503/504 live); embedding remains a single point of failure (breaker + deadline only make failures fast and explicit) |
+
+## M5 — RAG + Gemini — CLOSED (implementer record, 2026-12-07)
+
+| Roadmap completion condition | Status | Evidence |
+|---|---|---|
+| Startup `models.get` confirms model IDs; actual IDs in diagnostics | VERIFIED | `GET /health/models`; diagnostics `model_requested` / `model_used` (from the request URL) |
+| Single-turn grounded answer with citations that resolve to real chunks | VERIFIED (live) | `tests/live` RAG test and `scripts.ask` on `gemini-3.5-flash-lite`; citation chunk IDs found in `knowledge_chunks` |
+| Failure paths: timeout, one repair then `invalid_output`, unknown citation stripped, no evidence above tau, injected instruction ignored | VERIFIED (mocked) | `tests/test_tutor.py`, `tests/test_gemini_reliability.py` |
+| Bounded retries, deadline, embedding breaker | VERIFIED (mocked) | `tests/test_embedding_reliability.py`; SDK request counts checked over a scripted transport |
+| `gemini-3.8-flash` | NOT VERIFIED | 503 then 504 on every live request (`evaluation/results/gemini_diagnostics_*.json`); kept as diagnostic candidate only |
 
 ## M1 — Assessment & architecture — APPROVED WITH CAVEATS
 
@@ -65,5 +79,5 @@ Reviews are based on the repository state observed on the stated date, not on cl
 - [ ] `/health` and `/health/ready` responses captured
 - [ ] Model IDs read from environment, not hardcoded
 
-## M3–M9
-Not started. Dependencies in `ARCHITECTURE_REVIEW.md`.
+## M6–M9
+Not started. Dependencies in `ARCHITECTURE_REVIEW.md`; scope in `docs/IMPLEMENTATION_ROADMAP.md`.

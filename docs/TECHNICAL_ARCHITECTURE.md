@@ -17,7 +17,7 @@ Status: Milestone 1 design. Sections marked *(L2)* are designed now and built af
 | API | FastAPI + Uvicorn, Pydantic v2 | Preferred by the brief; typed request/response schemas generate the OpenAPI docs the README must reference |
 | DB access | SQLAlchemy 2 (sync) + psycopg 3, Alembic | Sync keeps the code simple. Gemini calls dominate latency, and FastAPI runs sync endpoints in a threadpool |
 | Vector store | PostgreSQL 16 + pgvector (Docker image `pgvector/pgvector:pg16`) | One store for vectors, metadata and conversations. Metadata filters are plain SQL `WHERE` clauses. Maps 1:1 to Cloud SQL |
-| LLM | Gemini via `google-genai`. Default `GEMINI_MODEL=gemini-3.8-flash` (stable Flash tier, verified in the docs 2026-12-07); `GEMINI_REWRITE_MODEL=gemini-3.5-flash-lite` | Flash handles multi-turn tutoring at low latency and cost. The cheaper Flash-Lite model handles query rewriting. Both are env-configured and verified at startup |
+| LLM | Gemini via `google-genai`. `GEMINI_MODEL=gemini-3.5-flash-lite` (revised 2026-12-07: the only model with successful live runs). `gemini-3.8-flash` is kept as `GEMINI_CANDIDATE_MODEL` for diagnostics only and is unverified (503/504 on every live request). The M6 query rewriter uses the same model unless configured otherwise | Env-configured and verified at startup with `models.get`. Bounded SDK retries, a per-request deadline and a circuit breaker on embeddings (see README "Model and retries"). Multi-provider failover was reviewed and deferred by the owner |
 | Embeddings | `gemini-embedding-2`, `output_dimensionality=768` | Recommended current model. 768 dims keep the HNSW index small with little quality loss, and the vector gets L2-normalised before storage. Uses document/query **text prefixes** (the model rejects `task_type`) |
 | Parsing | PyMuPDF (PDF), BeautifulSoup4 + lxml (HTML) | Required by the brief; PyMuPDF keeps page numbers for citations |
 | Frontend | React + TypeScript + Vite (versions from the current `create-vite` template, recorded in M7), plain CSS, `fetch` | Required. No UI kit or state library needed at this size |
@@ -149,7 +149,7 @@ Templates are versioned files loaded at startup. The prompt version hash is reco
                  "published":"2026","claim":"…"}],
   "evidence": [{"chunk_id":"…","source_id":"…","category":"…","score":0.82,"excerpt":"first 300 chars","cited":true}],
   "diagnostics": {
-    "request_id":"…","model_id":"gemini-3.8-flash","rewrite_model_id":"…","embedding_model":"gemini-embedding-2",
+    "request_id":"…","model_requested":"gemini-3.5-flash-lite","model_used":"gemini-3.5-flash-lite","rewrite_model_id":"…","embedding_model":"gemini-embedding-2",
     "latency_ms":{"total":2310,"rewrite":310,"embedding":120,"retrieval":18,"generation":1800},
     "tokens":{"input":2140,"output":380,"rewrite_input":160,"rewrite_output":24},   // null when SDK omits
     "retrieval":{"top_k":5,"threshold":0.55,"rewritten_query":"…","candidates":5,"kept":3},

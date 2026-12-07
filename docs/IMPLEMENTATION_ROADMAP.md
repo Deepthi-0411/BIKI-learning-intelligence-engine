@@ -61,7 +61,7 @@ Deviations:
 
 **Done when:** ingestion is re-runnable without duplicates; recall@5 is reported; SOURCE_INVENTORY lists every source with edition, date, URL, access date and licence note; raw files stay out of Git.
 
-## M5 — RAG + Gemini ☑ (one open item)
+## M5 — RAG + Gemini ☑ (closed 2026-12-07)
 Verified 2026-12-07:
 - 120 tests pass (26 new, with fake Gemini clients), and ruff is clean.
 - Startup `models.get` against the real API confirms `gemini-3.8-flash`, `gemini-3.5-flash-lite` and `gemini-embedding-2` exist and support the actions we use. The result is at `GET /health/models`. Each answer's diagnostics record the configured ID and the model version the API reports.
@@ -72,13 +72,15 @@ Verified 2026-12-07:
   - Challenge mode asked a guiding question without revealing the answer;
   - Research mode labelled facts, inferences and open questions.
 - Real failure path: `gemini-3.8-flash` answered 503 "high demand" or timed out all day, and every attempt became `provider_error` with no model text.
-- Reliability remediation (2026-12-07, uncommitted at the time of writing):
+- Reliability remediation (2026-12-07, commit `c702460`):
   - Isolated live diagnostic (`scripts/diagnose_gemini.py`; same key, SDK and endpoint): `gemini-3.5-flash-lite` passed minimal, structured, streaming and RAG. `gemini-3.8-flash` returned 503 UNAVAILABLE and then 504 DEADLINE_EXCEEDED on every request. The model ID sent matched configuration. The cause is provider capacity, not the key or the application.
   - `GEMINI_MODEL=gemini-3.5-flash-lite` is now the default. `GEMINI_CANDIDATE_MODEL=gemini-3.8-flash` is diagnostic only, never a fallback, and **unverified**.
   - Retries now use the SDK's `HttpRetryOptions` (bounded attempts, exponential backoff, jitter) for 502/503/504 and transport errors. 429 is decided from `RetryInfo`/`QuotaFailure`. Auth, unknown-model and malformed-request errors are never retried.
   - Diagnostics report the model requested vs. used (from the request URL), HTTP status, attempt log, error category, response ID and `Server-Timing`.
   - 152 mocked tests pass (real SDK, scripted HTTP transport). The opt-in live suite (`tests/live`, `RUN_LIVE_GEMINI=1`) passed on Flash-Lite, including a grounded RAG answer; the candidate test failed (504).
-- **Open item:** `gemini-3.8-flash` stays unverified until a live run succeeds (`scripts.diagnose_gemini --models gemini-3.8-flash`).
+- Embedding reliability and request deadline (2026-12-07): the SDK sends one request per embedding call (verified), so the embedder's loop is the only retry layer. It now retries timeouts and connection errors too, never retries a daily quota or permanent errors, has a circuit breaker, and every answer runs within `TUTOR_REQUEST_DEADLINE_S` (90 s). Same model, same 118 vectors. 180 mocked tests pass (28 new).
+- Multi-provider generation failover (Groq / GPT-OSS) was reviewed and **deferred** by the owner.
+- Not blocking: `gemini-3.8-flash` stays unverified until a live run succeeds (`scripts.diagnose_gemini --models gemini-3.8-flash`).
 
 Deviations:
 - Every mode searches all curated categories (architecture §4, step 6 note).

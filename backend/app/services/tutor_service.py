@@ -10,6 +10,10 @@ Guarantees, whatever the model returns:
 * Citations are resolved from this request's evidence map only; anything else is removed.
 * A provider failure gives ``provider_error`` and an invalid output (after one repair attempt)
   gives ``invalid_output``. Neither shows model text.
+* One time budget (``TUTOR_REQUEST_DEADLINE_S``) covers embedding, generation and the repair.
+  Each call fits its attempts into what is left; when too little is left a call is not started
+  (``deadline_exceeded``) and the repair is skipped (``invalid_output``). Only the failing call
+  is retried, never the whole pipeline.
 * Every diagnostic value is measured or taken from the API response; missing values are null.
 """
 
@@ -26,6 +30,7 @@ from app.ingestion.embedder import EmbeddingError, GeminiEmbedder
 from app.retrieval.retriever import RetrievedChunk, search
 from app.schemas.tutor import (
     LLM_OUTPUT_JSON_SCHEMA,
+    EmbeddingDiagnostics,
     EvidenceItem,
     Mode,
     RetrievalDiagnostics,
@@ -35,6 +40,7 @@ from app.schemas.tutor import (
     TutorLLMOutput,
 )
 from app.services.citation_validator import validate_citations
+from app.services.deadline import Deadline
 from app.services.gemini_client import GeminiClient, GenerationResult, ProviderError, Usage
 from app.services.prompt_builder import Turn, build_prompt, build_repair_prompt, prompt_version
 from app.services.response_validator import parse_output
@@ -61,6 +67,8 @@ class TutorService:
         self, db: Session, question: str, mode: Mode = "learn", history: Sequence[Turn] = ()
     ) -> TutorAnswer:
         started = time.perf_counter()
+        deadline = Deadline(self.settings.tutor_request_deadline_s)
+        failed_stage: list[str] = []  # set once, read by finish()
         latency: dict[str, float | None] = {
             "embedding": None,
             "retrieval": None,
@@ -145,8 +153,18 @@ class TutorService:
                         (a.server_timing for a in reversed(attempts) if a.server_timing), None
                     ),
                     error_category=error.kind if error else None,
+                    failed_stage=(failed_stage[0] if failed_stage else "generation") if error else None,  # type: ignore[arg-type]
                     retry_after_s=error.retry_after_s if error else None,
                     embedding_model=self.embedder.model,
+                    embedding=EmbeddingDiagnostics(
+                        model=self.embedder.model,
+                        cache_hit=self.embedder.last_call.cache_hit,
+                        attempts=self.embedder.last_call.attempts,
+                        error_category=self.embedder.last_call.error_category,
+                        status_code=self.embedder.last_call.status_code,
+                        breaker_state=self.embedder.breaker.state,
+                    ),
+                    deadline_s=self.settings.tutor_request_deadline_s,
                     latency_ms=latency,
                     tokens=TokenCounts(
                         input=usage.input_tokens, output=usage.output_tokens, thoughts=usage.thoughts_tokens
@@ -172,6 +190,9 @@ class TutorService:
                     "model_used": result.diagnostics.model_used,
                     "attempts": len(attempts),
                     "error_category": error.kind if error else None,
+                    "failed_stage": failed_stage[0] if failed_stage else None,
+                    "embedding_attempts": self.embedder.last_call.attempts,
+                    "embedding_breaker": self.embedder.breaker.state,
                     "warnings": warnings,
                 },
             )
@@ -180,10 +201,12 @@ class TutorService:
         # 1. Retrieve
         t = time.perf_counter()
         try:
-            query_vector = self.embedder.embed_query(question)
+            query_vector = self.embedder.embed_query(question, deadline)
         except EmbeddingError as exc:
             warnings.append("embedding_failed")
-            return finish("provider_error", error=ProviderError("unavailable", f"embedding failed: {exc}"))
+            failed_stage.append("embedding")
+            error = ProviderError(exc.kind, f"embedding failed: {exc}", exc.status_code, exc.retry_after_s)  # type: ignore[arg-type]
+            return finish("provider_error", error=error)
         latency["embedding"] = round((time.perf_counter() - t) * 1000, 1)
         t = time.perf_counter()
         found = search(
@@ -207,8 +230,10 @@ class TutorService:
                 system_instruction=prompt.system_instruction,
                 contents=prompt.contents,
                 response_json_schema=LLM_OUTPUT_JSON_SCHEMA,
+                deadline=deadline,
             )
         except ProviderError as exc:
+            failed_stage.append("generation")
             return finish("provider_error", evidence=prompt.evidence, error=exc)
         usage = usage.add(gen.usage)
         latency["generation"] = round(gen.latency_ms, 1)
@@ -217,14 +242,21 @@ class TutorService:
         parsed = parse_output(gen.text)
         repair_attempted = False
         if parsed.output is None:
-            repair_attempted = True
             warnings.append(f"format_repair: {parsed.error}")
+            if not deadline.can_start_attempt():
+                warnings.append("repair_skipped: request deadline")
+                return finish("invalid_output", evidence=prompt.evidence, calls=[gen])
+            repair_attempted = True
             system, contents = build_repair_prompt(gen.text, parsed.error or "")
             try:
                 repaired = self.llm.generate_json(
-                    system_instruction=system, contents=contents, response_json_schema=LLM_OUTPUT_JSON_SCHEMA
+                    system_instruction=system,
+                    contents=contents,
+                    response_json_schema=LLM_OUTPUT_JSON_SCHEMA,
+                    deadline=deadline,
                 )
             except ProviderError as exc:
+                failed_stage.append("generation")
                 return finish(
                     "provider_error", evidence=prompt.evidence, calls=[gen], error=exc, repair_attempted=True
                 )
