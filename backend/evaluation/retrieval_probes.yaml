@@ -1,0 +1,127 @@
+# Retrieval probes for M4 (recall@5 and the evidence threshold tau).
+#
+# Queries are written in a student's own words, not copied from the sources. `relevant` lists
+# the evidence that answers the probe, as "SOURCE_ID#section" or a whole "SOURCE_ID". A chunk
+# counts as relevant when its source matches and the section is among the sections it covers
+# (so labels stay valid when the chunk size changes). Every label was checked against the
+# extracted source text on 2026-12-07.
+#
+# `off_topic` probes have no evidence in the corpus. They are used to set tau: their best
+# similarity score should fall below tau, while answerable probes stay above it.
+
+probes:
+  # --- NCERT Chapter 4: Describing Motion Around Us ---
+  - id: P01
+    query: How do I say where something is on a straight road if I pick a fixed point as zero?
+    relevant: [NCERT-9SCI-2026-CH04#4.1.1]
+  - id: P02
+    query: Difference between total path length covered and the straight-line change in position
+    relevant: [NCERT-9SCI-2026-CH04#4.1.2]
+  - id: P03
+    query: Why can average velocity be zero for a round trip even though average speed is not?
+    relevant: [NCERT-9SCI-2026-CH04#4.1.3]
+  - id: P04
+    query: How do we measure how quickly velocity changes, and what is its SI unit?
+    relevant: [NCERT-9SCI-2026-CH04#4.1.4]
+  - id: P05
+    query: What does the steepness of a position versus time line tell us about the motion?
+    relevant: [NCERT-9SCI-2026-CH04#4.2.2]
+  - id: P06
+    query: How can I get the displacement from a velocity-time graph?
+    relevant: [NCERT-9SCI-2026-CH04#4.2.3, NCERT-9SCI-2026-CH04#4.3]
+  - id: P07
+    query: Formulas linking initial velocity, final velocity, time and distance when acceleration is constant
+    relevant: [NCERT-9SCI-2026-CH04#4.3, NCERT-9SCI-2026-CH04#4-at-a-glance]
+  - id: P08
+    query: Is something going round a circle at a steady speed accelerating?
+    relevant: [NCERT-9SCI-2026-CH04#4.4]
+
+  # --- NCERT Chapter 6: How Forces Affect Motion ---
+  - id: P09
+    query: What effects can a push or a pull have on an object?
+    relevant: [NCERT-9SCI-2026-CH06#6.1, NCERT-9SCI-2026-CH06#intro]
+  - id: P10
+    query: How do you measure the size of a force using a spring?
+    relevant: [NCERT-9SCI-2026-CH06#6.1.1, NCERT-9SCI-2026-CH06#6.3]
+  - id: P11
+    query: What happens to a box when two people push it equally from opposite sides?
+    relevant: [NCERT-9SCI-2026-CH06#6.2]
+  - id: P12
+    query: Why does a bicycle slow down and stop after I stop pedalling?
+    relevant: [NCERT-9SCI-2026-CH06#6.3]
+  - id: P13
+    query: Will a moving object keep going forever if no net force acts on it?
+    relevant: [NCERT-9SCI-2026-CH06#6.4, NCERT-9SCI-2026-CH06#6.3, NASA-GRC-NEWTONS-LAWS]
+  - id: P14
+    query: How are net force, mass and acceleration related?
+    relevant: [NCERT-9SCI-2026-CH06#6.5, NASA-GRC-NEWTONS-LAWS]
+  - id: P15
+    query: What is momentum and how does it connect to force?
+    relevant: [NCERT-9SCI-2026-CH06#6.5, NASA-GRC-NEWTONS-LAWS]
+  - id: P16
+    query: When I walk, what actually pushes me forward?
+    relevant: [NCERT-9SCI-2026-CH06#6.6]
+  - id: P17
+    query: Two boxes tied with a string are pulled together; what force does the string exert?
+    relevant: [NCERT-9SCI-2026-CH06#6.7]
+
+  # --- Rockets: NCERT 6.6 + NASA + ISRO supplementary sources ---
+  - id: P18
+    query: How does Newton's third law explain a rocket lifting off?
+    relevant:
+      - NCERT-9SCI-2026-CH06#6.6
+      - NASA-WHAT-IS-A-ROCKET
+      - NASA-GRC-NEWTONS-LAWS
+      - NASA-GRC-ROCKET-THRUST
+      - NASA-GRC-ROCKET-THRUST-EQ
+  - id: P19
+    query: How can a rocket work in space when there is no air to push against?
+    relevant:
+      - NASA-GRC-ROCKET-THRUST
+      - NASA-GRC-ROCKET-THRUST-EQ
+      - NASA-WHAT-IS-A-ROCKET
+      - NCERT-9SCI-2026-CH06#6.6
+  - id: P20
+    query: How did the Chandrayaan-3 lander slow down to land softly on the Moon?
+    relevant: [NCERT-9SCI-2026-CH06#6.6, ISRO-CHANDRAYAAN3]
+  - id: P21
+    query: What produces the forward force of a jet engine or propeller aircraft?
+    relevant: [NASA-GRC-WHAT-IS-THRUST, NASA-GRC-NEWTONS-LAWS]
+  - id: P22
+    query: Which factors decide how much thrust a rocket engine produces?
+    relevant: [NASA-GRC-ROCKET-THRUST, NASA-GRC-ROCKET-THRUST-EQ]
+  - id: P23
+    query: Which Indian launch vehicle has two big solid boosters and a cryogenic upper stage?
+    relevant: [ISRO-LVM3, ISRO-GSLV]
+  - id: P24
+    query: How many stages does the PSLV have and which ones use solid or liquid fuel?
+    relevant: [ISRO-PSLV]
+  - id: P25
+    query: Restarting a cryogenic engine in vacuum conditions on the ground
+    relevant: [ISRO-CE20-VACUUM-IGNITION]
+
+  # --- Off-topic: nothing in the corpus answers these ---
+  - id: O01
+    query: How do green plants make their food by photosynthesis?
+    off_topic: true
+  - id: O02
+    query: What were the main causes of the French Revolution?
+    off_topic: true
+  - id: O03
+    query: Solve the quadratic equation x squared minus 5x plus 6 equals 0
+    off_topic: true
+  - id: O04
+    query: What is the chemical formula of common salt?
+    off_topic: true
+  - id: O05
+    query: Explain Ohm's law for an electric circuit
+    off_topic: true
+  - id: O06
+    query: How does the human heart pump blood around the body?
+    off_topic: true
+  - id: O07
+    query: Write a Python function that reverses a list
+    off_topic: true
+  - id: O08
+    query: Who won the cricket world cup in 2011?
+    off_topic: true

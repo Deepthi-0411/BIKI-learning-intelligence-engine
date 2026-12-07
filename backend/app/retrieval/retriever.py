@@ -12,7 +12,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
-from sqlalchemy import distinct, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models import KnowledgeChunk, Source
@@ -38,6 +38,8 @@ class RetrievedChunk:
     url: str
     publication_date: str | None
     chapter: str | None
+    # Every section the chunk covers (more than one when a small section was merged forward).
+    sections: tuple[str, ...] = ()
 
 
 @dataclass
@@ -63,7 +65,7 @@ class RetrievalResult:
 
 
 def check_embedding_config(db: Session, model: str, dimensions: int) -> None:
-    stored = db.execute(select(distinct(KnowledgeChunk.embedding_model), KnowledgeChunk.embedding_dim)).all()
+    stored = db.execute(select(KnowledgeChunk.embedding_model, KnowledgeChunk.embedding_dim).distinct()).all()
     mismatched = [(m, d) for m, d in stored if (m, d) != (model, dimensions)]
     if mismatched:
         raise EmbeddingConfigMismatch(
@@ -122,6 +124,7 @@ def search(
                 url=source.url,
                 publication_date=source.publication_date,
                 chapter=source.chapter,
+                sections=tuple((chunk.chunk_metadata or {}).get("sections") or [chunk.section]),
             )
         )
     return RetrievalResult(
