@@ -16,6 +16,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import URL
 from sqlalchemy.exc import OperationalError
+from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.config import BACKEND_DIR, Settings
 from app.main import create_app
@@ -99,3 +100,29 @@ def client(migrated_db: URL) -> Iterator[TestClient]:
 @pytest.fixture
 def unreachable_db_url(test_db_url: URL) -> URL:
     return test_db_url.set(host="127.0.0.1", port=closed_port())
+
+
+@pytest.fixture
+def db_factory(migrated_db: URL) -> Iterator[sessionmaker[Session]]:
+    _assert_test_database(migrated_db)
+    engine = create_engine(migrated_db)
+    try:
+        yield sessionmaker(bind=engine, expire_on_commit=False)
+    finally:
+        engine.dispose()
+
+
+@pytest.fixture
+def imported_db(db_factory: sessionmaker[Session]) -> Iterator[sessionmaker[Session]]:
+    """The supplied dataset imported into the test DB (idempotent). Live sessions are removed afterwards."""
+    from app.ingestion.student_dataset_importer import import_dataset
+    from app.ingestion.student_dataset_loader import load_dataset
+
+    with db_factory() as db:
+        import_dataset(db, load_dataset())
+    try:
+        yield db_factory
+    finally:
+        with db_factory() as db:
+            db.execute(text("DELETE FROM sessions WHERE origin = 'live'"))
+            db.commit()
