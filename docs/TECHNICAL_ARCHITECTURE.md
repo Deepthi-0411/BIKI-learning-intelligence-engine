@@ -268,3 +268,9 @@ The default selection is STU_003 / Session 02 to match the reference.
 | React dev server | Static build on Cloud Storage + Cloud CDN, or served from Cloud Run |
 | `data/raw` files | Cloud Storage bucket (ingestion job reads `gs://`) |
 | `.env` secrets | Secret Manager + service-account IAM (no API keys with Vertex) |
+
+**pgvector extension on Cloud SQL (to verify against current Cloud SQL docs in Milestone 9).**
+- The baseline migration `0001_initial` runs `CREATE EXTENSION IF NOT EXISTS vector`. Locally this works because the Docker `POSTGRES_USER` is a superuser.
+- On Cloud SQL for PostgreSQL the application role may not be allowed to create extensions. An administrator may have to enable `vector` once, before the first `alembic upgrade head`. After that, the `IF NOT EXISTS` makes the migration a no-op for that statement. Which role is required, and whether a database flag is involved, is *to verify*.
+- The downgrade runs `DROP EXTENSION IF EXISTS vector`. On a managed instance the app role may not be allowed to do that either. Downgrades there should be treated as an admin operation.
+- Managed Postgres can lag behind the local `pgvector` 0.8.x (0.8.7 at the time of writing). The schema only relies on `vector(n)`, `vector_cosine_ops` and HNSW indexes. Avoid 0.8-only features (e.g. iterative index scans) unless the target version is confirmed. The available version is *to verify*.
