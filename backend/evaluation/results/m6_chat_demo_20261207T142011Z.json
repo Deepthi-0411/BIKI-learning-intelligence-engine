@@ -1,0 +1,522 @@
+{
+  "generated_at": "20261207T142011Z",
+  "model": "gemini-3.5-flash-lite",
+  "student": "STU_003",
+  "checks": {
+    "all chain turns answered": false,
+    "turns 2-4 used history": false,
+    "turns 2-4 had a rewritten or self-contained query (not fallback)": false,
+    "turn 3 retrieval query is about vacuum/thrust": true,
+    "turn 3 evidence includes NASA or ISRO": true,
+    "turn 4 evidence includes ISRO": true,
+    "turn 4 cites ISRO evidence": false,
+    "challenge waits for the student's attempt": false,
+    "learn and research do not wait": true
+  },
+  "turns": [
+    {
+      "label": "chain 1",
+      "question": "What does Newton's third law of motion say?",
+      "mode": "learn",
+      "status": "provider_error",
+      "rewrite": {
+        "method": "not_needed",
+        "original": "What does Newton's third law of motion say?",
+        "query": "What does Newton's third law of motion say?",
+        "fallback_reason": null,
+        "model_used": null,
+        "attempts": 0,
+        "latency_ms": null,
+        "input_tokens": null,
+        "output_tokens": null
+      },
+      "retrieval_query": "What does Newton's third law of motion say?",
+      "retrieval_queries": [
+        "What does Newton's third law of motion say?"
+      ],
+      "history_turns": 0,
+      "evidence": [
+        {
+          "id": "E1",
+          "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-003",
+          "category": "ncert_textbook",
+          "score": 0.7825,
+          "cited": false
+        },
+        {
+          "id": "E2",
+          "chunk_id": "NASA-GRC-NEWTONS-LAWS-sexample-of-force-involving-aerod-001",
+          "category": "supplementary_nasa",
+          "score": 0.7707,
+          "cited": false
+        },
+        {
+          "id": "E3",
+          "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-001",
+          "category": "ncert_textbook",
+          "score": 0.7625,
+          "cited": false
+        },
+        {
+          "id": "E4",
+          "chunk_id": "NASA-GRC-NEWTONS-LAWS-sintro-001",
+          "category": "supplementary_nasa",
+          "score": 0.7546,
+          "cited": false
+        },
+        {
+          "id": "E5",
+          "chunk_id": "NCERT-9SCI-2026-CH06-s6-at-a-glance-001",
+          "category": "ncert_textbook",
+          "score": 0.7545,
+          "cited": false
+        }
+      ],
+      "citations": [],
+      "awaiting_student_attempt": false,
+      "hint_level": 0,
+      "answer": "The tutor model is busy or unavailable right now, so this question was not answered. Please try again in a moment.",
+      "premise_correction": null,
+      "contemporary_connection": null,
+      "model_used": "gemini-3.5-flash-lite",
+      "attempts": 3,
+      "error_category": "unavailable",
+      "warnings": [],
+      "latency_ms": {
+        "total": 6915.3,
+        "repair": null,
+        "embedding": 0.3,
+        "retrieval": 38.8,
+        "generation": null
+      },
+      "message_id": "d570bb98-9070-4373-9bc9-9a22693b548b",
+      "session_id": "STU_003_L202612071418467243"
+    },
+    {
+      "label": "chain 2",
+      "question": "How does that explain how a rocket moves upward?",
+      "mode": "learn",
+      "status": "provider_error",
+      "rewrite": {
+        "method": "not_needed",
+        "original": "How does that explain how a rocket moves upward?",
+        "query": "How does that explain how a rocket moves upward?",
+        "fallback_reason": null,
+        "model_used": null,
+        "attempts": 0,
+        "latency_ms": null,
+        "input_tokens": null,
+        "output_tokens": null
+      },
+      "retrieval_query": "How does that explain how a rocket moves upward?",
+      "retrieval_queries": [
+        "How does that explain how a rocket moves upward?"
+      ],
+      "history_turns": 0,
+      "evidence": [
+        {
+          "id": "E1",
+          "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-005",
+          "category": "ncert_textbook",
+          "score": 0.7774,
+          "cited": false
+        },
+        {
+          "id": "E2",
+          "chunk_id": "NASA-WHAT-IS-A-ROCKET-sintro-002",
+          "category": "supplementary_nasa",
+          "score": 0.777,
+          "cited": false
+        },
+        {
+          "id": "E3",
+          "chunk_id": "NASA-WHAT-IS-A-ROCKET-sintro-001",
+          "category": "supplementary_nasa",
+          "score": 0.7666,
+          "cited": false
+        },
+        {
+          "id": "E4",
+          "chunk_id": "NASA-GRC-ROCKET-THRUST-EQ-srocket-engine-001",
+          "category": "supplementary_nasa",
+          "score": 0.7581,
+          "cited": false
+        },
+        {
+          "id": "E5",
+          "chunk_id": "NASA-GRC-ROCKET-THRUST-srocket-engine-001",
+          "category": "supplementary_nasa",
+          "score": 0.7572,
+          "cited": false
+        }
+      ],
+      "citations": [],
+      "awaiting_student_attempt": false,
+      "hint_level": 0,
+      "answer": "The tutor model is busy or unavailable right now, so this question was not answered. Please try again in a moment.",
+      "premise_correction": null,
+      "contemporary_connection": null,
+      "model_used": "gemini-3.5-flash-lite",
+      "attempts": 3,
+      "error_category": "unavailable",
+      "warnings": [],
+      "latency_ms": {
+        "total": 6262.2,
+        "repair": null,
+        "embedding": 0.0,
+        "retrieval": 10.2,
+        "generation": null
+      },
+      "message_id": "a7a3de69-a580-494a-8560-0202b204cbef",
+      "session_id": "STU_003_L202612071418467243"
+    },
+    {
+      "label": "chain 3",
+      "question": "But how can it work in space, where there is no air?",
+      "mode": "learn",
+      "status": "provider_error",
+      "rewrite": {
+        "method": "not_needed",
+        "original": "But how can it work in space, where there is no air?",
+        "query": "But how can it work in space, where there is no air?",
+        "fallback_reason": null,
+        "model_used": null,
+        "attempts": 0,
+        "latency_ms": null,
+        "input_tokens": null,
+        "output_tokens": null
+      },
+      "retrieval_query": "But how can it work in space, where there is no air?",
+      "retrieval_queries": [
+        "But how can it work in space, where there is no air?"
+      ],
+      "history_turns": 0,
+      "evidence": [
+        {
+          "id": "E1",
+          "chunk_id": "NASA-WHAT-IS-A-ROCKET-sintro-001",
+          "category": "supplementary_nasa",
+          "score": 0.7273,
+          "cited": false
+        },
+        {
+          "id": "E2",
+          "chunk_id": "NASA-WHAT-IS-A-ROCKET-sintro-002",
+          "category": "supplementary_nasa",
+          "score": 0.725,
+          "cited": false
+        },
+        {
+          "id": "E3",
+          "chunk_id": "NASA-GRC-ROCKET-THRUST-sthrust-equation-001",
+          "category": "supplementary_nasa",
+          "score": 0.7063,
+          "cited": false
+        },
+        {
+          "id": "E4",
+          "chunk_id": "NASA-GRC-ROCKET-THRUST-EQ-sexit-pressure-001",
+          "category": "supplementary_nasa",
+          "score": 0.7039,
+          "cited": false
+        },
+        {
+          "id": "E5",
+          "chunk_id": "NASA-GRC-ROCKET-THRUST-srocket-engine-001",
+          "category": "supplementary_nasa",
+          "score": 0.6962,
+          "cited": false
+        }
+      ],
+      "citations": [],
+      "awaiting_student_attempt": false,
+      "hint_level": 0,
+      "answer": "The tutor model is busy or unavailable right now, so this question was not answered. Please try again in a moment.",
+      "premise_correction": null,
+      "contemporary_connection": null,
+      "model_used": "gemini-3.5-flash-lite",
+      "attempts": 3,
+      "error_category": "unavailable",
+      "warnings": [],
+      "latency_ms": {
+        "total": 6642.5,
+        "repair": null,
+        "embedding": 0.0,
+        "retrieval": 11.4,
+        "generation": null
+      },
+      "message_id": "e48c0026-4d06-40c0-a06a-aec217d47e66",
+      "session_id": "STU_003_L202612071418467243"
+    },
+    {
+      "label": "chain 4",
+      "question": "Give me an ISRO example.",
+      "mode": "learn",
+      "status": "provider_error",
+      "rewrite": {
+        "method": "not_needed",
+        "original": "Give me an ISRO example.",
+        "query": "Give me an ISRO example.",
+        "fallback_reason": null,
+        "model_used": null,
+        "attempts": 0,
+        "latency_ms": null,
+        "input_tokens": null,
+        "output_tokens": null
+      },
+      "retrieval_query": "Give me an ISRO example.",
+      "retrieval_queries": [
+        "Give me an ISRO example."
+      ],
+      "history_turns": 0,
+      "evidence": [
+        {
+          "id": "E1",
+          "chunk_id": "ISRO-CE20-VACUUM-IGNITION-sintro-001",
+          "category": "supplementary_isro",
+          "score": 0.702,
+          "cited": false
+        },
+        {
+          "id": "E2",
+          "chunk_id": "ISRO-PSLV-sstrap-on-boosters-001",
+          "category": "supplementary_isro",
+          "score": 0.6971,
+          "cited": false
+        },
+        {
+          "id": "E3",
+          "chunk_id": "ISRO-LVM3-sabout-the-launch-vehicle-002",
+          "category": "supplementary_isro",
+          "score": 0.6824,
+          "cited": false
+        },
+        {
+          "id": "E4",
+          "chunk_id": "ISRO-GSLV-sabout-the-launch-vehicle-001",
+          "category": "supplementary_isro",
+          "score": 0.6807,
+          "cited": false
+        },
+        {
+          "id": "E5",
+          "chunk_id": "ISRO-PSLV-ssecond-stage-ps2-001",
+          "category": "supplementary_isro",
+          "score": 0.6756,
+          "cited": false
+        }
+      ],
+      "citations": [],
+      "awaiting_student_attempt": false,
+      "hint_level": 0,
+      "answer": "The tutor model is busy or unavailable right now, so this question was not answered. Please try again in a moment.",
+      "premise_correction": null,
+      "contemporary_connection": null,
+      "model_used": "gemini-3.5-flash-lite",
+      "attempts": 3,
+      "error_category": "unavailable",
+      "warnings": [],
+      "latency_ms": {
+        "total": 6811.5,
+        "repair": null,
+        "embedding": 0.0,
+        "retrieval": 8.4,
+        "generation": null
+      },
+      "message_id": "056ac33c-7d0a-4ab4-8dfd-fca9eb9ccc1f",
+      "session_id": "STU_003_L202612071418467243"
+    },
+    {
+      "label": "mode learn",
+      "question": "Why do passengers lurch forward when a moving bus stops suddenly?",
+      "mode": "learn",
+      "status": "provider_error",
+      "rewrite": {
+        "method": "not_needed",
+        "original": "Why do passengers lurch forward when a moving bus stops suddenly?",
+        "query": "Why do passengers lurch forward when a moving bus stops suddenly?",
+        "fallback_reason": null,
+        "model_used": null,
+        "attempts": 0,
+        "latency_ms": null,
+        "input_tokens": null,
+        "output_tokens": null
+      },
+      "retrieval_query": "Why do passengers lurch forward when a moving bus stops suddenly?",
+      "retrieval_queries": [
+        "Why do passengers lurch forward when a moving bus stops suddenly?"
+      ],
+      "history_turns": 0,
+      "evidence": [
+        {
+          "id": "E1",
+          "chunk_id": "NASA-GRC-NEWTONS-LAWS-san-object-at-rest-remains-at-res-001",
+          "category": "supplementary_nasa",
+          "score": 0.6906,
+          "cited": false
+        },
+        {
+          "id": "E2",
+          "chunk_id": "NASA-GRC-NEWTONS-LAWS-sexamples-of-inertia-involving-ae-003",
+          "category": "supplementary_nasa",
+          "score": 0.6751,
+          "cited": false
+        },
+        {
+          "id": "E3",
+          "chunk_id": "NCERT-9SCI-2026-CH06-s6.4-001",
+          "category": "ncert_textbook",
+          "score": 0.6702,
+          "cited": false
+        }
+      ],
+      "citations": [],
+      "awaiting_student_attempt": false,
+      "hint_level": 0,
+      "answer": "The tutor model is busy or unavailable right now, so this question was not answered. Please try again in a moment.",
+      "premise_correction": null,
+      "contemporary_connection": null,
+      "model_used": "gemini-3.5-flash-lite",
+      "attempts": 3,
+      "error_category": "unavailable",
+      "warnings": [],
+      "latency_ms": {
+        "total": 6219.1,
+        "repair": null,
+        "embedding": 0.1,
+        "retrieval": 9.3,
+        "generation": null
+      },
+      "message_id": "c9120c8b-91bb-4944-81df-22e9d191b8a4",
+      "session_id": "STU_003_L202612071419258503"
+    },
+    {
+      "label": "mode challenge",
+      "question": "Why do passengers lurch forward when a moving bus stops suddenly?",
+      "mode": "challenge",
+      "status": "provider_error",
+      "rewrite": {
+        "method": "not_needed",
+        "original": "Why do passengers lurch forward when a moving bus stops suddenly?",
+        "query": "Why do passengers lurch forward when a moving bus stops suddenly?",
+        "fallback_reason": null,
+        "model_used": null,
+        "attempts": 0,
+        "latency_ms": null,
+        "input_tokens": null,
+        "output_tokens": null
+      },
+      "retrieval_query": "Why do passengers lurch forward when a moving bus stops suddenly?",
+      "retrieval_queries": [
+        "Why do passengers lurch forward when a moving bus stops suddenly?"
+      ],
+      "history_turns": 0,
+      "evidence": [
+        {
+          "id": "E1",
+          "chunk_id": "NASA-GRC-NEWTONS-LAWS-san-object-at-rest-remains-at-res-001",
+          "category": "supplementary_nasa",
+          "score": 0.6906,
+          "cited": false
+        },
+        {
+          "id": "E2",
+          "chunk_id": "NASA-GRC-NEWTONS-LAWS-sexamples-of-inertia-involving-ae-003",
+          "category": "supplementary_nasa",
+          "score": 0.6751,
+          "cited": false
+        },
+        {
+          "id": "E3",
+          "chunk_id": "NCERT-9SCI-2026-CH06-s6.4-001",
+          "category": "ncert_textbook",
+          "score": 0.6702,
+          "cited": false
+        }
+      ],
+      "citations": [],
+      "awaiting_student_attempt": false,
+      "hint_level": 0,
+      "answer": "The tutor model is busy or unavailable right now, so this question was not answered. Please try again in a moment.",
+      "premise_correction": null,
+      "contemporary_connection": null,
+      "model_used": "gemini-3.5-flash-lite",
+      "attempts": 3,
+      "error_category": "rate_limited",
+      "warnings": [],
+      "latency_ms": {
+        "total": 5348.2,
+        "repair": null,
+        "embedding": 0.1,
+        "retrieval": 8.6,
+        "generation": null
+      },
+      "message_id": "5878ac38-4f40-4402-8567-05ceddef5eb1",
+      "session_id": "STU_003_L20261207141934cb50"
+    },
+    {
+      "label": "mode research",
+      "question": "Why do passengers lurch forward when a moving bus stops suddenly?",
+      "mode": "research",
+      "status": "provider_error",
+      "rewrite": {
+        "method": "not_needed",
+        "original": "Why do passengers lurch forward when a moving bus stops suddenly?",
+        "query": "Why do passengers lurch forward when a moving bus stops suddenly?",
+        "fallback_reason": null,
+        "model_used": null,
+        "attempts": 0,
+        "latency_ms": null,
+        "input_tokens": null,
+        "output_tokens": null
+      },
+      "retrieval_query": "Why do passengers lurch forward when a moving bus stops suddenly?",
+      "retrieval_queries": [
+        "Why do passengers lurch forward when a moving bus stops suddenly?"
+      ],
+      "history_turns": 0,
+      "evidence": [
+        {
+          "id": "E1",
+          "chunk_id": "NASA-GRC-NEWTONS-LAWS-san-object-at-rest-remains-at-res-001",
+          "category": "supplementary_nasa",
+          "score": 0.6906,
+          "cited": false
+        },
+        {
+          "id": "E2",
+          "chunk_id": "NASA-GRC-NEWTONS-LAWS-sexamples-of-inertia-involving-ae-003",
+          "category": "supplementary_nasa",
+          "score": 0.6751,
+          "cited": false
+        },
+        {
+          "id": "E3",
+          "chunk_id": "NCERT-9SCI-2026-CH06-s6.4-001",
+          "category": "ncert_textbook",
+          "score": 0.6702,
+          "cited": false
+        }
+      ],
+      "citations": [],
+      "awaiting_student_attempt": false,
+      "hint_level": 0,
+      "answer": "The tutor model is busy or unavailable right now, so this question was not answered. Please try again in a moment.",
+      "premise_correction": null,
+      "contemporary_connection": null,
+      "model_used": "gemini-3.5-flash-lite",
+      "attempts": 3,
+      "error_category": "unavailable",
+      "warnings": [],
+      "latency_ms": {
+        "total": 25477.4,
+        "repair": null,
+        "embedding": 0.0,
+        "retrieval": 8.0,
+        "generation": null
+      },
+      "message_id": "c31dd768-7de9-4263-9625-cdc96cf0960e",
+      "session_id": "STU_003_L202612071419436561"
+    }
+  ]
+}
