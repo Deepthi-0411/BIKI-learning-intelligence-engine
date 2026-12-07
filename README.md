@@ -2,8 +2,8 @@
 
 An academic tutor for CBSE / NCERT Class 9 Science (Physics): *Motion* and *Force and Laws of Motion*. It uses retrieval-augmented generation over NCERT and curated NASA/ISRO sources, multi-turn sessions, and three learning modes (Learn, Challenge, Research).
 
-> **Current status: Milestone 2 (backend foundation).** What works: the PostgreSQL + pgvector database, the schema migrations, the FastAPI app with health and readiness endpoints, and tests.
-> **Not implemented yet:** Gemini integration, RAG retrieval, academic document ingestion, student dataset import, the students/sessions/messages APIs, and the React frontend. See [docs/IMPLEMENTATION_ROADMAP.md](docs/IMPLEMENTATION_ROADMAP.md).
+> **Current status: Milestone 3 (student dataset integration).** What works: the PostgreSQL + pgvector database and migrations, health/readiness endpoints, validation and idempotent import of the supplied student dataset, and the students/sessions API (historical timelines, new live sessions, ownership checks), with tests.
+> **Not implemented yet:** Gemini integration, RAG retrieval, academic document ingestion, sending messages (`POST /sessions/{id}/messages`), diagnostics, sources, and the React frontend. See [docs/IMPLEMENTATION_ROADMAP.md](docs/IMPLEMENTATION_ROADMAP.md).
 
 Design documents: [Assessment analysis](docs/ASSESSMENT_ANALYSIS.md) · [Technical architecture](docs/TECHNICAL_ARCHITECTURE.md) · [Roadmap](docs/IMPLEMENTATION_ROADMAP.md)
 
@@ -60,7 +60,19 @@ uv run alembic current           # -> 0001_initial (head)
 
 The migration owns the `vector` extension, so you never need to run `CREATE EXTENSION` by hand. `uv run alembic downgrade base` removes everything, including the extension.
 
-### 5. Run the API
+### 5. Validate and import the student dataset
+
+```bash
+cd backend
+uv run python -m scripts.validate_student_dataset   # read-only; expects 5 students / 10 sessions / 50 interactions
+uv run python -m scripts.import_student_dataset     # idempotent; a second run reports every row "unchanged"
+```
+
+The validator never touches the database or the file. Exit codes: `0` valid, `1` rule violations (counts, duplicates, turn order, chronology), `2` file missing / not JSON / schema mismatch. Both accept `--path`.
+
+The importer validates first and writes nothing if validation fails. It fills `students`, `sessions` (`origin='imported'`, `status='read_only'`) and `assessment_interactions` (all original fields verbatim, plus dataset version and file SHA-256) in one transaction. If the database already holds *different* values for a dataset row, it aborts and rolls back rather than overwrite the original data (exit `1`). Exit `3` means the database is unreachable or not migrated. The records are never embedded into the knowledge base and never copied into `messages`.
+
+### 6. Run the API
 
 ```bash
 cd backend
@@ -69,7 +81,7 @@ uv run uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 
 Interactive API docs (OpenAPI / Swagger UI) are at http://127.0.0.1:8000/docs. Logs are JSON lines on stdout.
 
-### 6. Run the tests
+### 7. Run the tests
 
 ```bash
 cd backend
@@ -79,7 +91,7 @@ uv run ruff check .
 
 The tests need the Docker database running. They use a separate database, `<POSTGRES_DB>_test`, which they create automatically, so the development database is never modified. The migration tests run downgrade/upgrade only against the `_test` database. A guard refuses any other database.
 
-### 7. (Optional) Check the Gemini connection
+### 8. (Optional) Check the Gemini connection
 
 Gemini is not used by the API yet. To prepare for Milestone 4, put `GEMINI_API_KEY` in `backend/.env` and run:
 
@@ -98,6 +110,20 @@ The script confirms both configured models exist (`models.get`), makes one embed
 | `GET /health/ready` | Yes (`SELECT 1`, pgvector version, Alembic revision) | `200 {"status":"ready","checks":{"database":"ok","pgvector":"ok","migrations":"ok"},"pgvector_version":"0.8.7","alembic_revision":"0001_initial","error":null}` | `503` with `error` = `database_unavailable`, `migrations_not_applied` or `pgvector_missing`. Connection details are never included |
 
 Every response carries an `X-Request-ID` header. A caller-supplied `X-Request-ID` is echoed back.
+
+## Students and sessions API
+
+| Endpoint | Returns |
+|---|---|
+| `GET /students` | The 5 synthetic students (`display_name` is `null`: the dataset has no names) |
+| `GET /students/{student_id}/sessions` | Imported and live sessions, most recent activity first. Imported ones are labelled `Session 01` / `Session 02` and have `writable: false` |
+| `POST /sessions` `{"student_id": "STU_003", "topic": null}` | `201` a new empty live session, ID `{student_id}_L{yyyymmddHHMMSS}{4 hex}`. It inherits no history |
+| `GET /sessions/{session_id}` | Session metadata |
+| `GET /sessions/{session_id}/messages` | The timeline. Each imported record becomes three items in order: `tutor_prompt` (the dataset's `question`), `student_response` (with `self_reported_confidence`), `tutor_followup` (historical, not a verified answer). Live sessions return their stored messages |
+
+The two `GET /sessions/...` endpoints accept `?student_id=`. When given, the session must belong to that student or the response is `403 session_student_mismatch`. Timestamps are returned in UTC. The dataset's `+05:30` offset is the same instant, so the UI can show local time.
+
+Errors share one envelope: `{"error": {"code", "message", "request_id"}}` (plus `details` for `422 validation_error`, without echoing the input). Codes: `student_not_found` / `session_not_found` (404), `session_student_mismatch` (403), `validation_error` (422). Writes to imported sessions will return `409 session_read_only` once `POST /sessions/{id}/messages` exists (M6). The check is already implemented and tested in `app/services/session_service.py`.
 
 ## Configuration reference
 
@@ -120,14 +146,23 @@ Every response carries an `X-Request-ID` header. A caller-supplied `X-Request-ID
 backend/
   app/
     api/health.py          liveness + readiness
+    api/students.py        GET /students, GET /students/{id}/sessions
+    api/sessions.py        POST /sessions, GET /sessions/{id}, GET /sessions/{id}/messages
+    api/errors.py          error envelope handlers
     core/config.py         Pydantic Settings (secrets as SecretStr)
+    core/errors.py         ApiError raised by services
     core/logging.py        JSON structured logging
     database/session.py    engine, session factory, get_db dependency
+    ingestion/student_dataset_loader.py    load + whole-dataset validation rules
+    ingestion/student_dataset_importer.py  idempotent, conflict-safe import
     models/                SQLAlchemy 2 models for the Level 1 tables
-    schemas/health.py      response models
+    schemas/               health, student_interaction (dataset), sessions (API) models
+    services/session_service.py  ownership checks, live session creation, timelines
     main.py                app factory (create_app) + request-ID middleware
   alembic/versions/0001_initial_schema.py
-  tests/                   config, health, migration tests (real Postgres, isolated _test DB)
+  scripts/                 check_gemini, validate_student_dataset, import_student_dataset
+  tests/                   config, health, migration, dataset, import and sessions-API tests
+                           (real Postgres, isolated _test DB)
 data/reference/02_Student_Interactions.json   supplied dataset (unmodified)
 docs/                      assessment resources and design docs
 docker-compose.yml

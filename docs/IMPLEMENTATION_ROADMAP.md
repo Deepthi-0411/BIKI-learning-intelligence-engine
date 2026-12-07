@@ -7,7 +7,7 @@ Status legend: ☐ not started · ◐ in progress · ☑ verified
 ## Prerequisites (owner: user)
 | Item | Needed by | Status |
 |---|---|---|
-| Docker Desktop running (`docker info` succeeds) | M2 | ☐ the daemon was not running on 2026-12-07 |
+| Docker Desktop running (`docker info` succeeds) | M2 | ☑ running; `postgres` healthy (2026-12-07) |
 | `GEMINI_API_KEY` in `backend/.env` | M4 (embeddings), M5+ | ☐ not set |
 | Node 22, uv, Git | M2/M7 | ☑ present (Node 22.14, uv 0.12.15, Docker CLI 29.8) |
 
@@ -17,7 +17,9 @@ Status legend: ☐ not started · ◐ in progress · ☑ verified
 - Renamed the resources to their canonical filenames (hashes unchanged).
 - Deliverables: `ASSESSMENT_ANALYSIS.md`, `TECHNICAL_ARCHITECTURE.md`, this file.
 
-## M2 — Backend foundation
+## M2 — Backend foundation ☑
+Verified 2026-12-07: migration at `0001_initial`, 34 tests pass, ruff clean.
+
 **Files:** `docker-compose.yml`, `.gitignore`, `backend/pyproject.toml`, `backend/.env.example`, `backend/app/{main.py, core/config.py, core/logging.py, database/session.py, models/*.py}`, `backend/alembic/*`, `backend/tests/test_health.py`
 **Done when:**
 - `docker compose up -d` gives a healthy `postgres` service (pgvector image); the extension is created by the initial migration, not by hand.
@@ -25,7 +27,10 @@ Status legend: ☐ not started · ◐ in progress · ☑ verified
 - `GET /health` returns DB status + the pgvector version; pytest passes against the real DB.
 - First commit (initial structure + docs).
 
-## M3 — Student dataset integration
+## M3 — Student dataset integration ☑
+Verified 2026-12-07: validator reports 5 / 10 / 50 / 5 per session and exits non-zero on 12 corrupted variants; import twice gives 5+10+50 inserted, then all unchanged with identical row fingerprints; 74 tests pass (40 new); endpoints checked with a running server against the dev DB.
+Deviation: the 409 for writes to imported sessions is implemented in `services/session_service.get_writable_session` and unit-tested. It's reached over HTTP once `POST /sessions/{id}/messages` lands in M6.
+
 **Files:** `schemas/student_interaction.py`, `ingestion/student_dataset_loader.py`, `scripts/validate_student_dataset.py`, `scripts/import_student_dataset.py`, `api/students.py`, `api/sessions.py` (read side), tests
 **Done when:**
 - The validator prints 5 students / 10 sessions / 50 interactions / 5 per session, no duplicates, chronological order. It exits non-zero on a corrupted copy (tested with fixtures).
