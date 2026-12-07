@@ -8,7 +8,7 @@ Status legend: ☐ not started · ◐ in progress · ☑ verified
 | Item | Needed by | Status |
 |---|---|---|
 | Docker Desktop running (`docker info` succeeds) | M2 | ☑ running; `postgres` healthy (2026-12-07) |
-| `GEMINI_API_KEY` in `backend/.env` | M4 (embeddings), M5+ | ☐ not set |
+| `GEMINI_API_KEY` in `backend/.env` | M4 (embeddings), M5+ | ☑ set (2026-12-07) |
 | Node 22, uv, Git | M2/M7 | ☑ present (Node 22.14, uv 0.12.15, Docker CLI 29.8) |
 
 ## M1 — Assessment & architecture ☑
@@ -38,7 +38,19 @@ Deviation: the 409 for writes to imported sessions is implemented in `services/s
 - `GET /students`, `GET /students/{id}/sessions`, `GET /sessions/{id}/messages` return the tutor → student → tutor timeline.
 - `POST /sessions` creates live sessions, and the isolation test passes (a session of STU_001 never returns STU_003 data; imported sessions reject writes with 409).
 
-## M4 — Academic ingestion
+## M4 — Academic ingestion ☑
+Verified 2026-12-07:
+- 12 sources acquired, with dates recorded as stated: 2 NCERT chapters (First Edition April 2026), 5 NASA pages and 5 ISRO pages.
+- Ingestion gives 118 chunks (84 NCERT, 17 NASA, 17 ISRO). A re-run reports all 118 unchanged and makes 0 embedding calls.
+- recall@5 = 1.0 (hit@1 1.0, MRR@5 1.0) on 25 probes, for chunk targets 300, 400 and 500. I kept 400; see `docs/RETRIEVAL_EVALUATION.md`.
+- τ = 0.67 separates all 8 off-topic probes (max 0.612) from the answerable ones (min 0.730).
+- 94 tests pass (20 new, offline with a fake Gemini client), and ruff is clean.
+
+Deviations:
+- No CBSE syllabus document was added (step 3 was optional).
+- The previous edition's chapters were not added: the 2026 book is the current one, and the assessment topics map onto Ch 4 and Ch 6.
+- Added `scripts/write_source_inventory.py` (the inventory is generated) and migration `0002_source_metadata`.
+
 **Files:** `ingestion/sources_manifest.yaml`, `acquire.py`, `pdf_parser.py`, `html_parser.py`, `cleaner.py`, `chunker.py`, `embedder.py`, `db_loader.py`, `scripts/ingest.py`, `scripts/validate_retrieval.py`, `docs/SOURCE_INVENTORY.md`
 **Steps:**
 1. Pin the exact NCERT URLs for Ch 4 and Ch 6 of the 2026-27 Class 9 Science book and confirm the book title and edition from the prelims PDF. Decide whether the previous edition's "Motion" / "Force and Laws of Motion" PDFs are still officially available and worth adding.

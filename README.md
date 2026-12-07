@@ -2,10 +2,10 @@
 
 An academic tutor for CBSE / NCERT Class 9 Science (Physics): *Motion* and *Force and Laws of Motion*. It uses retrieval-augmented generation over NCERT and curated NASA/ISRO sources, multi-turn sessions, and three learning modes (Learn, Challenge, Research).
 
-> **Current status: Milestone 3 (student dataset integration).** What works: the PostgreSQL + pgvector database and migrations, health/readiness endpoints, validation and idempotent import of the supplied student dataset, and the students/sessions API (historical timelines, new live sessions, ownership checks), with tests.
-> **Not implemented yet:** Gemini integration, RAG retrieval, academic document ingestion, sending messages (`POST /sessions/{id}/messages`), diagnostics, sources, and the React frontend. See [docs/IMPLEMENTATION_ROADMAP.md](docs/IMPLEMENTATION_ROADMAP.md).
+> **Current status: Milestone 4 (academic ingestion and retrieval).** What works: the PostgreSQL + pgvector database and migrations, health/readiness endpoints, validation and idempotent import of the supplied student dataset, the students/sessions API (historical timelines, new live sessions, ownership checks), and ingestion of the 12 curated NCERT/NASA/ISRO sources into pgvector with Gemini embeddings, plus a measured retrieval layer (recall@5 = 1.0 on 25 probes, evidence threshold tau = 0.67), with tests.
+> **Not implemented yet:** answer generation with Gemini (RAG prompts, citation validation), sending messages (`POST /sessions/{id}/messages`), diagnostics and sources endpoints, and the React frontend. See [docs/IMPLEMENTATION_ROADMAP.md](docs/IMPLEMENTATION_ROADMAP.md).
 
-Design documents: [Assessment analysis](docs/ASSESSMENT_ANALYSIS.md) · [Technical architecture](docs/TECHNICAL_ARCHITECTURE.md) · [Roadmap](docs/IMPLEMENTATION_ROADMAP.md)
+Design documents: [Assessment analysis](docs/ASSESSMENT_ANALYSIS.md) · [Technical architecture](docs/TECHNICAL_ARCHITECTURE.md) · [Roadmap](docs/IMPLEMENTATION_ROADMAP.md) · [Source inventory](docs/SOURCE_INVENTORY.md) · [Retrieval evaluation](docs/RETRIEVAL_EVALUATION.md)
 
 ## Prerequisites
 
@@ -25,7 +25,7 @@ All commands run from the repository root unless a step says `cd backend`.
 
 ```bash
 cp .env.example .env                  # POSTGRES_DB / POSTGRES_USER / POSTGRES_PASSWORD (docker compose + backend)
-cp backend/.env.example backend/.env  # app settings; GEMINI_API_KEY can stay empty for now
+cp backend/.env.example backend/.env  # app settings; set GEMINI_API_KEY for step 6 (ingestion)
 ```
 
 Edit `.env` and set your own `POSTGRES_PASSWORD` **before the first `docker compose up`**. PostgreSQL applies `POSTGRES_USER`/`POSTGRES_PASSWORD` only when it initialises an empty data volume. Editing them later does not change the database password, and connections then fail with `password authentication failed` (see Troubleshooting). Both `.env` files are git-ignored. Never commit them.
@@ -55,7 +55,7 @@ uv sync                  # creates backend/.venv from uv.lock (runtime + dev gro
 ```bash
 cd backend
 uv run alembic upgrade head      # creates the vector extension, all Level 1 tables and the HNSW index
-uv run alembic current           # -> 0001_initial (head)
+uv run alembic current           # -> 0002_source_metadata (head)
 ```
 
 The migration owns the `vector` extension, so you never need to run `CREATE EXTENSION` by hand. `uv run alembic downgrade base` removes everything, including the extension.
@@ -72,7 +72,23 @@ The validator never touches the database or the file. Exit codes: `0` valid, `1`
 
 The importer validates first and writes nothing if validation fails. It fills `students`, `sessions` (`origin='imported'`, `status='read_only'`) and `assessment_interactions` (all original fields verbatim, plus dataset version and file SHA-256) in one transaction. If the database already holds *different* values for a dataset row, it aborts and rolls back rather than overwrite the original data (exit `1`). Exit `3` means the database is unreachable or not migrated. The records are never embedded into the knowledge base and never copied into `messages`.
 
-### 6. Run the API
+### 6. Ingest the academic sources (needs `GEMINI_API_KEY`)
+
+```bash
+cd backend
+uv run python -m scripts.acquire_sources        # downloads the 12 manifest URLs to data/raw/sources/ (git-ignored)
+uv run python -m scripts.ingest --dry-run       # parse + chunk only; writes data/processed/chunks.jsonl to inspect
+uv run python -m scripts.ingest                 # embed with gemini-embedding-2 (768d) and load into pgvector
+uv run python -m scripts.validate_retrieval     # recall@5, hit@1, MRR@5, P@5 and tau on the probe set
+uv run python -m scripts.write_source_inventory # regenerates docs/SOURCE_INVENTORY.md
+```
+
+- **Acquisition** fetches only the URLs listed in `backend/app/ingestion/sources_manifest.yaml`. It records SHA-256, size and access time in `data/raw/sources/acquisition.json`, and skips files that are already present and unchanged (`--force` re-downloads, `--only ID ...` limits). It exits `1` if any download fails. Certificates are verified against the operating-system trust store.
+- **The NCERT PDFs are not redistributed:** they stay in the git-ignored `data/raw/`, and anyone setting up the project downloads them from ncert.nic.in.
+- **Ingestion is idempotent.** A re-run reports every chunk `unchanged` and makes no embedding calls. Changed chunks are re-embedded and upserted, and chunks that no longer exist are deleted. Embeddings are also cached in `data/processed/embedding_cache.jsonl`. Exit codes: `0` ok, `1` a source failed (re-run to resume; HTTP 429 is retried with backoff), `2` missing key, files or acquisition.
+- **`validate_retrieval --sweep 300 400 500`** re-chunks in memory and compares chunk sizes without writing to the database. `--min-recall 0.9` exits `1` below that recall. Reports go to `backend/evaluation/results/`.
+
+### 7. Run the API
 
 ```bash
 cd backend
@@ -81,7 +97,7 @@ uv run uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 
 Interactive API docs (OpenAPI / Swagger UI) are at http://127.0.0.1:8000/docs. Logs are JSON lines on stdout.
 
-### 7. Run the tests
+### 8. Run the tests
 
 ```bash
 cd backend
@@ -91,9 +107,9 @@ uv run ruff check .
 
 The tests need the Docker database running. They use a separate database, `<POSTGRES_DB>_test`, which they create automatically, so the development database is never modified. The migration tests run downgrade/upgrade only against the `_test` database. A guard refuses any other database.
 
-### 8. (Optional) Check the Gemini connection
+### 9. (Optional) Check the Gemini connection
 
-Gemini is not used by the API yet. To prepare for Milestone 4, put `GEMINI_API_KEY` in `backend/.env` and run:
+With `GEMINI_API_KEY` in `backend/.env`, run:
 
 ```bash
 cd backend
@@ -107,7 +123,7 @@ The script confirms both configured models exist (`models.get`), makes one embed
 | Endpoint | Touches DB | Healthy response | Failure |
 |---|---|---|---|
 | `GET /health` | No | `200 {"status":"ok","app":"biki-academic-ai","version":"0.1.0","environment":"development"}` | — (liveness only) |
-| `GET /health/ready` | Yes (`SELECT 1`, pgvector version, Alembic revision) | `200 {"status":"ready","checks":{"database":"ok","pgvector":"ok","migrations":"ok"},"pgvector_version":"0.8.7","alembic_revision":"0001_initial","error":null}` | `503` with `error` = `database_unavailable`, `migrations_not_applied` or `pgvector_missing`. Connection details are never included |
+| `GET /health/ready` | Yes (`SELECT 1`, pgvector version, Alembic revision) | `200 {"status":"ready","checks":{"database":"ok","pgvector":"ok","migrations":"ok"},"pgvector_version":"0.8.7","alembic_revision":"0002_source_metadata","error":null}` | `503` with `error` = `database_unavailable`, `migrations_not_applied` or `pgvector_missing`. Connection details are never included |
 
 Every response carries an `X-Request-ID` header. A caller-supplied `X-Request-ID` is echoed back.
 
@@ -135,10 +151,12 @@ Errors share one envelope: `{"error": {"code", "message", "request_id"}}` (plus 
 | `DB_CONNECT_TIMEOUT_S` | `3` | Bounds the connection attempt, so readiness cannot hang |
 | `APP_ENV` | `development` | `development` / `test` / `production` |
 | `LOG_LEVEL` | `INFO` | |
-| `GEMINI_API_KEY` | unset | Not used yet (from Milestone 4). Stored as a secret, never logged |
+| `GEMINI_API_KEY` | unset | Needed for ingestion and retrieval (embeddings). Stored as a secret, never logged |
 | `GEMINI_GENERATION_MODEL` | `gemini-3.8-flash` | Model IDs live only in configuration |
 | `GEMINI_EMBEDDING_MODEL` | `gemini-embedding-2` | |
 | `EMBEDDING_DIMENSIONS` | `768` | Must equal the `vector(768)` column. Any other value is rejected at startup |
+| `RETRIEVAL_TOP_K` | `5` | Chunks retrieved per query |
+| `RETRIEVAL_MIN_SCORE` | `0.67` | Evidence threshold tau (cosine similarity of the best chunk). Derived by `scripts.validate_retrieval`; re-derive it after changing the embedding model or chunking |
 
 ## Project layout (current)
 
@@ -155,15 +173,25 @@ backend/
     database/session.py    engine, session factory, get_db dependency
     ingestion/student_dataset_loader.py    load + whole-dataset validation rules
     ingestion/student_dataset_importer.py  idempotent, conflict-safe import
+    ingestion/sources_manifest.yaml        the 12 curated sources (bibliographic data, dates, licence notes)
+    ingestion/acquire.py                   manifest-only download with provenance log
+    ingestion/pdf_parser.py, html_parser.py, cleaner.py   layout-aware text extraction
+    ingestion/chunker.py                   section-aware chunks with deterministic IDs
+    ingestion/embedder.py                  Gemini embeddings (batching, retries, disk cache)
+    ingestion/db_loader.py                 idempotent upsert of sources and chunks
+    retrieval/retriever.py                 pgvector cosine search with citation fields
     models/                SQLAlchemy 2 models for the Level 1 tables
     schemas/               health, student_interaction (dataset), sessions (API) models
     services/session_service.py  ownership checks, live session creation, timelines
     main.py                app factory (create_app) + request-ID middleware
-  alembic/versions/0001_initial_schema.py
-  scripts/                 check_gemini, validate_student_dataset, import_student_dataset
-  tests/                   config, health, migration, dataset, import and sessions-API tests
-                           (real Postgres, isolated _test DB)
+  alembic/versions/        0001_initial_schema, 0002_source_metadata
+  evaluation/              retrieval_probes.yaml, results/ (retrieval reports)
+  scripts/                 check_gemini, validate/import_student_dataset, acquire_sources, ingest,
+                           validate_retrieval, write_source_inventory
+  tests/                   config, health, migration, dataset, import, sessions-API, ingestion and
+                           knowledge-store tests (real Postgres, isolated _test DB; Gemini faked)
 data/reference/02_Student_Interactions.json   supplied dataset (unmodified)
+data/raw/, data/processed/                    downloaded sources, chunks, embedding cache (git-ignored)
 docs/                      assessment resources and design docs
 docker-compose.yml
 ```
