@@ -42,6 +42,7 @@ END_OF_ARTICLE = re.compile(r"(?i)^(discover more|related|keep exploring|explore
 BLOCK_TAGS = ("p", "li", "tr", "dt", "dd", "blockquote", "figcaption", "pre")
 HEADING_TAGS = ("h1", "h2", "h3", "h4")
 MIN_UNIT_CHARS = 25
+SPACE_BEFORE_SUP = re.compile(r"(?<=\w) \^")
 
 
 def _slug(text: str) -> str:
@@ -69,7 +70,8 @@ def _text_of(tag: Tag) -> str:
     # Superscripts as ^ to match the NCERT text ("m s^-2").
     for sup in tag.find_all("sup"):
         sup.replace_with(NavigableString(f"^{sup.get_text(strip=True)}"))
-    return join_lines(clean_text(tag.get_text(" ", strip=True)))
+    text = join_lines(clean_text(tag.get_text(" ", strip=True)))
+    return SPACE_BEFORE_SUP.sub("^", text)  # get_text(" ") separates "10" and "^6"
 
 
 def parse_html_page(path: Path, source_id: str) -> ParsedDocument:

@@ -62,6 +62,20 @@ def test_migration_round_trip(migrated_db: URL) -> None:
     assert not tables & LEVEL2_TABLES
     assert ext is not None
 
+    # 0002 adds provenance metadata to sources; stepping back to 0001 removes it again.
+    def source_columns() -> set[str]:
+        engine = create_engine(migrated_db)
+        try:
+            with engine.connect() as conn:
+                return {c["name"] for c in inspect(conn).get_columns("sources")}
+        finally:
+            engine.dispose()
+
+    assert "metadata" in source_columns()
+    command.downgrade(cfg, "0001_initial")
+    assert "metadata" not in source_columns()
+    command.upgrade(cfg, "head")
+
 
 def test_vector_extension_and_hnsw_index_exist(migrated_db: URL) -> None:
     engine = create_engine(migrated_db)
