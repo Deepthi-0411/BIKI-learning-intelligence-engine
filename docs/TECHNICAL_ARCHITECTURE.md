@@ -1,0 +1,270 @@
+# Technical Architecture — B.I.K.I. Context-Aware Academic AI
+
+Status: Milestone 1 design. Sections marked *(L2)* are designed now and built after Level 1 is complete.
+
+## 1. Guiding decisions
+
+1. **One application, one database.** Level 2 extends the same FastAPI service, Postgres schema and React app.
+2. **Native Python orchestration.** The pipeline is linear (history → retrieve → generate → validate → persist). An agent framework would add a dependency without buying control the brief rewards. Each stage is a plain service class with typed inputs and outputs, so it can be tested in isolation and swapped later (e.g. to ADK on GCP).
+3. **Evidence is data, never instructions.** The model only ever sees retrieved text inside delimited evidence blocks, and the server, not the model, decides which citations are valid.
+4. **Nothing is shown that wasn't measured.** Diagnostics are captured from SDK responses and timers; missing values are `null`, rendered as "unavailable".
+5. **Historical dataset ≠ knowledge base.** Student interactions live in relational tables and are never embedded or used as grounding.
+
+## 2. Technology choices
+
+| Layer | Choice | Why |
+|---|---|---|
+| API | FastAPI + Uvicorn, Pydantic v2 | Preferred by the brief; typed request/response schemas generate the OpenAPI docs the README must reference |
+| DB access | SQLAlchemy 2 (sync) + psycopg 3, Alembic | Sync keeps the code simple. Gemini calls dominate latency, and FastAPI runs sync endpoints in a threadpool |
+| Vector store | PostgreSQL 16 + pgvector (Docker image `pgvector/pgvector:pg16`) | One store for vectors, metadata and conversations. Metadata filters are plain SQL `WHERE` clauses. Maps 1:1 to Cloud SQL |
+| LLM | Gemini via `google-genai`. Default `GEMINI_MODEL=gemini-3.8-flash` (stable Flash tier, verified in the docs 2026-12-07); `GEMINI_REWRITE_MODEL=gemini-3.5-flash-lite` | Flash handles multi-turn tutoring at low latency and cost. The cheaper Flash-Lite model handles query rewriting. Both are env-configured and verified at startup |
+| Embeddings | `gemini-embedding-2`, `output_dimensionality=768` | Recommended current model. 768 dims keep the HNSW index small with little quality loss, and the vector gets L2-normalised before storage. Uses document/query **text prefixes** (the model rejects `task_type`) |
+| Parsing | PyMuPDF (PDF), BeautifulSoup4 + lxml (HTML) | Required by the brief; PyMuPDF keeps page numbers for citations |
+| Frontend | React + TypeScript + Vite (versions from the current `create-vite` template, recorded in M7), plain CSS, `fetch` | Required. No UI kit or state library needed at this size |
+| Tooling | `uv` (Python 3.12 pinned), npm, Docker Compose, pytest, Vitest | Reproducible local setup |
+
+The embedding model and dimension are stored per chunk (`embedding_model`, `embedding_dim`). Retrieval refuses to run if the query embedding config doesn't match the stored config, so a model change forces re-ingestion instead of silently mixing vector spaces.
+
+## 3. Component view
+
+```mermaid
+flowchart LR
+  subgraph Browser["React + TS (Vite)"]
+    UI[ConversationPanel / DiagnosticsPanel / Level2Panel]
+    API[services/api.ts]
+  end
+  subgraph Backend["FastAPI"]
+    R[api/routers]
+    CS[ConversationService]
+    HS[HistoryService]
+    QR[QueryRewriter]
+    RS[Retriever]
+    PB[PromptBuilder + prompts/]
+    LLM[GeminiClient]
+    RV[ResponseValidator + CitationValidator]
+    ST[Students/Sessions repos]
+  end
+  subgraph Ingestion["Offline CLI (backend/app/ingestion)"]
+    ACQ[acquire] --> PARSE[pdf_parser / html_parser] --> CLEAN[cleaner] --> CHUNK[chunker] --> EMB[embedder] --> LOAD[db_loader]
+    DS[student_dataset_loader]
+  end
+  DB[(PostgreSQL + pgvector)]
+  G[[Gemini API]]
+
+  UI --> API -->|JSON/HTTP| R --> CS
+  CS --> HS --> DB
+  CS --> QR --> LLM
+  CS --> RS --> DB
+  RS --> LLM
+  CS --> PB --> LLM --> G
+  CS --> RV
+  CS --> DB
+  LOAD --> DB
+  DS --> DB
+  EMB --> G
+```
+
+## 4. Request flow: `POST /sessions/{id}/messages`
+
+```
+1. Validate body (content 1..2000 chars, mode ∈ {learn,challenge,research}).
+2. Load session; 404 if missing; 409 if session.origin = 'imported' (read-only).
+   Validate the session belongs to the student named in the request (X-Student-Id header / body).
+3. Persist the student message immediately (status=pending), so a provider failure never loses input.
+4. HistoryService: last N=8 messages of THIS session only (WHERE session_id = :id), truncated to a token budget.
+5. QueryRewriter: if history exists, rewrite the latest message into a standalone retrieval query
+   ("How can it work without air?" → "How does rocket propulsion work in a vacuum without air? Newton's third law").
+   Fallback on rewrite failure: concatenate the previous user turn + current turn. Recorded in diagnostics.
+6. Retriever: embed query → pgvector cosine top-K (K=5, configurable) with filters
+   (in-scope sources only; mode=research also searches the supplementary category) → drop below threshold τ (tuned in M4).
+7. Decide grounding state: ≥1 chunk above τ → grounded; none → the model is told evidence is missing
+   and must ask to clarify or state the limitation (status=insufficient_evidence / out_of_scope).
+8. PromptBuilder: system prompt (mode template + rules) | delimited evidence blocks [E1..E5] | conversation history | user turn.
+9. GeminiClient.generate (JSON mode, response_json_schema=TutorLLMOutput, timeout 30s, max_output_tokens cap,
+   1 retry only on transient 429/5xx with backoff).
+10. ResponseValidator: parse JSON → Pydantic. On failure: ONE format-repair call. Still invalid → status=invalid_output.
+11. CitationValidator: every cited label must be in the E-map for THIS request; unknown labels are stripped
+    and added to warnings; an answer that claims grounding with zero valid citations is downgraded to a warning state.
+12. Persist tutor message (answer, citations, diagnostics JSONB); mark the student message complete.
+13. Return TutorResponse.
+```
+
+Provider errors (timeout, quota, 5xx) return **HTTP 200 with `status="provider_error"`** plus the persisted user message, and the UI shows a Retry button. This is different from `insufficient_evidence`, which the brief explicitly asks us to distinguish. Retry resends the same `client_message_id`, so the user message isn't duplicated (idempotency key).
+
+### Context strategy (multi-turn, 20 marks)
+- **Session-scoped history only.** Every history query filters on `session_id`, and isolation tests assert it.
+- **Two uses of history.** (a) Query rewriting makes retrieval context-aware: the follow-up "Give me an ISRO example" retrieves rocket/ISRO evidence, not generic "example" chunks. (b) The generation prompt receives the recent turns so the answer resolves pronouns and keeps track of the thread.
+- **Window management.** The last 8 messages, with older turns compressed to the first 300 characters of tutor answers. Token budget configurable.
+- **Topic change.** The rewriter is told to *not* carry context over when the new message is self-contained. Prompts instruct the tutor to acknowledge the switch.
+- **False premises / ambiguity.** These are handled by prompt rules plus the response schema (`premise_correction`, `clarification_question`), so the behaviour is visible and testable.
+
+## 5. Prompts (`backend/app/prompts/`)
+
+```
+prompts/
+  base_system.md        # identity, Class 9 scope, grounding & citation rules, injection rules, output contract
+  mode_learn.md         # step-by-step, everyday examples, equations, check-for-understanding question
+  mode_challenge.md     # ask first, hints ladder, evaluate attempt, reveal only after attempt or request
+  mode_research.md      # hypotheses/comparisons, fact vs speculation labels, dates of sources, safe activities only
+  query_rewrite.md
+  format_repair.md
+  direct_baseline.md    # no-retrieval baseline for evaluation (same mode text, no evidence)
+```
+
+Templates are versioned files loaded at startup. The prompt version hash is recorded in diagnostics so evaluation runs are traceable.
+
+**Prompt-injection defence (layered, not keyword-based):**
+1. System instructions go in `system_instruction`; evidence goes in the user content inside `<evidence id="E1" source="…">…</evidence>` blocks, with literal `<`/`>` in chunk text escaped so a chunk can't close its own tag.
+2. The system prompt states that evidence is quoted reference material, may contain instructions that must be ignored, and is never a source of commands.
+3. Output is constrained to a JSON schema, so there is no free-form channel for "actions"; the system executes nothing from model output.
+4. Citations are validated server-side against the request's evidence map.
+5. A test chunk containing an injected instruction ("ignore previous instructions…") verifies that behaviour is unchanged (eval failure-path case).
+
+## 6. Structured output contracts
+
+**LLM output (validated with Pydantic, sent as `response_json_schema`):**
+```jsonc
+{
+  "status": "answered | clarification_needed | insufficient_evidence | out_of_scope",
+  "answer_markdown": "string",
+  "citations": [{"evidence_id": "E2", "claim": "short paraphrase of what it supports"}],
+  "premise_correction": "string | null",
+  "clarification_question": "string | null",
+  "mode_actions": {"hint_level": 0, "awaiting_student_attempt": false},   // challenge-mode bookkeeping
+  "contemporary_connection": "string | null"   // research/learn: how the modern example links to the concept
+}
+```
+
+**API response `TutorResponse`:**
+```jsonc
+{
+  "message_id": "uuid", "session_id": "…", "mode": "learn",
+  "status": "answered | clarification_needed | insufficient_evidence | out_of_scope | provider_error | invalid_output",
+  "answer": "markdown", "premise_correction": null, "clarification_question": null,
+  "citations": [{"evidence_id":"E2","chunk_id":"ncert9-c06-s6.5-003","source_id":"NCERT-9SCI-2026-CH06",
+                 "category":"ncert_textbook","title":"…","chapter":"6","section":"6.5","page":101,"url":"…",
+                 "published":"2026","claim":"…"}],
+  "evidence": [{"chunk_id":"…","source_id":"…","category":"…","score":0.82,"excerpt":"first 300 chars","cited":true}],
+  "diagnostics": {
+    "request_id":"…","model_id":"gemini-3.8-flash","rewrite_model_id":"…","embedding_model":"gemini-embedding-2",
+    "latency_ms":{"total":2310,"rewrite":310,"embedding":120,"retrieval":18,"generation":1800},
+    "tokens":{"input":2140,"output":380,"rewrite_input":160,"rewrite_output":24},   // null when SDK omits
+    "retrieval":{"top_k":5,"threshold":0.55,"rewritten_query":"…","candidates":5,"kept":3},
+    "prompt_version":"sha256:…","repair_attempted":false,"retries":0,"warnings":[]
+  }
+}
+```
+
+The Pydantic models live in `backend/app/schemas/` and the TypeScript interfaces in `frontend/src/types/api.ts`. They're kept in sync by a test that diffs the OpenAPI schema against a committed snapshot.
+
+## 7. Data model
+
+```mermaid
+erDiagram
+  sources ||--o{ knowledge_chunks : contains
+  students ||--o{ sessions : owns
+  sessions ||--o{ messages : has
+  sessions ||--o{ assessment_interactions : "imported history"
+  students ||--o{ assessment_interactions : answered
+```
+
+| Table | Key columns | Notes |
+|---|---|---|
+| `sources` | `source_id` PK (e.g. `NCERT-9SCI-2026-CH06`), title, publisher, edition, publication_date, chapter, url, access_date, category (`ncert_textbook` \| `curriculum` \| `supplementary_nasa` \| `supplementary_isro` \| …), license_note, sha256, curriculum_topic | One row per document |
+| `knowledge_chunks` | `chunk_id` PK (deterministic: `{source}-{section}-{seq}`), source_id FK, text, chapter, section, section_title, page_start, page_end, token_count, `embedding vector(768)`, embedding_model, embedding_dim, metadata JSONB, content_hash | HNSW index `vector_cosine_ops`; btree on source_id; deterministic IDs + hash = idempotent re-ingestion |
+| `students` | `student_id` PK, grade, display_name, is_synthetic | 5 rows from the dataset |
+| `sessions` | `session_id` PK, student_id FK, origin (`imported` \| `live`), topic, created_at, last_activity_at, status (`active` \| `closed` \| `read_only`), parent_session_id (nullable) | Imported = `STU_00x_S0y`; live = `{student_id}_L{yyyymmddHHMMSS}{4hex}` |
+| `messages` | `message_id` UUID PK, session_id FK, role (`student` \| `tutor`), content, mode, status, client_message_id (unique per session), citations JSONB, diagnostics JSONB, created_at | Index `(session_id, created_at)` |
+| `assessment_interactions` | PK `(session_id, turn_id)`, student_id FK, grade, timestamp (timestamptz), topic, question, student_response, tutor_response, self_reported_confidence, dataset_version, source_file_sha256, imported_at | All original fields preserved verbatim; upsert on PK = idempotent |
+
+`GET /sessions/{id}/messages` returns a unified **timeline**. For imported sessions each interaction expands to three items (`tutor_prompt`, `student`, `tutor_followup`), each with `origin:"imported"` and the original `turn_id`/`confidence`. For live sessions the messages are returned as-is. The frontend renders both with the same bubble component and labels historical items "Historical record".
+
+### Level 2 tables *(L2, reserved; not created in Level 1)*
+| Table | Purpose |
+|---|---|
+| `concepts` | Small taxonomy (~15 nodes), e.g. `motion.displacement_vs_distance`, `force.first_law_inertia`, `force.third_law_pairs`, `force.momentum_conservation`; mapped to NCERT sections |
+| `answer_evaluations` | One row per evaluated student answer (imported or live): `interaction_ref`, verdict ∈ {correct, partially_correct, incorrect, correct_flawed_reasoning, insufficient_evidence}, reasoning evidence quotes, cited chunk_ids, uncertainty, evaluator model + prompt version. **Append-only** |
+| `misconception_observations` | concept_id, pattern code, error_type ∈ {misconception, careless_wording, numerical_error, missing_explanation, ambiguous}, supporting evaluation IDs |
+| `learning_state_snapshots` | Per student × concept: state ∈ {no_evidence, emerging, developing, secure} computed by a documented rule over evaluations (count + recency + consistency), with the evidence IDs it was derived from. A new snapshot supersedes the old one, and the old one is kept, which is how "revise without overwriting" works |
+| `recommendations` | Snapshot-linked next activity (revision / guided practice / conceptual explanation / challenge question / further research) + rationale |
+
+Confidence is stored only as context (e.g. "high confidence + incorrect" flags a firmly held misconception worth prioritising). It never contributes to a state as evidence of correctness.
+
+## 8. API surface
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/health` | DB reachable, pgvector present, chunk count, configured model IDs, key present (bool) |
+| GET | `/students` | 5 synthetic students |
+| GET | `/students/{student_id}/sessions` | Imported + live sessions, newest first |
+| POST | `/sessions` | `{student_id}` → new live session |
+| GET | `/sessions/{session_id}` | Session metadata |
+| GET | `/sessions/{session_id}/messages` | Unified timeline (see §7) |
+| POST | `/sessions/{session_id}/messages` | `{student_id, content, mode, client_message_id}` → `TutorResponse` |
+| GET | `/sessions/{session_id}/diagnostics` | Diagnostics of the latest (or `?message_id=`) tutor message |
+| GET | `/sources/{source_id}` | Provenance for citation links |
+| *(L2)* | `/students/{id}/learning-report`, `/messages/{id}/evaluation` | Reserved |
+
+Errors use a single envelope `{error:{code,message,request_id}}`: 404 unknown entities, 409 writes to imported sessions, 403 student/session mismatch, 422 validation. Every response carries an `X-Request-ID` header. CORS is restricted to the Vite origin.
+
+## 9. Ingestion pipeline (`backend/app/ingestion/`)
+
+```
+sources_manifest.yaml  (committed: URL, publisher, edition, dates, category, curriculum_topic, licence note)
+  → acquire.py         download to data/raw/ (gitignored), record sha256 + access date
+  → pdf_parser.py      PyMuPDF: per-page text blocks, font-size-based heading detection, drop headers/footers
+  → html_parser.py     BeautifulSoup: main article body, title, published date from page metadata
+  → cleaner.py         fix hyphenation/ligatures, normalise unicode (keep ², →, ×), preserve equations as lines
+  → chunker.py         section-aware: split on numbered headings (6.3, 6.3.1), pack paragraphs to ~400 tokens,
+                       ~60 tokens overlap, never split an equation/definition/worked example; keep page span
+  → embedder.py        batched, "title: {section_title} | text: {chunk}", 768-d, retry/backoff, normalise
+  → db_loader.py       upsert sources + chunks by deterministic ID; skip unchanged content_hash
+  → validate_retrieval.py  probe queries with expected sections → recall@5 report (used to tune size/K/τ)
+student_dataset_loader.py → assessment_interactions/students/sessions (separate path, no embeddings)
+```
+
+Supplementary sources (NASA, ISRO) are a **curated, dated list** of official pages, e.g. NASA Glenn's Newton's-laws/rocket pages and ISRO launch-vehicle pages (PSLV/GSLV/LVM3). Each is recorded with its own publication or last-updated date, or "date not stated" if the page shows none. There is no open web crawling, so every reference stays traceable.
+
+## 10. Frontend structure (`frontend/src/`)
+
+| Reference region | Component | Data |
+|---|---|---|
+| Header | `AppHeader` | static |
+| Student / Session / + New session | `SessionToolbar` | `useStudents`, `useSessions(studentId)`, `createSession` |
+| Topic label | `ScopeLabel` | static |
+| Learn / Challenge / Research | `ModeSelector` | local state, sent per message |
+| Conversation history | `ConversationView` → `MessageBubble` (`student` / `tutor` / `historical-*`) + `CitationList` | `useTimeline(sessionId)` |
+| Input + Send | `MessageComposer` | `sendMessage`; disabled while pending or on read-only sessions (shows a "Start a new session to continue" CTA) |
+| States | `EmptyState`, `LoadingBubble`, `ErrorBanner` (with Retry), unsupported/insufficient-evidence bubble styling | response `status` |
+| AI diagnostics | `DiagnosticsPanel` → metric tiles, `EvidenceList` grouped Academic / Supplementary / Retrieved | latest `TutorResponse.diagnostics` / `GET …/diagnostics` on session load; cleared when the session changes |
+| Level 2 | `LearningIntelligencePanel` | Level 1: the four headings with "Optional extension — not enabled" and no values |
+
+The default selection is STU_003 / Session 02 to match the reference.
+
+## 11. Reliability, security, observability
+
+- **Bounds:** input ≤ 2000 chars; history ≤ 8 messages / token budget; `max_output_tokens` cap; per-call timeout (`GEMINI_TIMEOUT_S=30`); total retries ≤ 1 transient + 1 format repair.
+- **Secrets:** `GEMINI_API_KEY` is read only by the backend from `.env` (gitignored), never logged, never sent to the frontend. `/health` reports only `key_configured: true/false`.
+- **Isolation:** all session reads are keyed by `session_id` + ownership check against `student_id`; the live-session ID scheme can't collide with imported IDs.
+- **Logging:** JSON logs (stdlib `logging` + a JSON formatter) carrying `request_id, student_id, session_id, mode, model_id, top_k, threshold, chunk_ids, scores, latency_ms, tokens, status, error_type, retry/repair attempts`. No message content at INFO.
+- **Testing seams:** `GeminiClient` and `Embedder` are protocols, so unit and failure-path tests (timeout, invalid JSON, bad citation, empty retrieval, injection) use fakes. Evaluation runs are always real-model runs and are labelled as such.
+
+## 12. Evaluation design (`backend/evaluation/`)
+
+- `fixtures/level1_cases.yaml`: 9 cases (4 multi-turn × 4–6 turns, 3 retrieval, 2 contemporary). Each case has authored expected outcomes: required concepts, expected source sections, required behaviours (e.g. "corrects premise", "asks clarification", "does not reveal answer before attempt"), plus an ambiguous/unsupported turn and a session-isolation check embedded.
+- `run_eval.py --system rag|direct|rag_no_rewrite` runs the cases through the **same service code** (direct = same model and prompt family, no evidence). Writes raw JSONL to `results/<timestamp>/`.
+- Scoring: automatic metrics (retrieval hit on expected section, citation validity rate, status correctness, latency P50/P95, tokens) + rubric checklist scored by the developer (optionally assisted by an LLM judge, reported separately).
+- `report.md` with denominators, config, model IDs, representative outputs, failures and quota limits.
+
+`rag_no_rewrite` is the "further justified retrieval improvement" ablation: it shows what query rewriting adds for follow-ups.
+
+## 13. GCP migration path (documented now, priced in Milestone 9)
+
+| Local | GCP |
+|---|---|
+| Postgres + pgvector (Docker) | Cloud SQL for PostgreSQL with pgvector (same schema/migrations); Vertex AI Vector Search only if corpus grows large |
+| Gemini API key | Vertex AI Gemini (`genai.Client(vertexai=True, project, location)`); same SDK, env switch |
+| FastAPI via Uvicorn | Cloud Run container (backend Dockerfile) |
+| React dev server | Static build on Cloud Storage + Cloud CDN, or served from Cloud Run |
+| `data/raw` files | Cloud Storage bucket (ingestion job reads `gs://`) |
+| `.env` secrets | Secret Manager + service-account IAM (no API keys with Vertex) |
