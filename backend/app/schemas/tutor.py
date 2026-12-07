@@ -136,7 +136,11 @@ class TokenCounts(BaseModel):
 
 
 class RetrievalDiagnostics(BaseModel):
-    query: str
+    query: str = Field(description="The main retrieval query (the rewritten one when a rewrite was used)")
+    queries: list[str] = Field(
+        default=[],
+        description="Every text searched: the rewritten query and, if different, the student's words",
+    )
     top_k: int
     threshold: float
     best_score: float | None
@@ -154,6 +158,23 @@ class EmbeddingDiagnostics(BaseModel):
     error_category: str | None = None
     status_code: int | None = None
     breaker_state: str = Field(description="Embedding circuit breaker after this call: closed/open/half_open")
+
+
+class RewriteDiagnostics(BaseModel):
+    """How the retrieval query was formed from the student's message and the session history."""
+
+    method: Literal["not_needed", "self_contained", "rewritten", "fallback"] = Field(
+        description="not_needed: no history; self_contained: the model kept the message; rewritten: the "
+        "model's standalone query; fallback: previous student turn + message (rewrite failed)"
+    )
+    original: str
+    query: str = Field(description="The text actually embedded for retrieval")
+    fallback_reason: str | None = None
+    model_used: str | None = None
+    attempts: int = 0
+    latency_ms: float | None = None
+    input_tokens: int | None = None
+    output_tokens: int | None = None
 
 
 class TutorDiagnostics(BaseModel):
@@ -180,6 +201,8 @@ class TutorDiagnostics(BaseModel):
     retry_after_s: float | None = Field(default=None, description="From a 429 RetryInfo, when given")
     embedding_model: str
     embedding: EmbeddingDiagnostics | None = None
+    rewrite: RewriteDiagnostics | None = None
+    history_turns: int = Field(default=0, description="Earlier messages of this session given to the model")
     deadline_s: float | None = Field(
         default=None, description="Request time budget (TUTOR_REQUEST_DEADLINE_S)"
     )

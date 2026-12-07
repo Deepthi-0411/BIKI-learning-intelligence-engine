@@ -268,3 +268,7 @@ class GeminiEmbedder:
 
     def embed_query(self, query: str, deadline: Deadline | None = None) -> list[float]:
         return self.embed([query_text(query)], deadline)[0]
+
+    def embed_queries(self, queries: Sequence[str], deadline: Deadline | None = None) -> list[list[float]]:
+        """Several queries in one batched request (one HTTP call for up to BATCH_SIZE queries)."""
+        return self.embed([query_text(q) for q in queries], deadline)

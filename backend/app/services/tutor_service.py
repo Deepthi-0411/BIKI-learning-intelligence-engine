@@ -1,7 +1,7 @@
 """One grounded tutor answer: retrieve -> gate on tau -> prompt -> generate -> validate.
 
-Single turn in M5. ``history`` is accepted so M6 can add session context without changing this
-pipeline; query rewriting and persistence also arrive in M6.
+One turn. Session history, the rewritten retrieval query and the shared request deadline are
+supplied by ``ConversationService`` (M6); called without them it answers a single question.
 
 Guarantees, whatever the model returns:
 
@@ -34,6 +34,7 @@ from app.schemas.tutor import (
     EvidenceItem,
     Mode,
     RetrievalDiagnostics,
+    RewriteDiagnostics,
     TokenCounts,
     TutorAnswer,
     TutorDiagnostics,
@@ -64,10 +65,20 @@ class TutorService:
         self.llm = llm
 
     def answer(
-        self, db: Session, question: str, mode: Mode = "learn", history: Sequence[Turn] = ()
+        self,
+        db: Session,
+        question: str,
+        mode: Mode = "learn",
+        history: Sequence[Turn] = (),
+        *,
+        retrieval_query: str | None = None,
+        deadline: Deadline | None = None,
+        rewrite: RewriteDiagnostics | None = None,
     ) -> TutorAnswer:
+        """``question`` goes to the model; ``retrieval_query`` (default: the question) is embedded."""
         started = time.perf_counter()
-        deadline = Deadline(self.settings.tutor_request_deadline_s)
+        deadline = deadline or Deadline(self.settings.tutor_request_deadline_s)
+        query = retrieval_query or question
         failed_stage: list[str] = []  # set once, read by finish()
         latency: dict[str, float | None] = {
             "embedding": None,
@@ -79,7 +90,7 @@ class TutorService:
         usage = Usage()
         warnings: list[str] = []
         retrieval = RetrievalDiagnostics(
-            query=question,
+            query=query,
             top_k=self.settings.retrieval_top_k,
             threshold=self.settings.retrieval_min_score,
             best_score=None,
@@ -164,6 +175,8 @@ class TutorService:
                         status_code=self.embedder.last_call.status_code,
                         breaker_state=self.embedder.breaker.state,
                     ),
+                    rewrite=rewrite,
+                    history_turns=len(history),
                     deadline_s=self.settings.tutor_request_deadline_s,
                     latency_ms=latency,
                     tokens=TokenCounts(
@@ -199,9 +212,15 @@ class TutorService:
             return result
 
         # 1. Retrieve
+        # With a rewritten query, the student's own words are searched too (one batched embedding
+        # request). The two ranked lists (each above the threshold) are interleaved by rank, not
+        # merged by raw score: the rewrite carries the conversation's topic and usually scores
+        # higher, so a global top-k would push out what the message itself names (e.g. "ISRO").
+        queries = [query] if query == question else [query, question]
+        retrieval.queries = queries
         t = time.perf_counter()
         try:
-            query_vector = self.embedder.embed_query(question, deadline)
+            query_vectors = self.embedder.embed_queries(queries, deadline)
         except EmbeddingError as exc:
             warnings.append("embedding_failed")
             failed_stage.append("embedding")
@@ -209,17 +228,22 @@ class TutorService:
             return finish("provider_error", error=error)
         latency["embedding"] = round((time.perf_counter() - t) * 1000, 1)
         t = time.perf_counter()
-        found = search(
-            db,
-            query_vector,
-            embedding_model=self.embedder.model,
-            embedding_dim=self.embedder.dimensions,
-            top_k=self.settings.retrieval_top_k,
-        )
+        top_k, min_score = self.settings.retrieval_top_k, self.settings.retrieval_min_score
+        ranked = [
+            search(
+                db,
+                vector,
+                embedding_model=self.embedder.model,
+                embedding_dim=self.embedder.dimensions,
+                top_k=top_k,
+            ).chunks
+            for vector in query_vectors
+        ]
+        kept = interleave([[c for c in found if c.score >= min_score] for found in ranked], top_k)
         latency["retrieval"] = round((time.perf_counter() - t) * 1000, 1)
-        kept = [c for c in found.chunks if c.score >= self.settings.retrieval_min_score]
-        retrieval.candidates = len(found.chunks)
-        retrieval.best_score = round(found.chunks[0].score, 4) if found.chunks else None
+        found_all = [c for found in ranked for c in found]
+        retrieval.candidates = len({c.chunk_id for c in found_all})
+        retrieval.best_score = round(max(c.score for c in found_all), 4) if found_all else None
         retrieval.kept = len(kept)
         retrieval.grounded = bool(kept)
 
@@ -278,3 +302,15 @@ class TutorService:
         return finish(
             status, output=output, evidence=prompt.evidence, calls=calls, repair_attempted=repair_attempted
         )
+
+
+def interleave(lists: list[list[RetrievedChunk]], limit: int) -> list[RetrievedChunk]:
+    """Rank 1 of each list, then rank 2 of each, ...; a chunk already taken is skipped."""
+    out: list[RetrievedChunk] = []
+    seen: set[str] = set()
+    for rank in range(max((len(x) for x in lists), default=0)):
+        for found in lists:
+            if rank < len(found) and found[rank].chunk_id not in seen and len(out) < limit:
+                seen.add(found[rank].chunk_id)
+                out.append(found[rank])
+    return out

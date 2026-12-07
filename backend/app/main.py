@@ -20,6 +20,7 @@ from app import __version__
 from app.api.errors import install_error_handlers
 from app.api.health import router as health_router
 from app.api.sessions import router as sessions_router
+from app.api.sources import router as sources_router
 from app.api.students import router as students_router
 from app.core.config import Settings, get_settings
 from app.core.logging import configure_logging
@@ -66,8 +67,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         title="B.I.K.I. Academic AI API",
         version=__version__,
         description="Context-aware academic tutor for CBSE/NCERT Class 9 Physics. "
-        "Milestone 5: health (incl. Gemini model check), students, sessions and the "
-        "historical/live conversation timeline.",
+        "Health (incl. Gemini model check), students, sessions, the historical/live conversation "
+        "timeline, live tutoring messages with diagnostics, and source provenance.",
         lifespan=lifespan,
     )
     engine = build_engine(settings)
@@ -104,6 +105,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(health_router)
     app.include_router(students_router)
     app.include_router(sessions_router)
+    app.include_router(sources_router)
     return app
 
 

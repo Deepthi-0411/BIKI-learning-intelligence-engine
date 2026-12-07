@@ -116,6 +116,15 @@ class Settings(BaseSettings):
     # in full in the worst case (3 x 20 s attempts + 2 x 9 s waits = 78 s); typical answers take 3-8 s.
     tutor_request_deadline_s: float = Field(default=90.0, ge=15, le=600)
 
+    # --- Conversation (M6) ---
+    # History given to the rewriter and the tutor: the last N messages of the same session only.
+    history_max_messages: int = Field(default=8, ge=0, le=40)
+    # Tutor turns older than the latest exchange are shortened to this many characters.
+    history_compressed_chars: int = Field(default=300, ge=50, le=1200)
+    # Share of the request deadline the query rewrite may use (one attempt; on failure the
+    # previous student turn + the new message is used as the retrieval query).
+    rewrite_budget_s: float = Field(default=20.0, ge=10, le=60)
+
     # --- Retrieval (values from scripts.validate_retrieval, 2026-12-07; see docs/RETRIEVAL_EVALUATION.md) ---
     retrieval_top_k: int = Field(default=5, ge=1, le=20)
     retrieval_min_score: float = Field(

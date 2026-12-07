@@ -1,19 +1,20 @@
-"""Session creation, metadata and the conversation timeline.
-
-``POST /sessions/{id}/messages`` and ``GET /sessions/{id}/diagnostics`` arrive in Milestone 6.
-"""
+"""Session creation, metadata, the conversation timeline, live messages and their diagnostics."""
 
 from __future__ import annotations
 
+import uuid
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
+from app.api.deps import get_conversation_service
 from app.database.session import get_db
+from app.schemas.conversation import MessageDiagnostics, PostMessageRequest, TutorResponse
 from app.schemas.sessions import CreateSessionRequest, ErrorResponse, SessionOut, SessionTimeline
 from app.schemas.student_interaction import STUDENT_ID_PATTERN
-from app.services import session_service
+from app.services import conversation_service, session_service
+from app.services.conversation_service import ConversationService
 
 router = APIRouter(prefix="/sessions", tags=["sessions"])
 Db = Annotated[Session, Depends(get_db)]
@@ -61,3 +62,42 @@ def get_session(session_id: str, db: Db, student_id: OwnerQuery = None) -> Sessi
 def get_session_messages(session_id: str, db: Db, student_id: OwnerQuery = None) -> SessionTimeline:
     session = session_service.get_session(db, session_id, student_id)
     return session_service.build_timeline(db, session)
+
+
+@router.post(
+    "/{session_id}/messages",
+    response_model=TutorResponse,
+    summary="Send a student message and get the tutor's grounded reply",
+    description=(
+        "Stores the student message, answers it from this session's history and the curated sources, "
+        "and stores the reply. Model failures return 200 with status `provider_error` (the message is "
+        "kept); resend with the same `client_message_id` to retry without duplicating it. A completed "
+        "reply is returned again for a repeated key (`replayed: true`)."
+    ),
+    responses={
+        403: {"model": ErrorResponse},
+        404: {"model": ErrorResponse},
+        409: {"model": ErrorResponse, "description": "Read-only session, key reused, or still in progress"},
+        422: {"model": ErrorResponse},
+        503: {"model": ErrorResponse, "description": "Tutor model not configured on the server"},
+    },
+)
+def post_message(
+    session_id: str,
+    body: PostMessageRequest,
+    db: Db,
+    service: Annotated[ConversationService, Depends(get_conversation_service)],
+) -> TutorResponse:
+    return service.post_message(db, session_id, body)
+
+
+@router.get(
+    "/{session_id}/diagnostics",
+    response_model=MessageDiagnostics,
+    summary="Diagnostics of the latest tutor reply in the session (or of ?message_id=)",
+    responses={403: {"model": ErrorResponse}, 404: {"model": ErrorResponse}},
+)
+def get_diagnostics(
+    session_id: str, db: Db, student_id: OwnerQuery = None, message_id: uuid.UUID | None = None
+) -> MessageDiagnostics:
+    return conversation_service.message_diagnostics(db, session_id, student_id, message_id)
