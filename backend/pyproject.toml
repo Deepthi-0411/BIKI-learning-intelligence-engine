@@ -13,6 +13,7 @@ dependencies = [
     "psycopg[binary]>=3",
     "alembic",
     "pgvector",
+    "google-genai>=3.7.0",
 ]
 
 [dependency-groups]

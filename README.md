@@ -77,6 +77,17 @@ uv run ruff check .
 
 The tests need the Docker database running. They use a separate database, `<POSTGRES_DB>_test`, which they create automatically, so the development database is never modified. The migration tests run downgrade/upgrade only against the `_test` database. A guard refuses any other database.
 
+### 7. (Optional) Check the Gemini connection
+
+Gemini is not used by the API yet. To prepare for Milestone 4, put `GEMINI_API_KEY` in `backend/.env` and run:
+
+```bash
+cd backend
+uv run python -m scripts.check_gemini
+```
+
+The script confirms both configured models exist (`models.get`), makes one embedding call at `EMBEDDING_DIMENSIONS` and prints the returned length, and makes one tiny generation call. It prints model names, supported actions, latency and token counts. It never prints the key. Exit codes: `0` all checks passed, `1` a check failed (the exact error class and message are printed), `2` key or configuration missing.
+
 ## Health endpoints
 
 | Endpoint | Touches DB | Healthy response | Failure |
