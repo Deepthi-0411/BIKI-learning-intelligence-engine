@@ -67,6 +67,13 @@ def test_db_url() -> URL:
             if not exists:
                 conn.execute(text(f'CREATE DATABASE "{url.database}"'))
     except OperationalError as exc:
+        if "password authentication failed" in str(exc):
+            pytest.fail(
+                "PostgreSQL is running but rejected the credentials. POSTGRES_USER/POSTGRES_PASSWORD in "
+                ".env must match the values the database volume was first initialised with "
+                "(changing .env later does not change the password). See README > Troubleshooting.",
+                pytrace=False,
+            )
         pytest.fail(
             "Cannot reach PostgreSQL for tests. Start it with `docker compose up -d` "
             f"from the repository root. ({type(exc).__name__})",

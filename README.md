@@ -28,7 +28,7 @@ cp .env.example .env                  # POSTGRES_DB / POSTGRES_USER / POSTGRES_P
 cp backend/.env.example backend/.env  # app settings; GEMINI_API_KEY can stay empty for now
 ```
 
-Edit `.env` and set your own `POSTGRES_PASSWORD`. Both `.env` files are git-ignored. Never commit them.
+Edit `.env` and set your own `POSTGRES_PASSWORD` **before the first `docker compose up`**. PostgreSQL applies `POSTGRES_USER`/`POSTGRES_PASSWORD` only when it initialises an empty data volume. Editing them later does not change the database password, and connections then fail with `password authentication failed` (see Troubleshooting). Both `.env` files are git-ignored. Never commit them.
 
 The backend reads the root `.env` first, then `backend/.env` (later wins). Real environment variables override both. Set either `DATABASE_URL` or the `POSTGRES_*` variables. If neither is set, the app refuses to start and names the missing variables.
 
@@ -40,6 +40,8 @@ docker compose ps        # service "postgres" should be "Up (healthy)"
 ```
 
 The Compose project is `biki-academic-ai`. The single service is **`postgres`**, image `pgvector/pgvector:pg16`, bound to `127.0.0.1:5433` only, with data in the named volume `biki-academic-ai_biki_postgres_data`.
+
+The project name is fixed in `docker-compose.yml`. Running `docker compose` from a *second* checkout of this repository therefore manages the **same** container and volume, and `up` would recreate the container with that checkout's `.env`. With two checkouts, run Compose from one of them only, and give the other checkout's `.env` the same Postgres credentials.
 
 ### 3. Install Python dependencies
 
@@ -142,5 +144,6 @@ docker-compose.yml
 
 - **`Database is not configured: set DATABASE_URL, or set POSTGRES_…`**: copy `.env.example` to `.env`.
 - **Tests fail with "Cannot reach PostgreSQL for tests"**: run `docker compose up -d` and wait until `docker compose ps` shows `healthy`.
+- **`password authentication failed for user ...`** (from Alembic, the API or the tests): the `.env` credentials differ from the ones the volume was initialised with. Either put the original values back in `.env`, or, **if the local data is disposable**, recreate the volume with the new values: `docker compose down -v && docker compose up -d`, then `uv run alembic upgrade head`. `down -v` deletes all local database data.
 - **`/health/ready` returns `migrations_not_applied`**: run `uv run alembic upgrade head` in `backend/`.
 - **Port 5433 already in use**: another local Postgres is bound to it. Change the host port in `docker-compose.yml` and `POSTGRES_PORT` together.
