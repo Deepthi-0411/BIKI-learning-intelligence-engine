@@ -1,0 +1,168 @@
+# Curated academic sources for B.I.K.I. (Level 1). Committed; the downloaded files are not.
+#
+# Every value below was read from the source itself on the access date (2026-12-07).
+# Dates follow one rule: record what the source states, and say where it was stated.
+#   date_basis: stated_on_page | page_metadata | imprint_page | not_stated
+# publication_date is null when the source states none. HTTP Last-Modified headers are
+# file timestamps, not publication dates; acquire.py records them separately.
+#
+# Assessment topic names vs. the current NCERT book (ASSESSMENT_ANALYSIS.md D1):
+#   "Motion"                   -> Ch 4 "Describing Motion Around Us"
+#   "Force and Laws of Motion" -> Ch 6 "How Forces Affect Motion"
+
+sources:
+  # ---------------------------------------------------------------- NCERT (primary)
+  - source_id: NCERT-9SCI-2026-CH04
+    title: "Exploration: Textbook of Science for Grade 9 - Chapter 4: Describing Motion Around Us"
+    publisher: National Council of Educational Research and Training (NCERT)
+    edition: "First Edition, April 2026 (ISBN 978-93-5729-567-3)"
+    publication_date: "2026-04"
+    date_basis: imprint_page
+    chapter: "4"
+    url: https://ncert.nic.in/textbook/pdf/iesc104.pdf
+    format: pdf
+    category: ncert_textbook
+    curriculum_topic: Motion
+    book_pages: "48-71"
+    license_note: "(c) NCERT 2026, all rights reserved (imprint page). Downloaded at setup time for local use only; not redistributed or committed."
+
+  - source_id: NCERT-9SCI-2026-CH06
+    title: "Exploration: Textbook of Science for Grade 9 - Chapter 6: How Forces Affect Motion"
+    publisher: National Council of Educational Research and Training (NCERT)
+    edition: "First Edition, April 2026 (ISBN 978-93-5729-567-3)"
+    publication_date: "2026-04"
+    date_basis: imprint_page
+    chapter: "6"
+    url: https://ncert.nic.in/textbook/pdf/iesc106.pdf
+    format: pdf
+    category: ncert_textbook
+    curriculum_topic: Force and Laws of Motion
+    book_pages: "94-115"
+    license_note: "(c) NCERT 2026, all rights reserved (imprint page). Downloaded at setup time for local use only; not redistributed or committed."
+
+  # ---------------------------------------------------------------- NASA (supplementary)
+  - source_id: NASA-GRC-NEWTONS-LAWS
+    title: "Newton's Laws of Motion (Beginner's Guide to Aeronautics)"
+    publisher: NASA Glenn Research Center
+    publication_date: null
+    modified_date: "2024-06-27"
+    date_basis: page_metadata
+    url: https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/newtons-laws-of-motion/
+    format: html
+    category: supplementary_nasa
+    curriculum_topic: Force and Laws of Motion
+    curriculum_connection: "Newton's three laws (NCERT Ch 6, sections 6.4-6.6) applied to aircraft and rockets."
+    license_note: "Official NASA page. Retrieved for local use; raw page not committed."
+
+  - source_id: NASA-GRC-WHAT-IS-THRUST
+    title: "What is Thrust? (Beginner's Guide to Aeronautics)"
+    publisher: NASA Glenn Research Center
+    publication_date: null
+    modified_date: "2022-07-21"
+    date_basis: page_metadata
+    url: https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/what-is-thrust/
+    format: html
+    category: supplementary_nasa
+    curriculum_topic: Force and Laws of Motion
+    curriculum_connection: "Thrust as a force produced by accelerating a gas backwards: Newton's third law (NCERT 6.6)."
+    license_note: "Official NASA page. Retrieved for local use; raw page not committed."
+
+  - source_id: NASA-GRC-ROCKET-THRUST
+    title: "Rocket Thrust (Beginner's Guide to Aeronautics)"
+    publisher: NASA Glenn Research Center
+    publication_date: null
+    modified_date: "2024-06-24"
+    date_basis: page_metadata
+    url: https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/rocket-thrust/
+    format: html
+    category: supplementary_nasa
+    curriculum_topic: Force and Laws of Motion
+    curriculum_connection: "Rocket engines carry their own oxidizer and push exhaust backwards: action-reaction pairs (NCERT 6.6)."
+    license_note: "Official NASA page. Retrieved for local use; raw page not committed."
+
+  - source_id: NASA-GRC-ROCKET-THRUST-EQ
+    title: "Rocket Thrust Equation (Beginner's Guide to Aeronautics)"
+    publisher: NASA Glenn Research Center
+    publication_date: null
+    modified_date: "2024-07-19"
+    date_basis: page_metadata
+    url: https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/rocket-thrust-equation/
+    format: html
+    category: supplementary_nasa
+    curriculum_topic: Force and Laws of Motion
+    curriculum_connection: "Thrust from the rate of change of momentum of the exhaust: links to momentum in NCERT Ch 6 'Ready to Go Beyond'. Beyond Class 9 level."
+    license_note: "Official NASA page. Retrieved for local use; raw page not committed."
+
+  - source_id: NASA-WHAT-IS-A-ROCKET
+    title: "What Is a Rocket? (for students)"
+    publisher: NASA STEM Team
+    publication_date: "2010-09-21"
+    modified_date: "2026-11-18"
+    date_basis: stated_on_page
+    url: https://www.nasa.gov/learning-resources/for-kids-and-students/what-is-a-rocket/
+    format: html
+    category: supplementary_nasa
+    curriculum_topic: Force and Laws of Motion
+    curriculum_connection: "Why a rocket works in space without air: Newton's third law (NCERT 6.6)."
+    license_note: "Official NASA page. Retrieved for local use; raw page not committed."
+
+  # ---------------------------------------------------------------- ISRO (supplementary)
+  - source_id: ISRO-PSLV
+    title: "PSLV (Polar Satellite Launch Vehicle)"
+    publisher: Indian Space Research Organisation (ISRO)
+    publication_date: null
+    date_basis: not_stated
+    url: https://www.isro.gov.in/PSLV_CON.html
+    format: html
+    category: supplementary_isro
+    curriculum_topic: Force and Laws of Motion
+    curriculum_connection: "A real multi-stage launch vehicle: thrust from solid and liquid stages, action-reaction (NCERT 6.6)."
+    license_note: "Official ISRO page. Retrieved for local use; raw page not committed."
+
+  - source_id: ISRO-LVM3
+    title: "LVM3 (Geosynchronous Satellite Launch Vehicle Mk III)"
+    publisher: Indian Space Research Organisation (ISRO)
+    publication_date: null
+    date_basis: not_stated
+    url: https://www.isro.gov.in/GSLVmk3_CON.html
+    format: html
+    category: supplementary_isro
+    curriculum_topic: Force and Laws of Motion
+    curriculum_connection: "ISRO's heaviest launcher (S200 boosters, L110 and C25 cryogenic stages): thrust and Newton's third law (NCERT 6.6)."
+    license_note: "Official ISRO page. Retrieved for local use; raw page not committed."
+
+  - source_id: ISRO-GSLV
+    title: "Geosynchronous Satellite Launch Vehicle Mark II (GSLV)"
+    publisher: Indian Space Research Organisation (ISRO)
+    publication_date: null
+    date_basis: not_stated
+    url: https://www.isro.gov.in/GSLV_CON.html
+    format: html
+    category: supplementary_isro
+    curriculum_topic: Force and Laws of Motion
+    curriculum_connection: "Launch vehicle with a cryogenic upper stage: rocket propulsion via Newton's third law (NCERT 6.6)."
+    license_note: "Official ISRO page. Retrieved for local use; raw page not committed."
+
+  - source_id: ISRO-CHANDRAYAAN3
+    title: "Chandrayaan-3 Details"
+    publisher: Indian Space Research Organisation (ISRO)
+    publication_date: null
+    date_basis: not_stated
+    url: https://www.isro.gov.in/Chandrayaan3_Details.html
+    format: html
+    category: supplementary_isro
+    curriculum_topic: Force and Laws of Motion
+    curriculum_connection: "The page states the mission is launched by LVM3 and lists the lander's 800 N throttleable engines and a propulsion module; engines changing a spacecraft's velocity in space (NCERT 4.1.4, 6.5, 6.6)."
+    license_note: "Official ISRO page. Retrieved for local use; raw page not committed."
+
+  - source_id: ISRO-CE20-VACUUM-IGNITION
+    title: "Preparing for inflight re-ignition - Vacuum ignition trial of Cryogenic engine with Multi-element Igniter conducted successfully"
+    publisher: Indian Space Research Organisation (ISRO)
+    publication_date: "2025-02-08"
+    date_basis: stated_on_page
+    url: https://www.isro.gov.in/LVM3_CE20_vacuum_ignition_trial_cryogenic_engine_successful.html
+    format: html
+    category: supplementary_isro
+    curriculum_topic: Force and Laws of Motion
+    curriculum_connection: "The LVM3 upper-stage engine is tested in vacuum conditions: rocket engines work without air (NCERT 6.6)."
+    license_note: "Official ISRO page. Retrieved for local use; raw page not committed."
