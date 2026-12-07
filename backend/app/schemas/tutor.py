@@ -1,0 +1,174 @@
+"""Tutor contracts: what the model must return, and what the service returns to callers.
+
+The model's output schema (``LLM_OUTPUT_JSON_SCHEMA``) uses only required plain fields; an empty
+string means "none". This keeps to the simplest subset of JSON Schema that structured output
+supports. ``TutorLLMOutput`` validates it and turns empty strings into ``None``.
+"""
+
+from __future__ import annotations
+
+from typing import Any, Literal
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+Mode = Literal["learn", "challenge", "research"]
+LLMStatus = Literal["answered", "clarification_needed", "insufficient_evidence", "out_of_scope"]
+TutorStatus = Literal[
+    "answered",
+    "clarification_needed",
+    "insufficient_evidence",
+    "out_of_scope",
+    "provider_error",
+    "invalid_output",
+]
+EVIDENCE_ID_PATTERN = r"^E[1-9][0-9]?$"
+
+LLM_OUTPUT_JSON_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "properties": {
+        "status": {"type": "string", "enum": list(LLMStatus.__args__)},  # type: ignore[attr-defined]
+        "answer_markdown": {"type": "string"},
+        "citations": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "evidence_id": {
+                        "type": "string",
+                        "description": "An id from the evidence blocks, e.g. E2",
+                    },
+                    "claim": {"type": "string", "description": "What this evidence supports, in a few words"},
+                },
+                "required": ["evidence_id", "claim"],
+            },
+        },
+        "premise_correction": {
+            "type": "string",
+            "description": "Empty string if the question has no false premise",
+        },
+        "clarification_question": {
+            "type": "string",
+            "description": "Empty string unless status is clarification_needed",
+        },
+        "hint_level": {
+            "type": "integer",
+            "description": "Challenge mode: hints given so far (0-3); otherwise 0",
+        },
+        "awaiting_student_attempt": {
+            "type": "boolean",
+            "description": "Challenge mode: waiting for the student's try",
+        },
+        "contemporary_connection": {
+            "type": "string",
+            "description": "How a real-world example links to the concept, or empty",
+        },
+    },
+    "required": [
+        "status",
+        "answer_markdown",
+        "citations",
+        "premise_correction",
+        "clarification_question",
+        "hint_level",
+        "awaiting_student_attempt",
+        "contemporary_connection",
+    ],
+}
+
+
+class LLMCitation(BaseModel):
+    evidence_id: str
+    claim: str = ""
+
+
+class TutorLLMOutput(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    status: LLMStatus
+    answer_markdown: str
+    citations: list[LLMCitation] = []
+    premise_correction: str | None = None
+    clarification_question: str | None = None
+    hint_level: int = Field(default=0, ge=0, le=3)
+    awaiting_student_attempt: bool = False
+    contemporary_connection: str | None = None
+
+    @field_validator("premise_correction", "clarification_question", "contemporary_connection")
+    @classmethod
+    def _empty_is_none(cls, v: str | None) -> str | None:
+        return v.strip() or None if isinstance(v, str) else v
+
+
+# ----------------------------------------------------------------------------- service output
+
+
+class ResolvedCitation(BaseModel):
+    evidence_id: str
+    chunk_id: str
+    source_id: str
+    category: str
+    title: str
+    publisher: str
+    chapter: str | None
+    section: str | None
+    section_title: str | None
+    page_start: int | None
+    page_end: int | None
+    url: str
+    published: str | None = Field(description="Publication date exactly as the source states it, or null")
+    claim: str
+
+
+class EvidenceItem(BaseModel):
+    evidence_id: str
+    chunk_id: str
+    source_id: str
+    category: str
+    score: float
+    excerpt: str
+    cited: bool
+
+
+class TokenCounts(BaseModel):
+    input: int | None = None
+    output: int | None = None
+    thoughts: int | None = None
+
+
+class RetrievalDiagnostics(BaseModel):
+    query: str
+    top_k: int
+    threshold: float
+    best_score: float | None
+    candidates: int
+    kept: int
+    grounded: bool
+
+
+class TutorDiagnostics(BaseModel):
+    model_id: str = Field(description="Configured generation model ID")
+    model_version: str | None = Field(description="Model version reported in the API response")
+    embedding_model: str
+    latency_ms: dict[str, float | None]
+    tokens: TokenCounts
+    retrieval: RetrievalDiagnostics
+    prompt_version: str
+    repair_attempted: bool = False
+    retries: int = 0
+    provider_error: str | None = None
+    finish_reason: str | None = None
+    warnings: list[str] = []
+
+
+class TutorAnswer(BaseModel):
+    mode: Mode
+    status: TutorStatus
+    answer: str
+    premise_correction: str | None = None
+    clarification_question: str | None = None
+    contemporary_connection: str | None = None
+    hint_level: int = 0
+    awaiting_student_attempt: bool = False
+    citations: list[ResolvedCitation] = []
+    evidence: list[EvidenceItem] = []
+    diagnostics: TutorDiagnostics
