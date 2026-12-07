@@ -3,19 +3,29 @@
 Evidence statuses: VERIFIED · IMPLEMENTED — UNVERIFIED · PARTIAL · MISSING · BLOCKED · NOT APPLICABLE.
 Reviews are based on the repository state observed on the stated date, not on claims.
 
-## Progress record (updated 2026-12-07, end of M5)
+## Progress record (updated 2026-12-07, M6 implemented, not closed)
 
-Updated by the implementer from the repository state; M2 (re-submission) to M5 have no separate
+Updated by the implementer from the repository state; M2 (re-submission) to M6 have no separate
 architect review entries below. The original M2 rejection is kept as history.
 
 | Item | State |
 |---|---|
-| Completed | M1; M2 (re-submitted: scaffold, migrations, health endpoints, tests, `7dde7e4`..`b0df92c`); M3 (`a165188`..`3d27696`); M4 (`166cc2e`..`8d21be7`); M5 on branch `m5/rag-gemini` |
-| `master` | `8d21be7` (M4), 28 commits, not pushed |
-| `m5/rag-gemini` | 4 M5 commits + reliability remediation `c702460` + embedding reliability / M5 close; not merged |
-| Next milestone | M6 — multi-turn engine and modes (after the owner approves merging M5) |
-| Tests | 180 passed, 3 skipped (opt-in live suite). The live suite passed on `gemini-3.5-flash-lite` (structured generation and a grounded RAG answer) |
-| Open, non-blocking | `gemini-3.8-flash` unverified (503/504 live); embedding remains a single point of failure (breaker + deadline only make failures fast and explicit) |
+| Completed | M1; M2 (re-submitted, `7dde7e4`..`b0df92c`); M3 (`a165188`..`3d27696`); M4 (`166cc2e`..`8d21be7`); M5 (`77f24a8`..`ded939f`, fast-forwarded into `master`) |
+| `master` | `ded939f` (M5 closed), not pushed |
+| `m6/multi-turn` | M6: `88f74ee` (code + tests), `4544a71` (demo + reports), docs commit; not merged, not pushed |
+| Tests | 205 passed, 3 skipped (opt-in live suite) |
+| Open, non-blocking | `gemini-3.8-flash` unverified; embedding is a single point of failure; M6 live chain not yet answered end-to-end with the final code (provider 503s) |
+
+## M6 — Multi-turn engine & modes — IMPLEMENTED, NOT CLOSED (implementer record, 2026-12-07)
+
+| Roadmap completion condition | Status | Evidence |
+|---|---|---|
+| Rocket chain retrieves the right evidence at each turn (logs + real-model run) | PARTIAL | Turn 3 NASA vacuum/thrust evidence live (`m6_chat_demo_20261207T131204Z`, `…131613Z`); turn 4 ISRO evidence retrieved and cited live with the final interleaved retrieval (`…131613Z`). No run with the final code answered all four turns: provider 503s (`…131613Z` turn 2; `…142011Z` all turns) |
+| Three modes differ on the same question | VERIFIED (live, before the last prompt rule) | `…131204Z`: Challenge `awaiting_student_attempt=true` with a guiding question; Learn and Research answered. Mocked: mode instructions and Challenge carry-over in `tests/test_conversation.py` |
+| Isolation across two live sessions of one student and across students | VERIFIED (mocked model, real DB) | `test_sessions_and_students_never_share_history`, `test_access_rules` |
+| Retry with the same `client_message_id` does not duplicate | VERIFIED (mocked model, real DB) | replay, key conflict, retry-in-place, concurrent-request tests |
+| Named-example grounding rule ("no ISRO evidence → say so") | IMPLEMENTED — UNVERIFIED | Prompt rule in `base_system.md`; not enforced by the server; no live run without ISRO evidence since it was added |
+| Generation failures in the last runs | Provider availability | Structured 503 UNAVAILABLE in 0.4–1.6 s for prompts that succeeded in earlier runs; 1 × 429 `rate_limited` (RetryInfo 19 s); attempts bounded at 3 |
 
 ## M5 — RAG + Gemini — CLOSED (implementer record, 2026-12-07)
 
@@ -79,5 +89,5 @@ architect review entries below. The original M2 rejection is kept as history.
 - [ ] `/health` and `/health/ready` responses captured
 - [ ] Model IDs read from environment, not hardcoded
 
-## M6–M9
+## M7–M9
 Not started. Dependencies in `ARCHITECTURE_REVIEW.md`; scope in `docs/IMPLEMENTATION_ROADMAP.md`.

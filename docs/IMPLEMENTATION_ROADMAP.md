@@ -92,13 +92,34 @@ Deviations:
 - A single-turn grounded answer returns valid citations that resolve to real chunks.
 - Failure-path tests pass: timeout → `provider_error`; malformed JSON → one repair → `invalid_output`; unknown citation → stripped + warning; no evidence above τ → `insufficient_evidence`; injected instruction in evidence → ignored.
 
-## M6 — Multi-turn engine & modes
-**Files:** `services/history_service.py`, `services/query_rewriter.py`, `services/conversation_service.py`, `api/messages.py`, `GET /diagnostics`, `GET /sources/{id}`
+## M6 — Multi-turn engine & modes — implemented, not closed (branch `m6/multi-turn`)
+**Files:** `services/history_service.py`, `services/query_rewriter.py`, `services/conversation_service.py`, `services/source_service.py`, `api/sessions.py` (`POST /sessions/{id}/messages`, `GET /sessions/{id}/diagnostics`), `api/sources.py` (`GET /sources/{id}`), `api/deps.py`, `prompts/query_rewrite.md`, `scripts/chat_demo.py`, `tests/test_conversation.py`. Deviation: the planned `api/messages.py` was not needed; the message routes live in `api/sessions.py`.
 **Done when:**
 - The rocket demo chain (Newton 3 → rockets → "without air?" → "ISRO example") retrieves the right evidence at each turn. Verified by logs and by a scripted real-model run.
 - The three modes show observably different behaviour on the same question (Challenge doesn't reveal the answer first).
 - Isolation is tested across two live sessions of the same student and across students.
 - Retry with the same `client_message_id` doesn't duplicate messages.
+
+**State on 2026-12-07.**
+
+Automated (scripted Gemini over the real SDK transport, real Postgres `_test` database): 205 passed, 3 skipped (opt-in live suite), ruff clean. `tests/test_conversation.py` has 25 tests. They cover idempotency (replay with no model call, key conflict 409, retry in place after `provider_error`, a concurrent request on the same key gets 409 `message_in_progress`), access (imported 409, other student 403, unknown 404), 6 invalid bodies (422), 503 without a key, rewrite (used for retrieval, `self_contained`, fallback on provider error and on invalid JSON), isolation across sessions and students, history (failed turns skipped, compression, bound), quoted injection in history, mode instructions and Challenge state carry-over, interleaved retrieval (both lists represented, one batched embedding request), and the diagnostics and sources endpoints.
+
+Live runs (`scripts.chat_demo`, `gemini-3.5-flash-lite`; reports in `backend/evaluation/results/`):
+
+| Report | Code state | Outcome |
+|---|---|---|
+| `m6_chat_demo_20261207T130422Z` | rewrite only | 6 of 7 turns `provider_error` (503 on every attempt) |
+| `m6_chat_demo_20261207T130651Z` | rewrite only | Turns 2–4 answered with history. Turn 4's rewrite ("ISRO rocket launch example Newton's Third Law of Motion space") retrieved **no ISRO evidence**. Turn 1 and Challenge 503 |
+| `m6_chat_demo_20261207T131204Z` | rewrite + own words, merged by score | **All 7 turns answered.** Turn 3 cited NASA vacuum/thrust evidence. Challenge waited for the student's attempt; Learn and Research did not. Turn 4 still had **no ISRO evidence** (the rewrite's NCERT chunks at 0.77 outranked the own-words ISRO chunks at 0.66–0.70), and the answer named "LVM3" without evidence for it |
+| `m6_chat_demo_20261207T131613Z` | rewrite + own words **interleaved by rank**; named-example grounding rule | 5 of 7 answered. **Turn 4 retrieved 3 ISRO chunks and cited 2** (its rewrite had fallen back after a 503). Turn 2 and Research 503 |
+| `m6_chat_demo_20261207T142011Z` | same | 0 of 7: 20 generation requests got 503, one got 429 (`RetryInfo` 19 s), one got no response. Embedding and retrieval succeeded |
+
+Verified: conditions 3 and 4 (automated); modes differ live (131204Z); turn 3 vacuum/thrust evidence live (131204Z, 131613Z); turn 4 ISRO evidence and citation live with the final retrieval code (131613Z).
+**Not verified:** all four chain turns and all three modes answered in one run with the final code; the rewriter (rather than its fallback) producing turn 4's query with the final code; the named-example rule when no ISRO evidence is present (prompt rule, not checked by the server).
+
+Generation failures: the requests reached Google and received structured 503 UNAVAILABLE responses within 0.4–1.6 s (`Server-Timing`). The same prompts (same `prompt_version`, same evidence) succeeded in the run an hour earlier, in one case on the third attempt after two 503s within the same call, so the failures do not depend on the request. They are provider availability for `gemini-3.5-flash-lite` at that time, not configuration. Retries stayed within 3 attempts per call; the 429 was classified `rate_limited` (no per-day quota ID) and not waited because 19 s > `GEMINI_RATE_LIMIT_MAX_WAIT_S`. It came after about 17 generation requests in 50 s (retries included); a per-minute limit is plausible but unconfirmed, because quota IDs are not stored in diagnostics.
+
+Open limitations: see `project_context.md` §4 (M6).
 
 ## M7 — React frontend
 **Files:** `frontend/` (Vite React-TS), `src/types/api.ts`, `src/services/api.ts`, hooks, components per the architecture §10

@@ -75,11 +75,17 @@ flowchart LR
 5. QueryRewriter: if history exists, rewrite the latest message into a standalone retrieval query
    ("How can it work without air?" → "How does rocket propulsion work in a vacuum without air? Newton's third law").
    Fallback on rewrite failure: concatenate the previous user turn + current turn. Recorded in diagnostics.
+   *As built (M6):* one attempt within REWRITE_BUDGET_S (20 s) of the request deadline; the model may answer
+   self_contained; any failure (provider error, invalid/empty/too-long output) uses the fallback with its reason.
 6. Retriever: embed query → pgvector cosine top-K (K=5, configurable) with filters
    (all curated categories in every mode; see M5 note below) → drop chunks below threshold τ (0.67, tuned in M4).
    *M5 note:* the design first limited Learn/Challenge to NCERT. The curated NASA/ISRO pages are all on-syllabus and the
    rocket demo needs them in Learn mode, so every mode searches every category. NCERT is marked primary in the prompt,
    and citations show the category.
+   *M6 note:* when the rewrite differs from the message, both the rewrite and the student's own words are
+   embedded (one batched request) and searched; each list is cut at τ and the two are interleaved by rank
+   (duplicates skipped) up to K. A plain top-K by score let the rewrite's topic push out what the message
+   itself names (measured live: "Give me an ISRO example." lost all five ISRO chunks).
 7. Decide grounding state: ≥1 chunk above τ → grounded; none → the model is told evidence is missing
    and must ask to clarify or state the limitation (status=insufficient_evidence / out_of_scope).
 8. PromptBuilder: system prompt (mode template + rules) | delimited evidence blocks [E1..E5] | conversation history | user turn.
@@ -89,6 +95,12 @@ flowchart LR
 11. CitationValidator: every cited label must be in the E-map for THIS request; unknown labels are stripped
     and added to warnings; an answer that claims grounding with zero valid citations is downgraded to a warning state.
 12. Persist tutor message (answer, citations, diagnostics JSONB); mark the student message complete.
+    *As built (M6):* the student message is committed in step 3 and its row is then locked
+    (SELECT … FOR UPDATE NOWAIT) until step 12, so a concurrent request with the same client_message_id gets
+    409 message_in_progress and a final reply is replayed without a model call. The tutor reply is linked by
+    diagnostics.in_reply_to; after a failure it is updated in place (previous_failures kept). The student
+    message becomes complete only with a final reply. One shared deadline (TUTOR_REQUEST_DEADLINE_S) covers
+    rewrite, embedding, generation and repair.
 13. Return TutorResponse.
 ```
 
@@ -246,7 +258,7 @@ The default selection is STU_003 / Session 02 to match the reference.
 
 ## 11. Reliability, security, observability
 
-- **Bounds:** input ≤ 2000 chars; history ≤ 8 messages / token budget; `max_output_tokens` cap; per-call timeout (`GEMINI_TIMEOUT_S=30`); total retries ≤ 1 transient + 1 format repair.
+- **Bounds:** input ≤ 2000 chars; history ≤ 8 messages, older tutor turns ≤ 300 chars; `max_output_tokens` cap; per-attempt timeout (`GEMINI_TIMEOUT_S=20`); generation ≤ `GEMINI_MAX_ATTEMPTS` (3) attempts per call, rewrite 1 attempt, 1 format repair; one request deadline (90 s) over all of them (revised in M5/M6).
 - **Secrets:** `GEMINI_API_KEY` is read only by the backend from `.env` (gitignored), never logged, never sent to the frontend. `/health` reports only `key_configured: true/false`.
 - **Isolation:** all session reads are keyed by `session_id` + ownership check against `student_id`; the live-session ID scheme can't collide with imported IDs.
 - **Logging:** JSON logs (stdlib `logging` + a JSON formatter) carrying `request_id, student_id, session_id, mode, model_id, top_k, threshold, chunk_ids, scores, latency_ms, tokens, status, error_type, retry/repair attempts`. No message content at INFO.

@@ -2,8 +2,8 @@
 
 An academic tutor for CBSE / NCERT Class 9 Science (Physics): *Motion* and *Force and Laws of Motion*. It uses retrieval-augmented generation over NCERT and curated NASA/ISRO sources, multi-turn sessions, and three learning modes (Learn, Challenge, Research).
 
-> **Current status: Milestone 5 (grounded answers with Gemini).** What works: the PostgreSQL + pgvector database and migrations, health/readiness endpoints, validation and idempotent import of the supplied student dataset, the students/sessions API (historical timelines, new live sessions, ownership checks), ingestion of the 12 curated NCERT/NASA/ISRO sources into pgvector with Gemini embeddings, a measured retrieval layer (recall@5 = 1.0 on 25 probes, evidence threshold tau = 0.67), and single-turn grounded answers in three modes, with server-validated citations and explicit `provider_error` / `invalid_output` / `insufficient_evidence` states (CLI: `scripts.ask`), with tests.
-> **Not implemented yet:** multi-turn conversation over HTTP (`POST /sessions/{id}/messages`, query rewriting, history), diagnostics and sources endpoints, and the React frontend. See [docs/IMPLEMENTATION_ROADMAP.md](docs/IMPLEMENTATION_ROADMAP.md).
+> **Current status: Milestone 6 (multi-turn conversation), implemented on branch `m6/multi-turn`, not yet closed.** What works: the PostgreSQL + pgvector database and migrations, health/readiness endpoints, validation and idempotent import of the supplied student dataset, the students/sessions API, ingestion of the 12 curated NCERT/NASA/ISRO sources into pgvector with Gemini embeddings, a measured retrieval layer (recall@5 = 1.0 on 25 probes, evidence threshold tau = 0.67), grounded answers in three modes with server-validated citations and explicit failure states, and (M6) multi-turn conversation over HTTP: `POST /sessions/{id}/messages` with session-scoped history, query rewriting, idempotent retries, and the diagnostics and sources endpoints.
+> **Not verified yet:** a single live run in which all four turns of the rocket chain and all three modes are answered with the final M6 code; the model was returning 503s during the last runs (see "Conversation API" below). **Not implemented yet:** the React frontend. See [docs/IMPLEMENTATION_ROADMAP.md](docs/IMPLEMENTATION_ROADMAP.md).
 
 Design documents: [Assessment analysis](docs/ASSESSMENT_ANALYSIS.md) · [Technical architecture](docs/TECHNICAL_ARCHITECTURE.md) · [Roadmap](docs/IMPLEMENTATION_ROADMAP.md) · [Source inventory](docs/SOURCE_INVENTORY.md) · [Retrieval evaluation](docs/RETRIEVAL_EVALUATION.md)
 
@@ -118,6 +118,15 @@ Possible statuses:
 
 Each answer's diagnostics report the model ID actually sent (read from the request URL), HTTP status, attempts and retries with a per-attempt log, error category, which stage failed (`embedding` or `generation`), the embedding's cache hit, attempts and breaker state, the deadline, response ID, token usage, the `Server-Timing` header and per-stage latency.
 
+### 7b. Real-model multi-turn run (needs `GEMINI_API_KEY`, step 6 and the imported students)
+
+```bash
+cd backend
+uv run python -m scripts.chat_demo --pause-s 3            # student STU_003 by default; --student STU_001
+```
+
+It runs, through the same `ConversationService` the API uses, the rocket chain in one new live session (Newton's third law → how a rocket moves → "without air?" → "Give me an ISRO example.") and one question in three new sessions (Learn, Challenge, Research). For every turn it prints the rewrite, the retrieval queries, the evidence (category, score), the status, the citations and the answer, then checks the M6 conditions. Exit code 0 when every check passes, 1 when one fails (including a turn lost to a provider error), 2 on a configuration error. A JSON record goes to `backend/evaluation/results/m6_chat_demo_<UTC timestamp>.json`. **It sends real requests (up to 3 attempts per turn plus one rewrite call per follow-up) and creates 4 new live sessions for the student in the development database, labelled "M6 demo"; nothing existing is changed or deleted.**
+
 ### 8. Run the API
 
 ```bash
@@ -194,7 +203,31 @@ Every response carries an `X-Request-ID` header. A caller-supplied `X-Request-ID
 
 The two `GET /sessions/...` endpoints accept `?student_id=`. When given, the session must belong to that student or the response is `403 session_student_mismatch`. Timestamps are returned in UTC. The dataset's `+05:30` offset is the same instant, so the UI can show local time.
 
-Errors share one envelope: `{"error": {"code", "message", "request_id"}}` (plus `details` for `422 validation_error`, without echoing the input). Codes: `student_not_found` / `session_not_found` (404), `session_student_mismatch` (403), `validation_error` (422). Writes to imported sessions will return `409 session_read_only` once `POST /sessions/{id}/messages` exists (M6). The check is already implemented and tested in `app/services/session_service.py`.
+Errors share one envelope: `{"error": {"code", "message", "request_id"}}` (plus `details` for `422 validation_error`, without echoing the input). Codes: `student_not_found` / `session_not_found` (404), `session_student_mismatch` (403), `validation_error` (422), and for conversation writes the 409 / 503 codes below.
+
+## Conversation API (M6)
+
+| Endpoint | Returns |
+|---|---|
+| `POST /sessions/{session_id}/messages` `{"student_id", "content", "mode", "client_message_id"}` | `200 TutorResponse`: the tutor reply (`status`, `answer`, `citations`, `evidence`, `premise_correction`, `awaiting_student_attempt`, `hint_level`, `diagnostics`, ...) plus `message_id`, `student_message_id`, `session_id`, `client_message_id`, `created_at`, `replayed` |
+| `GET /sessions/{session_id}/diagnostics?student_id=&message_id=` | Stored diagnostics of the latest tutor reply in the session, or of `message_id` |
+| `GET /sources/{source_id}` | Provenance of a cited source: title, publisher, edition, publication date as stated with `date_basis`, URL, access date, category, licence note, chunk count |
+
+Request body: `content` 1–2000 characters (trimmed, not blank), `mode` = `learn` (default) / `challenge` / `research`, `client_message_id` 1–64 characters of `A-Z a-z 0-9 . _ : -` chosen by the client (for example a UUID). Unknown fields are rejected (422).
+
+What one call does (`app/services/conversation_service.py`):
+1. Checks the session: it must belong to `student_id` (403 `session_student_mismatch`), exist (404) and be a live, active session (409 `session_read_only` for imported sessions, 409 `session_closed`).
+2. Stores the student message first (`pending`), so a model failure never loses it. The `client_message_id` is unique per session: resending the same key with the same content never creates a second message; the same key with different content is 409 `client_message_id_conflict`.
+3. Locks that message row for the rest of the call. A second request with the same key while the first is still running gets 409 `message_in_progress` and can be resent later. If a final reply already exists it is returned again with `replayed: true` and no model call.
+4. Loads history from **this session only**: completed student messages and final tutor replies created before this message, the last `HISTORY_MAX_MESSAGES` (8), tutor turns other than the latest shortened to `HISTORY_COMPRESSED_CHARS` (300). Failed replies (`provider_error` / `invalid_output`) are not part of history. Tutor turns carry their mode, hint level and whether they were waiting for the student's attempt, so Challenge mode continues across turns.
+5. Rewrites a follow-up into a standalone retrieval query with one Gemini JSON call (`app/prompts/query_rewrite.md`, one attempt within `REWRITE_BUDGET_S`). No history: no call (`not_needed`). The model may say the message is already `self_contained`. Any failure (provider error, invalid or empty output, too long) falls back to the previous student message + the new one, with the reason recorded. The rewrite is used only for retrieval; the answer is generated from the student's own words.
+6. Retrieves with the rewritten query **and** the student's own words (one batched embedding request), keeps each list's chunks scoring at least tau, and interleaves them by rank (first of each, then second of each, duplicates skipped) up to `RETRIEVAL_TOP_K`. The rewrite carries the conversation's topic and usually scores higher, so a plain top-5 by score would push out what the message itself names (measured: "Give me an ISRO example." lost all five ISRO chunks that way).
+7. Answers as in M5 (prompt with evidence and quoted history, one format repair, server-side citation checks) within one request deadline shared with the rewrite and embedding.
+8. Stores the tutor reply, linked to the student message. After a failure the reply is updated in place on the retry (one reply per student message, earlier failures kept in `diagnostics.previous_failures`), the student message becomes `complete` only with a final reply, and the session's `last_activity_at` is updated.
+
+Model failures are **not** HTTP errors: the response is `200` with `status: "provider_error"` (or `invalid_output`), the student message is kept, and resending the same `client_message_id` retries it. Without `GEMINI_API_KEY` the endpoint returns `503 model_not_configured`.
+
+**Verification state (2026-12-07).** Automated: the conversation tests in `backend/tests/test_conversation.py` (real Postgres, scripted Gemini) cover storage and timeline, replay, key conflicts, retry in place after `provider_error`, a concurrent request on the same key, read-only / foreign / unknown sessions, invalid bodies, the rewrite and its fallbacks, isolation across sessions and students, history filtering, compression and bounds, quoted injection in history, the three modes and Challenge state carry-over, the interleaved retrieval, and the diagnostics and sources endpoints. Live (`scripts.chat_demo`, `gemini-3.5-flash-lite`): follow-ups were rewritten with context, turn 3 retrieved NASA vacuum/thrust evidence, Challenge asked instead of answering while Learn and Research answered, and after the interleaving fix turn 4 retrieved and cited ISRO evidence. Not yet seen live: all seven turns answered in one run with the final code. The last run got 503 on 20 of 21 generation requests and one 429. Details and the open limitations are in [docs/IMPLEMENTATION_ROADMAP.md](docs/IMPLEMENTATION_ROADMAP.md) (M6).
 
 ## Configuration reference
 
@@ -220,7 +253,10 @@ Errors share one envelope: `{"error": {"code", "message", "request_id"}}` (plus 
 | `GEMINI_EMBEDDING_TIMEOUT_S` | `30` | Per embedding attempt; minimum 10 |
 | `GEMINI_EMBEDDING_MAX_ATTEMPTS` | `4` | Embedding attempts per call (first included); waits from `GEMINI_EMBEDDING_RETRY_INITIAL_DELAY_S` (`2.0`) doubling to `GEMINI_EMBEDDING_RETRY_MAX_DELAY_S` (`8.0`) |
 | `EMBEDDING_BREAKER_FAILURE_THRESHOLD`, `EMBEDDING_BREAKER_RESET_S` | `3`, `30` | Circuit breaker for embedding calls (per process) |
-| `TUTOR_REQUEST_DEADLINE_S` | `90` | Time budget for one answer: embedding + generation + repair |
+| `TUTOR_REQUEST_DEADLINE_S` | `90` | Time budget for one answer: query rewrite + embedding + generation + repair |
+| `HISTORY_MAX_MESSAGES` | `8` | Earlier messages of the session given to the rewriter and the tutor (0–40; 0 disables history) |
+| `HISTORY_COMPRESSED_CHARS` | `300` | Tutor turns other than the latest are shortened to this many characters |
+| `REWRITE_BUDGET_S` | `20` | Part of the request deadline the query rewrite may use (one attempt; minimum 10) |
 | `GEMINI_STARTUP_CHECK` | `true` | Run `models.get` for the generation, embedding and candidate models at API startup (the candidate does not affect the overall status) |
 | `RETRIEVAL_TOP_K` | `5` | Chunks retrieved per query |
 | `RETRIEVAL_MIN_SCORE` | `0.67` | Evidence threshold tau (cosine similarity of the best chunk). Derived by `scripts.validate_retrieval`; re-derive it after changing the embedding model or chunking |
@@ -232,7 +268,9 @@ backend/
   app/
     api/health.py          liveness + readiness
     api/students.py        GET /students, GET /students/{id}/sessions
-    api/sessions.py        POST /sessions, GET /sessions/{id}, GET /sessions/{id}/messages
+    api/sessions.py        POST /sessions, GET /sessions/{id}, GET+POST /sessions/{id}/messages, GET /sessions/{id}/diagnostics
+    api/sources.py         GET /sources/{id}
+    api/deps.py            builds the conversation service once per app (503 without GEMINI_API_KEY)
     api/errors.py          error envelope handlers
     core/config.py         Pydantic Settings (secrets as SecretStr)
     core/errors.py         ApiError raised by services
@@ -247,13 +285,17 @@ backend/
     ingestion/embedder.py                  Gemini embeddings (batching, retries, disk cache)
     ingestion/db_loader.py                 idempotent upsert of sources and chunks
     retrieval/retriever.py                 pgvector cosine search with citation fields
-    prompts/                               base_system + mode_learn/challenge/research + format_repair (versioned by hash)
+    prompts/                               base_system + mode_learn/challenge/research + format_repair + query_rewrite (versioned by hash)
     schemas/tutor.py                       model output JSON schema, TutorAnswer, diagnostics
     services/gemini_client.py              JSON generation: timeout, bounded retries, error kinds, models.get check
     services/prompt_builder.py             escaped evidence blocks, E-map, prompt version
     services/response_validator.py         JSON -> TutorLLMOutput
     services/citation_validator.py         server-side citation checks
-    services/tutor_service.py              retrieve -> tau gate -> generate -> repair -> validate
+    services/tutor_service.py              retrieve (rewrite + own words, interleaved) -> tau gate -> generate -> repair -> validate
+    services/conversation_service.py       POST /messages: store, lock, replay, history, rewrite, answer, persist
+    services/history_service.py            session-scoped, bounded, compressed history
+    services/query_rewriter.py             follow-up -> standalone retrieval query, with fallback
+    services/source_service.py             source provenance
     models/                SQLAlchemy 2 models for the Level 1 tables
     schemas/               health, student_interaction (dataset), sessions (API) models
     services/session_service.py  ownership checks, live session creation, timelines
@@ -261,9 +303,9 @@ backend/
   alembic/versions/        0001_initial_schema, 0002_source_metadata
   evaluation/              retrieval_probes.yaml, results/ (retrieval reports)
   scripts/                 check_gemini, validate/import_student_dataset, acquire_sources, ingest,
-                           validate_retrieval, write_source_inventory, ask
+                           validate_retrieval, write_source_inventory, ask, diagnose_gemini, chat_demo
   tests/                   config, health, migration, dataset, import, sessions-API, ingestion and
-                           knowledge-store and tutor tests (real Postgres, isolated _test DB; Gemini faked)
+                           knowledge-store, tutor and conversation tests (real Postgres, isolated _test DB; Gemini faked)
 data/reference/02_Student_Interactions.json   supplied dataset (unmodified)
 data/raw/, data/processed/                    downloaded sources, chunks, embedding cache (git-ignored)
 docs/                      assessment resources and design docs
