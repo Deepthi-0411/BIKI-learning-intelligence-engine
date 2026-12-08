@@ -28,15 +28,15 @@ React + TS (Vite)  ──HTTP/JSON──>  FastAPI (Pydantic v2, sync SQLAlchemy
         │                            │                              │
         └──────────────> PostgreSQL 16 + pgvector (Docker) <────────┘
                                      │
-             Gemini / Groq / OpenAI APIs (generation) · Cohere API (embeddings)
+             Gemini API: generation (primary + fallback model) · embeddings
 ```
 
 | Layer | Choice |
 |---|---|
 | API | FastAPI + Uvicorn, Pydantic v2, error envelope `{error:{code,message,request_id}}`, `X-Request-ID` on every response |
 | Database | PostgreSQL 16 + pgvector 0.8.7 in Docker (`pgvector/pgvector:pg16`, port **5433**, localhost only), SQLAlchemy 2 (sync) + psycopg 3, Alembic |
-| Generation model | `GenerationRouter`: `LLM_PROVIDER` selects Gemini (`GEMINI_MODEL`, default `gemini-3.5-flash-lite`), Groq (`GROQ_GENERATION_MODEL`) or OpenAI (`OPENAI_GENERATION_MODEL`); configured fallback uses the same interface. Cohere remains separate for embeddings |
-| Embeddings | Cohere `embed-v5.0-fast`, **768 dims** (env `COHERE_EMBEDDING_MODEL`, `COHERE_EMBEDDING_DIMENSIONS`), `search_document` / `search_query`, in `chunk_embeddings` with an HNSW cosine index. The earlier `gemini-embedding-2` vectors stay in `knowledge_chunks`, unused |
+| Generation model | `GenerationRouter` over Gemini models (`google-genai` SDK, SDK retries off): `GEMINI_MODEL` (`gemini-3.5-flash-lite`) first, `GEMINI_FALLBACK_MODEL` (`gemini-3.5-flash`) on transient failure or while the primary's breaker is open; client-side RPM pacing, 429 `retryDelay`/daily-quota cooldowns. Groq/OpenAI/Cohere removed 2026-12-08 (D30 below) |
+| Embeddings | `gemini-embedding-2`, **768 dims** (`GEMINI_EMBEDDING_MODEL`, `EMBEDDING_DIMENSIONS`), prefixes `title: … \| text: …` / `task: search result \| query: …`, in `chunk_embeddings` (HNSW cosine). The 118 vectors were reused from the legacy `knowledge_chunks` column (verified identical, no re-embedding); rows of the earlier Cohere model remain in `chunk_embeddings`, unused |
 | Parsing | PyMuPDF (PDF), BeautifulSoup + lxml (HTML) |
 | Orchestration | Plain Python services, no agent framework |
 | Tooling | `uv` (Python 3.14), pytest, ruff; npm/Vite for the frontend (M7) |
@@ -123,7 +123,15 @@ Migrations: `0001_initial`, then `0002_source_metadata`, which adds `sources.met
 - **Tests:** 205 passed, 3 skipped; 25 in `tests/test_conversation.py`.
 - **Live (`scripts/chat_demo.py`, Gemini):** five runs, reports `evaluation/results/m6_chat_demo_20261207T*.json`. Verified live: rewritten follow-ups, turn 3 vacuum/thrust evidence, mode differences, and with the final retrieval code turn 4 ISRO evidence cited. Not verified: a full run answered end to end with the final code. The last run got 503 on 20 of 21 generation requests plus one 429, which was provider availability (details in the roadmap, M6).
 
-### Provider migration (Gemini → Groq + Cohere; OpenAI fallback added 2026-12-08) ◐ (branch `migrate/cohere-groq`, uncommitted)
+### Gemini-only consolidation (2026-12-08) ◐ (branch `claude/biki-engine-handover-68dafa`, uncommitted; awaiting owner approval)
+
+- **Why:** owner instruction: fix the generation rate-limit failures and return to the initial plan (Gemini for multi-turn generation, Gemini embeddings; no Groq, OpenAI or Cohere). Log D29–D32.
+- **What:** `gemini_provider.py` (bounded retries, `RetryInfo.retryDelay`, per-day `QuotaFailure` → `quota_exhausted` + ≥ 15 min cooldown, long retryDelay → cooldown, client-side RPM limiter), `generation_router.py` (primary → fallback Gemini model, per-model breaker 2 failures / 120 s; local refusals never trip it), thinking caps (answers `low`, helpers `minimal`), `GeminiEmbedder` with the M4 prefixes, `reembed --from-legacy` (reuse + spot check), τ 0.65, concept-query trigger 0.68.
+- **Tests:** 280 passed, 4 skipped; ruff clean. `tests/conftest.py` pins model/retrieval settings via environment variables (no `.env` leakage).
+- **Live:** `provider_check_20261208T150425Z` pass (fallback model 503 at that moment, WARN); `m6_chat_demo_20261208T150614Z` all 7 turns answered, 9/9 checks (first complete Gemini run).
+- **Open:** per-turn request cap; τ needs a held-out probe set; FTS weight re-check on Gemini; concept query not exercised live; knowledge-base scope (momentum chapters, separate supplementary collection). Details: `docs/IMPLEMENTATION_ROADMAP.md`.
+
+### Provider migration (Gemini → Groq + Cohere; OpenAI fallback added 2026-12-08) — superseded by the Gemini-only consolidation above; kept as history
 
 - **Why:** owner's migration brief, 2026-12-07 (decisions D16–D20 in `docs/architect-review/DECISION_LOG.md`).
 - **Generation:** `services/generation_router.py` routes Groq `openai/gpt-oss-120b` to OpenAI `gpt-6-luna` after transient failure; each uses `httpx`, strict `json_schema`, bounded provider-specific retries and cooldowns. One repair is attempted before switching providers. Prompts, modes, the τ gate and citation checks are unchanged.
@@ -148,16 +156,16 @@ Migrations: `0001_initial`, then `0002_source_metadata`, which adds `sources.met
 
 ## 4. Pending tasks
 
-### Finish the provider migration
-- Owner review of the 2026-12-08 fixes (hybrid retrieval + concept query, schema-rejection repair, 429 cooldown, claim stripping).
-- Decide how to live with Groq's limits (8,000 tokens/min and 200,000 tokens/day on the on_demand tier): paid tier, or accept `rate_limited` replies under load. Live evaluation runs need pacing.
-- O05 (Ohm's law) passes τ on cosine (0.308); the model answers `insufficient_evidence`. A server-side scope check could use the concept query's `in_scope=false`, not done.
-- Owner approval of τ = 0.30.
-- Owner review, then commits on `migrate/cohere-groq` (not pushed). Removing the legacy Gemini vectors needs its own migration and owner approval, after the Cohere retrieval is validated.
+### Finish the Gemini-only consolidation
+- Owner review of D29–D32 (Gemini-only, rate-limit hardening, thinking caps, τ 0.65), then commits (not pushed).
+- Per-turn generation request cap (planned in a separate session on top of this branch).
+- Held-out probe set for τ; re-evaluate `RETRIEVAL_FTS_WEIGHT` on Gemini (0 / 0.1 / 0.3).
+- Knowledge-base scope decision: add the previous NCERT edition's chapters for momentum / conservation of momentum? Separate supplementary collection field?
+- Removing the legacy vector columns (and the unused Cohere rows in `chunk_embeddings`) needs its own migration and owner approval.
 
 ### Close M6
 - Owner review of the M6 changes, then commits on `m6/multi-turn` (not pushed).
-- One more `scripts.chat_demo` run when the provider is healthy, to see all seven turns answered with the final code.
+- Done 2026-12-08 on Gemini: `m6_chat_demo_20261208T150614Z` answered all seven turns (9/9 checks).
 - Known limitations to decide on or record:
   - A failed reply is left out of history, so a follow-up sent after a failure (without retrying it) has no context.
   - The row lock and a pooled DB connection (pool 5 + overflow 5) are held for the whole model call (up to the 90 s deadline), which limits concurrent turns to about 10 per process.
@@ -207,6 +215,7 @@ Migrations: `0001_initial`, then `0002_source_metadata`, which adds `sources.met
 | D27 | (2026-12-08) Hybrid retrieval (cosine + full-text, weighted RRF) plus a concept query for weak first-turn questions; τ unchanged. Log D22–D23. | Fixes everyday-wording recall (P28) without lowering τ or re-embedding; P@5 trade-off measured. |
 | D28 | (2026-12-08) Groq `json_validate_failed` 400 gets one repair; other 400s never retried. 429 cooldown on the shared client. `[claim: …]` stripped. Log D24–D26. | Cause confirmed live; bounded calls; no doomed requests during a long rate limit. |
 | D29 | (2026-12-08) Groq remains primary; OpenAI `gpt-6-luna` is configurable secondary. Transient failover, provider-specific cooldowns, one repair then one alternate-provider attempt. | Uses existing `httpx` infrastructure and preserves Cohere embeddings, retrieval, prompts, modes and citations. |
+| D30 | (2026-12-08) Gemini-only: Gemini models for generation (primary + fallback model) and `gemini-embedding-2`; Groq/OpenAI/Cohere removed; stored vectors reused; RPM pacing, 429/quota cooldowns, per-model breakers; τ 0.65. Log D29–D32. | Owner instruction; the free-tier failures were 503 overload and 429s, which a second Gemini model with its own quota plus pacing addresses without a second provider. Live demo 7/7 answered. |
 | D12 | Provider errors return HTTP 200 with `status="provider_error"` and a retry option, distinct from `insufficient_evidence` (planned for M5/M6). | The brief asks for these to be distinguished. |
 
 **Operational notes:**
@@ -235,7 +244,7 @@ biki Academic AI/
 │   ├── API_DOCUMENTATION.md           EMPTY: M9
 │   └── architect-review/              reviewer's log (MILESTONE_REVIEWS.md still says M2 "rejected"; stale)
 └── backend/
-    ├── .env (git-ignored: GROQ_API_KEY, COHERE_API_KEY), .env.example, pyproject.toml, uv.lock, alembic.ini
+    ├── .env (git-ignored: GEMINI_API_KEY), .env.example, pyproject.toml, uv.lock, alembic.ini
     ├── alembic/versions/0001_initial_schema.py, 0002_source_metadata.py, 0003_chunk_embeddings.py
     ├── app/
     │   ├── main.py                    app factory, request-ID middleware, routers
@@ -245,7 +254,7 @@ biki Academic AI/
     │   ├── models/                    assessment.py, conversation.py, knowledge.py, base.py
     │   ├── schemas/                   health.py, sessions.py, student_interaction.py
     │   ├── services/session_service.py   ownership checks, live sessions, timelines, get_writable_session
-    │   ├── services/provider_http.py, groq_client.py, model_check.py, prompt_builder.py, response_validator.py, citation_validator.py, tutor_service.py, query_expander.py (concept query)
+    │   ├── services/gemini_provider.py, generation_router.py, rate_limiter.py, gemini_factory.py, generation_types.py, provider_http.py, model_check.py, prompt_builder.py, response_validator.py, citation_validator.py, tutor_service.py, query_expander.py (concept query)
     │   ├── schemas/tutor.py           model output schema, TutorAnswer, diagnostics
     │   ├── ingestion/
     │   │   ├── sources_manifest.yaml  the 12 curated sources (committed provenance)
@@ -258,9 +267,9 @@ biki Academic AI/
     │   ├── check_providers.py, validate_student_dataset.py, import_student_dataset.py
     │   └── acquire_sources.py, ingest.py, reembed.py, validate_retrieval.py, write_source_inventory.py, ask.py, chat_demo.py
     ├── evaluation/                    retrieval_probes.yaml, results/ (JSON reports); M8 benchmark later
-    └── tests/                         conftest.py (isolated <db>_test database), fakes.py (MockGroq, MockCohere),
+    └── tests/                         conftest.py (isolated <db>_test database), fakes.py (MockGemini: scripted SDK client),
                                        health, config, migrations, provider scripts, student dataset, import,
-                                       sessions API, ingestion, knowledge store, tutor, groq client,
+                                       sessions API, ingestion, knowledge store, tutor, gemini client, router, rate limiter,
                                        embedding reliability, conversation, hybrid retrieval; live/ (opt-in)
 ```
 
@@ -271,14 +280,14 @@ uv sync
 uv run alembic upgrade head                        # -> 0003_chunk_embeddings
 uv run python -m scripts.validate_student_dataset
 uv run python -m scripts.import_student_dataset
-uv run python -m scripts.check_providers           # needs GROQ_API_KEY and COHERE_API_KEY in backend/.env
+uv run python -m scripts.check_providers           # needs GEMINI_API_KEY in backend/.env
 uv run python -m scripts.acquire_sources           # downloads the 12 manifest sources
 uv run python -m scripts.ingest --dry-run          # parse + chunk only -> data/processed/chunks.jsonl
-uv run python -m scripts.ingest                    # embed (Cohere) + load (re-run if a 429 interrupts)
-uv run python -m scripts.reembed                   # existing DB: Cohere vectors for the stored chunks (--dry-run first)
+uv run python -m scripts.ingest                    # embed (gemini-embedding-2) + load (re-run if a 429 interrupts)
+uv run python -m scripts.reembed --from-legacy     # existing DB: reuse stored Gemini vectors + spot check (--dry-run first)
 uv run python -m scripts.validate_retrieval        # recall@5 / tau on the probes (--sweep 300 400 500)
 uv run python -m scripts.write_source_inventory    # regenerate docs/SOURCE_INVENTORY.md
-uv run python -m scripts.ask "question" --mode learn   # one grounded answer (real Groq + Cohere)
+uv run python -m scripts.ask "question" --mode learn   # one grounded answer (real Gemini)
 uv run python -m scripts.chat_demo --pause-s 3     # M6 rocket chain + three modes (real models, creates live sessions)
 uv run uvicorn app.main:app --reload --host 127.0.0.1 --port 8000   # Swagger at /docs
 uv run pytest -q && uv run ruff check .
@@ -288,6 +297,7 @@ uv run pytest -q && uv run ruff check .
 
 - `master`: M1–M5, latest `ded939f` (M5 fast-forwarded). Not pushed.
 - `m6/multi-turn`: M6 in `88f74ee` (code + tests), `4544a71` (demo + reports), `f402995` (docs). Not merged, not pushed.
-- `migrate/cohere-groq`: current branch, from `f402995`; the provider migration is uncommitted (awaiting owner review). Not pushed.
+- `migrate/cohere-groq`: provider migration committed (`b04d2f6`, `23becd7`, `74b03dc`, `31c3e29`). Not pushed.
+- `claude/biki-engine-handover-68dafa` (worktree): from `31c3e29`; the Gemini-only consolidation is uncommitted (awaiting owner approval). Not pushed.
 - `m3/student-dataset`, `m4/academic-ingestion`, `m5/rag-gemini`: merged; can be deleted.
-- The dev database is at `0003_chunk_embeddings`: 118 chunks, 118 Cohere vectors in `chunk_embeddings`, the 118 Gemini vectors kept in `knowledge_chunks`. It also holds the live sessions created by `scripts.chat_demo` (M6 and migration runs). It also holds the live sessions created by `scripts.chat_demo`.
+- The dev database is at `0003_chunk_embeddings`: 118 chunks; `chunk_embeddings` holds 118 `gemini-embedding-2` vectors (searched) and the 118 earlier Cohere vectors (unused); the original Gemini vectors are still in `knowledge_chunks`. It also holds the live sessions created by `scripts.chat_demo` (M6, migration and Gemini-only runs).
