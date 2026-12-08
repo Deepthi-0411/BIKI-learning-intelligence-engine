@@ -1,0 +1,2049 @@
+{
+  "generated_at": "20261207T190233Z",
+  "embedding_model": "embed-v5.0-fast",
+  "embedding_dim": 768,
+  "top_k": 5,
+  "default_chunk_config": {
+    "target_tokens": 400,
+    "overlap_tokens": 60
+  },
+  "overlap_tokens": 60,
+  "results": {
+    "database": {
+      "answerable_probes": 27,
+      "off_topic_probes": 8,
+      "recall_at_5": 1.0,
+      "hit_at_1": 0.9259,
+      "mrr_at_5": 0.963,
+      "precision_at_5": 0.6593,
+      "misses": [],
+      "answerable_top_score": {
+        "min": 0.3066,
+        "median": 0.5797,
+        "max": 0.7161
+      },
+      "off_topic_top_score": {
+        "min": 0.0931,
+        "median": 0.1718,
+        "max": 0.3082
+      },
+      "threshold": {
+        "separable": false,
+        "gap": [
+          0.3082,
+          0.3066
+        ],
+        "tau": 0.307,
+        "errors": 1,
+        "answerable_refused": 0,
+        "off_topic_admitted": 1
+      },
+      "probes": [
+        {
+          "id": "P01",
+          "off_topic": false,
+          "first_relevant_rank": 1,
+          "relevant_in_top": 1,
+          "top_score": 0.3721,
+          "top": [
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.1-001",
+              "score": 0.3721
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.2.1-001",
+              "score": 0.3411
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.2.1-002",
+              "score": 0.34
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.2.2-003",
+              "score": 0.3122
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.2.3-002",
+              "score": 0.3
+            }
+          ]
+        },
+        {
+          "id": "P02",
+          "off_topic": false,
+          "first_relevant_rank": 1,
+          "relevant_in_top": 3,
+          "top_score": 0.3066,
+          "top": [
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.2-002",
+              "score": 0.3066
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.2-001",
+              "score": 0.3028
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.2-003",
+              "score": 0.2989
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.2.2-001",
+              "score": 0.2848
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.3-003",
+              "score": 0.278
+            }
+          ]
+        },
+        {
+          "id": "P03",
+          "off_topic": false,
+          "first_relevant_rank": 1,
+          "relevant_in_top": 4,
+          "top_score": 0.5412,
+          "top": [
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.3-004",
+              "score": 0.5412
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.3-003",
+              "score": 0.5035
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.4-001",
+              "score": 0.4808
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.3-001",
+              "score": 0.4513
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.3-002",
+              "score": 0.448
+            }
+          ]
+        },
+        {
+          "id": "P04",
+          "off_topic": false,
+          "first_relevant_rank": 2,
+          "relevant_in_top": 1,
+          "top_score": 0.5951,
+          "top": [
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.3-003",
+              "score": 0.5951
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.4-001",
+              "score": 0.5805
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4-at-a-glance-001",
+              "score": 0.5204
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.2.2-002",
+              "score": 0.5184
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.2.2-001",
+              "score": 0.4997
+            }
+          ]
+        },
+        {
+          "id": "P05",
+          "off_topic": false,
+          "first_relevant_rank": 1,
+          "relevant_in_top": 3,
+          "top_score": 0.5491,
+          "top": [
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.2.2-001",
+              "score": 0.5491
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.2.2-002",
+              "score": 0.5431
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.2.3-002",
+              "score": 0.5319
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.2.2-003",
+              "score": 0.5104
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.2.3-003",
+              "score": 0.438
+            }
+          ]
+        },
+        {
+          "id": "P06",
+          "off_topic": false,
+          "first_relevant_rank": 1,
+          "relevant_in_top": 3,
+          "top_score": 0.6371,
+          "top": [
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.2.3-004",
+              "score": 0.6371
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.2.3-003",
+              "score": 0.627
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.2.2-001",
+              "score": 0.5692
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.2.2-002",
+              "score": 0.5661
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.3-001",
+              "score": 0.5455
+            }
+          ]
+        },
+        {
+          "id": "P07",
+          "off_topic": false,
+          "first_relevant_rank": 1,
+          "relevant_in_top": 4,
+          "top_score": 0.662,
+          "top": [
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.3-002",
+              "score": 0.662
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.3-001",
+              "score": 0.6583
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.3-003",
+              "score": 0.6278
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4-at-a-glance-001",
+              "score": 0.5887
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.2.3-004",
+              "score": 0.5446
+            }
+          ]
+        },
+        {
+          "id": "P08",
+          "off_topic": false,
+          "first_relevant_rank": 1,
+          "relevant_in_top": 4,
+          "top_score": 0.5975,
+          "top": [
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.4-002",
+              "score": 0.5975
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.4-001",
+              "score": 0.5954
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.4-004",
+              "score": 0.5895
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.4-003",
+              "score": 0.5766
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4-at-a-glance-001",
+              "score": 0.507
+            }
+          ]
+        },
+        {
+          "id": "P09",
+          "off_topic": false,
+          "first_relevant_rank": 2,
+          "relevant_in_top": 1,
+          "top_score": 0.5797,
+          "top": [
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.2-001",
+              "score": 0.5797
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.1-001",
+              "score": 0.5291
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.3-001",
+              "score": 0.5195
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.5-001",
+              "score": 0.5129
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-001",
+              "score": 0.5114
+            }
+          ]
+        },
+        {
+          "id": "P10",
+          "off_topic": false,
+          "first_relevant_rank": 1,
+          "relevant_in_top": 3,
+          "top_score": 0.5466,
+          "top": [
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.1.1-001",
+              "score": 0.5466
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-003",
+              "score": 0.501
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.3-006",
+              "score": 0.4938
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.3-005",
+              "score": 0.4654
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.5-002",
+              "score": 0.4101
+            }
+          ]
+        },
+        {
+          "id": "P11",
+          "off_topic": false,
+          "first_relevant_rank": 1,
+          "relevant_in_top": 1,
+          "top_score": 0.4265,
+          "top": [
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.2-001",
+              "score": 0.4265
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.7-001",
+              "score": 0.4039
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-003",
+              "score": 0.3752
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.4-002",
+              "score": 0.3697
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.3-001",
+              "score": 0.3665
+            }
+          ]
+        },
+        {
+          "id": "P12",
+          "off_topic": false,
+          "first_relevant_rank": 1,
+          "relevant_in_top": 1,
+          "top_score": 0.4508,
+          "top": [
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.3-002",
+              "score": 0.4508
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.4-003",
+              "score": 0.3819
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-002",
+              "score": 0.3495
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.5-006",
+              "score": 0.3465
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.4-002",
+              "score": 0.3142
+            }
+          ]
+        },
+        {
+          "id": "P13",
+          "off_topic": false,
+          "first_relevant_rank": 1,
+          "relevant_in_top": 5,
+          "top_score": 0.6548,
+          "top": [
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.4-002",
+              "score": 0.6548
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.4-003",
+              "score": 0.6531
+            },
+            {
+              "chunk_id": "NASA-GRC-NEWTONS-LAWS-san-object-at-rest-remains-at-res-001",
+              "score": 0.6408
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.4-001",
+              "score": 0.632
+            },
+            {
+              "chunk_id": "NASA-GRC-NEWTONS-LAWS-sreview-newton-s-laws-of-motion-001",
+              "score": 0.557
+            }
+          ]
+        },
+        {
+          "id": "P14",
+          "off_topic": false,
+          "first_relevant_rank": 1,
+          "relevant_in_top": 5,
+          "top_score": 0.7161,
+          "top": [
+            {
+              "chunk_id": "NASA-GRC-NEWTONS-LAWS-sexamples-of-inertia-involving-ae-002",
+              "score": 0.7161
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.5-004",
+              "score": 0.6853
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.5-005",
+              "score": 0.6518
+            },
+            {
+              "chunk_id": "NASA-GRC-NEWTONS-LAWS-sexamples-of-inertia-involving-ae-001",
+              "score": 0.6375
+            },
+            {
+              "chunk_id": "NASA-GRC-NEWTONS-LAWS-sexamples-of-inertia-involving-ae-003",
+              "score": 0.6314
+            }
+          ]
+        },
+        {
+          "id": "P15",
+          "off_topic": false,
+          "first_relevant_rank": 1,
+          "relevant_in_top": 5,
+          "top_score": 0.6494,
+          "top": [
+            {
+              "chunk_id": "NASA-GRC-NEWTONS-LAWS-sexamples-of-inertia-involving-ae-003",
+              "score": 0.6494
+            },
+            {
+              "chunk_id": "NASA-GRC-NEWTONS-LAWS-sexamples-of-inertia-involving-ae-001",
+              "score": 0.6429
+            },
+            {
+              "chunk_id": "NASA-GRC-NEWTONS-LAWS-sexamples-of-inertia-involving-ae-002",
+              "score": 0.6428
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.5-006",
+              "score": 0.6328
+            },
+            {
+              "chunk_id": "NASA-GRC-NEWTONS-LAWS-sreview-newton-s-laws-of-motion-001",
+              "score": 0.5501
+            }
+          ]
+        },
+        {
+          "id": "P16",
+          "off_topic": false,
+          "first_relevant_rank": 1,
+          "relevant_in_top": 3,
+          "top_score": 0.5333,
+          "top": [
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-002",
+              "score": 0.5333
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-001",
+              "score": 0.4183
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-004",
+              "score": 0.4074
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.3-001",
+              "score": 0.3789
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-sintro-001",
+              "score": 0.3321
+            }
+          ]
+        },
+        {
+          "id": "P17",
+          "off_topic": false,
+          "first_relevant_rank": 1,
+          "relevant_in_top": 2,
+          "top_score": 0.5934,
+          "top": [
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.7-001",
+              "score": 0.5934
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.2-001",
+              "score": 0.4524
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.7-002",
+              "score": 0.4197
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.5-002",
+              "score": 0.4177
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-003",
+              "score": 0.3963
+            }
+          ]
+        },
+        {
+          "id": "P18",
+          "off_topic": false,
+          "first_relevant_rank": 1,
+          "relevant_in_top": 5,
+          "top_score": 0.6019,
+          "top": [
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-005",
+              "score": 0.6019
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-006",
+              "score": 0.594
+            },
+            {
+              "chunk_id": "NASA-WHAT-IS-A-ROCKET-sintro-002",
+              "score": 0.577
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-004",
+              "score": 0.5301
+            },
+            {
+              "chunk_id": "NASA-GRC-NEWTONS-LAWS-sexample-of-force-involving-aerod-001",
+              "score": 0.5192
+            }
+          ]
+        },
+        {
+          "id": "P19",
+          "off_topic": false,
+          "first_relevant_rank": 1,
+          "relevant_in_top": 5,
+          "top_score": 0.6955,
+          "top": [
+            {
+              "chunk_id": "NASA-GRC-ROCKET-THRUST-sthrust-equation-001",
+              "score": 0.6955
+            },
+            {
+              "chunk_id": "NASA-GRC-ROCKET-THRUST-EQ-sexit-pressure-001",
+              "score": 0.6877
+            },
+            {
+              "chunk_id": "NASA-WHAT-IS-A-ROCKET-sintro-001",
+              "score": 0.5725
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-006",
+              "score": 0.5598
+            },
+            {
+              "chunk_id": "NASA-WHAT-IS-A-ROCKET-sintro-002",
+              "score": 0.5508
+            }
+          ]
+        },
+        {
+          "id": "P20",
+          "off_topic": false,
+          "first_relevant_rank": 1,
+          "relevant_in_top": 5,
+          "top_score": 0.5542,
+          "top": [
+            {
+              "chunk_id": "ISRO-CHANDRAYAAN3-sintro-002",
+              "score": 0.5542
+            },
+            {
+              "chunk_id": "ISRO-CHANDRAYAAN3-sintro-003",
+              "score": 0.5297
+            },
+            {
+              "chunk_id": "ISRO-CHANDRAYAAN3-sintro-004",
+              "score": 0.5292
+            },
+            {
+              "chunk_id": "ISRO-CHANDRAYAAN3-sintro-001",
+              "score": 0.5016
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-006",
+              "score": 0.4313
+            }
+          ]
+        },
+        {
+          "id": "P21",
+          "off_topic": false,
+          "first_relevant_rank": 1,
+          "relevant_in_top": 3,
+          "top_score": 0.5749,
+          "top": [
+            {
+              "chunk_id": "NASA-GRC-WHAT-IS-THRUST-sthrust-001",
+              "score": 0.5749
+            },
+            {
+              "chunk_id": "NASA-GRC-WHAT-IS-THRUST-sphysics-001",
+              "score": 0.572
+            },
+            {
+              "chunk_id": "NASA-GRC-NEWTONS-LAWS-sexample-of-force-involving-aerod-001",
+              "score": 0.5446
+            },
+            {
+              "chunk_id": "NASA-GRC-ROCKET-THRUST-sthrust-equation-001",
+              "score": 0.4941
+            },
+            {
+              "chunk_id": "NASA-GRC-ROCKET-THRUST-EQ-sexit-pressure-001",
+              "score": 0.4883
+            }
+          ]
+        },
+        {
+          "id": "P22",
+          "off_topic": false,
+          "first_relevant_rank": 1,
+          "relevant_in_top": 4,
+          "top_score": 0.6826,
+          "top": [
+            {
+              "chunk_id": "NASA-GRC-ROCKET-THRUST-EQ-srocket-engine-001",
+              "score": 0.6826
+            },
+            {
+              "chunk_id": "NASA-GRC-ROCKET-THRUST-srocket-engine-001",
+              "score": 0.6704
+            },
+            {
+              "chunk_id": "NASA-GRC-ROCKET-THRUST-sthrust-equation-001",
+              "score": 0.6401
+            },
+            {
+              "chunk_id": "NASA-GRC-ROCKET-THRUST-EQ-sexit-pressure-001",
+              "score": 0.6369
+            },
+            {
+              "chunk_id": "NASA-GRC-WHAT-IS-THRUST-sthrust-001",
+              "score": 0.5142
+            }
+          ]
+        },
+        {
+          "id": "P23",
+          "off_topic": false,
+          "first_relevant_rank": 1,
+          "relevant_in_top": 4,
+          "top_score": 0.5711,
+          "top": [
+            {
+              "chunk_id": "ISRO-LVM3-svehicle-specifications-001",
+              "score": 0.5711
+            },
+            {
+              "chunk_id": "ISRO-PSLV-ssecond-stage-ps2-001",
+              "score": 0.5611
+            },
+            {
+              "chunk_id": "ISRO-GSLV-svehicle-specifications-001",
+              "score": 0.5603
+            },
+            {
+              "chunk_id": "ISRO-GSLV-sabout-the-launch-vehicle-001",
+              "score": 0.5357
+            },
+            {
+              "chunk_id": "ISRO-LVM3-sabout-the-launch-vehicle-001",
+              "score": 0.5042
+            }
+          ]
+        },
+        {
+          "id": "P24",
+          "off_topic": false,
+          "first_relevant_rank": 1,
+          "relevant_in_top": 4,
+          "top_score": 0.6242,
+          "top": [
+            {
+              "chunk_id": "ISRO-PSLV-sps4-s-001",
+              "score": 0.6242
+            },
+            {
+              "chunk_id": "ISRO-PSLV-spayload-to-sub-gto-1-425-kg-001",
+              "score": 0.5404
+            },
+            {
+              "chunk_id": "ISRO-PSLV-ssecond-stage-ps2-001",
+              "score": 0.4944
+            },
+            {
+              "chunk_id": "ISRO-GSLV-svehicle-specifications-001",
+              "score": 0.4564
+            },
+            {
+              "chunk_id": "ISRO-PSLV-sstrap-on-boosters-001",
+              "score": 0.4429
+            }
+          ]
+        },
+        {
+          "id": "P25",
+          "off_topic": false,
+          "first_relevant_rank": 1,
+          "relevant_in_top": 1,
+          "top_score": 0.5,
+          "top": [
+            {
+              "chunk_id": "ISRO-CE20-VACUUM-IGNITION-sintro-001",
+              "score": 0.5
+            },
+            {
+              "chunk_id": "NASA-GRC-ROCKET-THRUST-sthrust-equation-001",
+              "score": 0.2802
+            },
+            {
+              "chunk_id": "NASA-GRC-ROCKET-THRUST-EQ-sexit-pressure-001",
+              "score": 0.2799
+            },
+            {
+              "chunk_id": "ISRO-LVM3-svehicle-specifications-001",
+              "score": 0.2565
+            },
+            {
+              "chunk_id": "ISRO-GSLV-svehicle-specifications-001",
+              "score": 0.2555
+            }
+          ]
+        },
+        {
+          "id": "P26",
+          "off_topic": false,
+          "first_relevant_rank": 1,
+          "relevant_in_top": 4,
+          "top_score": 0.6356,
+          "top": [
+            {
+              "chunk_id": "NASA-GRC-NEWTONS-LAWS-sreview-newton-s-laws-of-motion-001",
+              "score": 0.6356
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-003",
+              "score": 0.6216
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6-at-a-glance-001",
+              "score": 0.6187
+            },
+            {
+              "chunk_id": "NASA-GRC-NEWTONS-LAWS-sexample-of-force-involving-aerod-001",
+              "score": 0.6157
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-007",
+              "score": 0.6095
+            }
+          ]
+        },
+        {
+          "id": "P27",
+          "off_topic": false,
+          "first_relevant_rank": 1,
+          "relevant_in_top": 5,
+          "top_score": 0.4775,
+          "top": [
+            {
+              "chunk_id": "ISRO-PSLV-ssecond-stage-ps2-001",
+              "score": 0.4775
+            },
+            {
+              "chunk_id": "ISRO-LVM3-sabout-the-launch-vehicle-002",
+              "score": 0.448
+            },
+            {
+              "chunk_id": "ISRO-CE20-VACUUM-IGNITION-sintro-001",
+              "score": 0.4353
+            },
+            {
+              "chunk_id": "ISRO-GSLV-svehicle-specifications-001",
+              "score": 0.4236
+            },
+            {
+              "chunk_id": "ISRO-GSLV-sabout-the-launch-vehicle-001",
+              "score": 0.4026
+            }
+          ]
+        },
+        {
+          "id": "O01",
+          "off_topic": true,
+          "first_relevant_rank": null,
+          "relevant_in_top": 0,
+          "top_score": 0.1698,
+          "top": [
+            {
+              "chunk_id": "NASA-WHAT-IS-A-ROCKET-sintro-001",
+              "score": 0.1698
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6-the-journey-beyond-002",
+              "score": 0.1628
+            },
+            {
+              "chunk_id": "NASA-GRC-WHAT-IS-THRUST-sphysics-001",
+              "score": 0.1608
+            },
+            {
+              "chunk_id": "NASA-GRC-ROCKET-THRUST-sthrust-equation-001",
+              "score": 0.1596
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-005",
+              "score": 0.1574
+            }
+          ]
+        },
+        {
+          "id": "O02",
+          "off_topic": true,
+          "first_relevant_rank": null,
+          "relevant_in_top": 0,
+          "top_score": 0.11,
+          "top": [
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.3-008",
+              "score": 0.11
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.3-007",
+              "score": 0.1045
+            },
+            {
+              "chunk_id": "NASA-GRC-NEWTONS-LAWS-sintro-001",
+              "score": 0.0992
+            },
+            {
+              "chunk_id": "NASA-WHAT-IS-A-ROCKET-sintro-002",
+              "score": 0.0905
+            },
+            {
+              "chunk_id": "NASA-GRC-NEWTONS-LAWS-sexamples-of-inertia-involving-ae-002",
+              "score": 0.0847
+            }
+          ]
+        },
+        {
+          "id": "O03",
+          "off_topic": true,
+          "first_relevant_rank": null,
+          "relevant_in_top": 0,
+          "top_score": 0.1734,
+          "top": [
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.3-003",
+              "score": 0.1734
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.3-002",
+              "score": 0.1713
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.2.3-003",
+              "score": 0.1663
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.5-009",
+              "score": 0.1525
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.3-001",
+              "score": 0.1515
+            }
+          ]
+        },
+        {
+          "id": "O04",
+          "off_topic": true,
+          "first_relevant_rank": null,
+          "relevant_in_top": 0,
+          "top_score": 0.1712,
+          "top": [
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.5-005",
+              "score": 0.1712
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.1-001",
+              "score": 0.1591
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.5-004",
+              "score": 0.1515
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.3-003",
+              "score": 0.1491
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.3-008",
+              "score": 0.1486
+            }
+          ]
+        },
+        {
+          "id": "O05",
+          "off_topic": true,
+          "first_relevant_rank": null,
+          "relevant_in_top": 0,
+          "top_score": 0.3082,
+          "top": [
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.5-004",
+              "score": 0.3082
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6-at-a-glance-001",
+              "score": 0.307
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.4-001",
+              "score": 0.2488
+            },
+            {
+              "chunk_id": "NASA-GRC-NEWTONS-LAWS-sexamples-of-inertia-involving-ae-002",
+              "score": 0.2456
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.4-002",
+              "score": 0.2437
+            }
+          ]
+        },
+        {
+          "id": "O06",
+          "off_topic": true,
+          "first_relevant_rank": null,
+          "relevant_in_top": 0,
+          "top_score": 0.2396,
+          "top": [
+            {
+              "chunk_id": "NASA-GRC-ROCKET-THRUST-sthrust-equation-001",
+              "score": 0.2396
+            },
+            {
+              "chunk_id": "NASA-GRC-ROCKET-THRUST-EQ-sexit-pressure-001",
+              "score": 0.238
+            },
+            {
+              "chunk_id": "NASA-GRC-NEWTONS-LAWS-sexample-of-force-involving-aerod-001",
+              "score": 0.2341
+            },
+            {
+              "chunk_id": "NASA-GRC-WHAT-IS-THRUST-sthrust-001",
+              "score": 0.2322
+            },
+            {
+              "chunk_id": "NASA-GRC-WHAT-IS-THRUST-sphysics-001",
+              "score": 0.2312
+            }
+          ]
+        },
+        {
+          "id": "O07",
+          "off_topic": true,
+          "first_relevant_rank": null,
+          "relevant_in_top": 0,
+          "top_score": 0.0931,
+          "top": [
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.2-001",
+              "score": 0.0931
+            },
+            {
+              "chunk_id": "NASA-GRC-NEWTONS-LAWS-sexample-of-force-involving-aerod-001",
+              "score": 0.0874
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4-revise-reflect-refine-001",
+              "score": 0.0824
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.2.3-001",
+              "score": 0.0823
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.2.1-003",
+              "score": 0.0755
+            }
+          ]
+        },
+        {
+          "id": "O08",
+          "off_topic": true,
+          "first_relevant_rank": null,
+          "relevant_in_top": 0,
+          "top_score": 0.1723,
+          "top": [
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.5-006",
+              "score": 0.1723
+            },
+            {
+              "chunk_id": "ISRO-GSLV-svehicle-specifications-001",
+              "score": 0.1008
+            },
+            {
+              "chunk_id": "ISRO-PSLV-ssecond-stage-ps2-001",
+              "score": 0.0986
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.1-001",
+              "score": 0.0893
+            },
+            {
+              "chunk_id": "ISRO-GSLV-sabout-the-launch-vehicle-001",
+              "score": 0.0811
+            }
+          ]
+        }
+      ]
+    },
+    "database_baseline_probes": {
+      "answerable_probes": 25,
+      "off_topic_probes": 8,
+      "recall_at_5": 1.0,
+      "hit_at_1": 0.92,
+      "mrr_at_5": 0.96,
+      "precision_at_5": 0.64,
+      "misses": [],
+      "answerable_top_score": {
+        "min": 0.3066,
+        "median": 0.5797,
+        "max": 0.7161
+      },
+      "off_topic_top_score": {
+        "min": 0.0931,
+        "median": 0.1718,
+        "max": 0.3082
+      },
+      "threshold": {
+        "separable": false,
+        "gap": [
+          0.3082,
+          0.3066
+        ],
+        "tau": 0.307,
+        "errors": 1,
+        "answerable_refused": 0,
+        "off_topic_admitted": 1
+      },
+      "probes": [
+        {
+          "id": "P01",
+          "off_topic": false,
+          "first_relevant_rank": 1,
+          "relevant_in_top": 1,
+          "top_score": 0.3721,
+          "top": [
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.1-001",
+              "score": 0.3721
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.2.1-001",
+              "score": 0.3411
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.2.1-002",
+              "score": 0.34
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.2.2-003",
+              "score": 0.3122
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.2.3-002",
+              "score": 0.3
+            }
+          ]
+        },
+        {
+          "id": "P02",
+          "off_topic": false,
+          "first_relevant_rank": 1,
+          "relevant_in_top": 3,
+          "top_score": 0.3066,
+          "top": [
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.2-002",
+              "score": 0.3066
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.2-001",
+              "score": 0.3028
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.2-003",
+              "score": 0.2989
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.2.2-001",
+              "score": 0.2848
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.3-003",
+              "score": 0.278
+            }
+          ]
+        },
+        {
+          "id": "P03",
+          "off_topic": false,
+          "first_relevant_rank": 1,
+          "relevant_in_top": 4,
+          "top_score": 0.5412,
+          "top": [
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.3-004",
+              "score": 0.5412
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.3-003",
+              "score": 0.5035
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.4-001",
+              "score": 0.4808
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.3-001",
+              "score": 0.4513
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.3-002",
+              "score": 0.448
+            }
+          ]
+        },
+        {
+          "id": "P04",
+          "off_topic": false,
+          "first_relevant_rank": 2,
+          "relevant_in_top": 1,
+          "top_score": 0.5951,
+          "top": [
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.3-003",
+              "score": 0.5951
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.4-001",
+              "score": 0.5805
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4-at-a-glance-001",
+              "score": 0.5204
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.2.2-002",
+              "score": 0.5184
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.2.2-001",
+              "score": 0.4997
+            }
+          ]
+        },
+        {
+          "id": "P05",
+          "off_topic": false,
+          "first_relevant_rank": 1,
+          "relevant_in_top": 3,
+          "top_score": 0.5491,
+          "top": [
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.2.2-001",
+              "score": 0.5491
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.2.2-002",
+              "score": 0.5431
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.2.3-002",
+              "score": 0.5319
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.2.2-003",
+              "score": 0.5104
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.2.3-003",
+              "score": 0.438
+            }
+          ]
+        },
+        {
+          "id": "P06",
+          "off_topic": false,
+          "first_relevant_rank": 1,
+          "relevant_in_top": 3,
+          "top_score": 0.6371,
+          "top": [
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.2.3-004",
+              "score": 0.6371
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.2.3-003",
+              "score": 0.627
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.2.2-001",
+              "score": 0.5692
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.2.2-002",
+              "score": 0.5661
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.3-001",
+              "score": 0.5455
+            }
+          ]
+        },
+        {
+          "id": "P07",
+          "off_topic": false,
+          "first_relevant_rank": 1,
+          "relevant_in_top": 4,
+          "top_score": 0.662,
+          "top": [
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.3-002",
+              "score": 0.662
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.3-001",
+              "score": 0.6583
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.3-003",
+              "score": 0.6278
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4-at-a-glance-001",
+              "score": 0.5887
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.2.3-004",
+              "score": 0.5446
+            }
+          ]
+        },
+        {
+          "id": "P08",
+          "off_topic": false,
+          "first_relevant_rank": 1,
+          "relevant_in_top": 4,
+          "top_score": 0.5975,
+          "top": [
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.4-002",
+              "score": 0.5975
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.4-001",
+              "score": 0.5954
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.4-004",
+              "score": 0.5895
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.4-003",
+              "score": 0.5766
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4-at-a-glance-001",
+              "score": 0.507
+            }
+          ]
+        },
+        {
+          "id": "P09",
+          "off_topic": false,
+          "first_relevant_rank": 2,
+          "relevant_in_top": 1,
+          "top_score": 0.5797,
+          "top": [
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.2-001",
+              "score": 0.5797
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.1-001",
+              "score": 0.5291
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.3-001",
+              "score": 0.5195
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.5-001",
+              "score": 0.5129
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-001",
+              "score": 0.5114
+            }
+          ]
+        },
+        {
+          "id": "P10",
+          "off_topic": false,
+          "first_relevant_rank": 1,
+          "relevant_in_top": 3,
+          "top_score": 0.5466,
+          "top": [
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.1.1-001",
+              "score": 0.5466
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-003",
+              "score": 0.501
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.3-006",
+              "score": 0.4938
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.3-005",
+              "score": 0.4654
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.5-002",
+              "score": 0.4101
+            }
+          ]
+        },
+        {
+          "id": "P11",
+          "off_topic": false,
+          "first_relevant_rank": 1,
+          "relevant_in_top": 1,
+          "top_score": 0.4265,
+          "top": [
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.2-001",
+              "score": 0.4265
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.7-001",
+              "score": 0.4039
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-003",
+              "score": 0.3752
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.4-002",
+              "score": 0.3697
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.3-001",
+              "score": 0.3665
+            }
+          ]
+        },
+        {
+          "id": "P12",
+          "off_topic": false,
+          "first_relevant_rank": 1,
+          "relevant_in_top": 1,
+          "top_score": 0.4508,
+          "top": [
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.3-002",
+              "score": 0.4508
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.4-003",
+              "score": 0.3819
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-002",
+              "score": 0.3495
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.5-006",
+              "score": 0.3465
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.4-002",
+              "score": 0.3142
+            }
+          ]
+        },
+        {
+          "id": "P13",
+          "off_topic": false,
+          "first_relevant_rank": 1,
+          "relevant_in_top": 5,
+          "top_score": 0.6548,
+          "top": [
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.4-002",
+              "score": 0.6548
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.4-003",
+              "score": 0.6531
+            },
+            {
+              "chunk_id": "NASA-GRC-NEWTONS-LAWS-san-object-at-rest-remains-at-res-001",
+              "score": 0.6408
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.4-001",
+              "score": 0.632
+            },
+            {
+              "chunk_id": "NASA-GRC-NEWTONS-LAWS-sreview-newton-s-laws-of-motion-001",
+              "score": 0.557
+            }
+          ]
+        },
+        {
+          "id": "P14",
+          "off_topic": false,
+          "first_relevant_rank": 1,
+          "relevant_in_top": 5,
+          "top_score": 0.7161,
+          "top": [
+            {
+              "chunk_id": "NASA-GRC-NEWTONS-LAWS-sexamples-of-inertia-involving-ae-002",
+              "score": 0.7161
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.5-004",
+              "score": 0.6853
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.5-005",
+              "score": 0.6518
+            },
+            {
+              "chunk_id": "NASA-GRC-NEWTONS-LAWS-sexamples-of-inertia-involving-ae-001",
+              "score": 0.6375
+            },
+            {
+              "chunk_id": "NASA-GRC-NEWTONS-LAWS-sexamples-of-inertia-involving-ae-003",
+              "score": 0.6314
+            }
+          ]
+        },
+        {
+          "id": "P15",
+          "off_topic": false,
+          "first_relevant_rank": 1,
+          "relevant_in_top": 5,
+          "top_score": 0.6494,
+          "top": [
+            {
+              "chunk_id": "NASA-GRC-NEWTONS-LAWS-sexamples-of-inertia-involving-ae-003",
+              "score": 0.6494
+            },
+            {
+              "chunk_id": "NASA-GRC-NEWTONS-LAWS-sexamples-of-inertia-involving-ae-001",
+              "score": 0.6429
+            },
+            {
+              "chunk_id": "NASA-GRC-NEWTONS-LAWS-sexamples-of-inertia-involving-ae-002",
+              "score": 0.6428
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.5-006",
+              "score": 0.6328
+            },
+            {
+              "chunk_id": "NASA-GRC-NEWTONS-LAWS-sreview-newton-s-laws-of-motion-001",
+              "score": 0.5501
+            }
+          ]
+        },
+        {
+          "id": "P16",
+          "off_topic": false,
+          "first_relevant_rank": 1,
+          "relevant_in_top": 3,
+          "top_score": 0.5333,
+          "top": [
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-002",
+              "score": 0.5333
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-001",
+              "score": 0.4183
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-004",
+              "score": 0.4074
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.3-001",
+              "score": 0.3789
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-sintro-001",
+              "score": 0.3321
+            }
+          ]
+        },
+        {
+          "id": "P17",
+          "off_topic": false,
+          "first_relevant_rank": 1,
+          "relevant_in_top": 2,
+          "top_score": 0.5934,
+          "top": [
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.7-001",
+              "score": 0.5934
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.2-001",
+              "score": 0.4524
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.7-002",
+              "score": 0.4197
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.5-002",
+              "score": 0.4177
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-003",
+              "score": 0.3963
+            }
+          ]
+        },
+        {
+          "id": "P18",
+          "off_topic": false,
+          "first_relevant_rank": 1,
+          "relevant_in_top": 5,
+          "top_score": 0.6019,
+          "top": [
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-005",
+              "score": 0.6019
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-006",
+              "score": 0.594
+            },
+            {
+              "chunk_id": "NASA-WHAT-IS-A-ROCKET-sintro-002",
+              "score": 0.577
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-004",
+              "score": 0.5301
+            },
+            {
+              "chunk_id": "NASA-GRC-NEWTONS-LAWS-sexample-of-force-involving-aerod-001",
+              "score": 0.5192
+            }
+          ]
+        },
+        {
+          "id": "P19",
+          "off_topic": false,
+          "first_relevant_rank": 1,
+          "relevant_in_top": 5,
+          "top_score": 0.6955,
+          "top": [
+            {
+              "chunk_id": "NASA-GRC-ROCKET-THRUST-sthrust-equation-001",
+              "score": 0.6955
+            },
+            {
+              "chunk_id": "NASA-GRC-ROCKET-THRUST-EQ-sexit-pressure-001",
+              "score": 0.6877
+            },
+            {
+              "chunk_id": "NASA-WHAT-IS-A-ROCKET-sintro-001",
+              "score": 0.5725
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-006",
+              "score": 0.5598
+            },
+            {
+              "chunk_id": "NASA-WHAT-IS-A-ROCKET-sintro-002",
+              "score": 0.5508
+            }
+          ]
+        },
+        {
+          "id": "P20",
+          "off_topic": false,
+          "first_relevant_rank": 1,
+          "relevant_in_top": 5,
+          "top_score": 0.5542,
+          "top": [
+            {
+              "chunk_id": "ISRO-CHANDRAYAAN3-sintro-002",
+              "score": 0.5542
+            },
+            {
+              "chunk_id": "ISRO-CHANDRAYAAN3-sintro-003",
+              "score": 0.5297
+            },
+            {
+              "chunk_id": "ISRO-CHANDRAYAAN3-sintro-004",
+              "score": 0.5292
+            },
+            {
+              "chunk_id": "ISRO-CHANDRAYAAN3-sintro-001",
+              "score": 0.5016
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-006",
+              "score": 0.4313
+            }
+          ]
+        },
+        {
+          "id": "P21",
+          "off_topic": false,
+          "first_relevant_rank": 1,
+          "relevant_in_top": 3,
+          "top_score": 0.5749,
+          "top": [
+            {
+              "chunk_id": "NASA-GRC-WHAT-IS-THRUST-sthrust-001",
+              "score": 0.5749
+            },
+            {
+              "chunk_id": "NASA-GRC-WHAT-IS-THRUST-sphysics-001",
+              "score": 0.572
+            },
+            {
+              "chunk_id": "NASA-GRC-NEWTONS-LAWS-sexample-of-force-involving-aerod-001",
+              "score": 0.5446
+            },
+            {
+              "chunk_id": "NASA-GRC-ROCKET-THRUST-sthrust-equation-001",
+              "score": 0.4941
+            },
+            {
+              "chunk_id": "NASA-GRC-ROCKET-THRUST-EQ-sexit-pressure-001",
+              "score": 0.4883
+            }
+          ]
+        },
+        {
+          "id": "P22",
+          "off_topic": false,
+          "first_relevant_rank": 1,
+          "relevant_in_top": 4,
+          "top_score": 0.6826,
+          "top": [
+            {
+              "chunk_id": "NASA-GRC-ROCKET-THRUST-EQ-srocket-engine-001",
+              "score": 0.6826
+            },
+            {
+              "chunk_id": "NASA-GRC-ROCKET-THRUST-srocket-engine-001",
+              "score": 0.6704
+            },
+            {
+              "chunk_id": "NASA-GRC-ROCKET-THRUST-sthrust-equation-001",
+              "score": 0.6401
+            },
+            {
+              "chunk_id": "NASA-GRC-ROCKET-THRUST-EQ-sexit-pressure-001",
+              "score": 0.6369
+            },
+            {
+              "chunk_id": "NASA-GRC-WHAT-IS-THRUST-sthrust-001",
+              "score": 0.5142
+            }
+          ]
+        },
+        {
+          "id": "P23",
+          "off_topic": false,
+          "first_relevant_rank": 1,
+          "relevant_in_top": 4,
+          "top_score": 0.5711,
+          "top": [
+            {
+              "chunk_id": "ISRO-LVM3-svehicle-specifications-001",
+              "score": 0.5711
+            },
+            {
+              "chunk_id": "ISRO-PSLV-ssecond-stage-ps2-001",
+              "score": 0.5611
+            },
+            {
+              "chunk_id": "ISRO-GSLV-svehicle-specifications-001",
+              "score": 0.5603
+            },
+            {
+              "chunk_id": "ISRO-GSLV-sabout-the-launch-vehicle-001",
+              "score": 0.5357
+            },
+            {
+              "chunk_id": "ISRO-LVM3-sabout-the-launch-vehicle-001",
+              "score": 0.5042
+            }
+          ]
+        },
+        {
+          "id": "P24",
+          "off_topic": false,
+          "first_relevant_rank": 1,
+          "relevant_in_top": 4,
+          "top_score": 0.6242,
+          "top": [
+            {
+              "chunk_id": "ISRO-PSLV-sps4-s-001",
+              "score": 0.6242
+            },
+            {
+              "chunk_id": "ISRO-PSLV-spayload-to-sub-gto-1-425-kg-001",
+              "score": 0.5404
+            },
+            {
+              "chunk_id": "ISRO-PSLV-ssecond-stage-ps2-001",
+              "score": 0.4944
+            },
+            {
+              "chunk_id": "ISRO-GSLV-svehicle-specifications-001",
+              "score": 0.4564
+            },
+            {
+              "chunk_id": "ISRO-PSLV-sstrap-on-boosters-001",
+              "score": 0.4429
+            }
+          ]
+        },
+        {
+          "id": "P25",
+          "off_topic": false,
+          "first_relevant_rank": 1,
+          "relevant_in_top": 1,
+          "top_score": 0.5,
+          "top": [
+            {
+              "chunk_id": "ISRO-CE20-VACUUM-IGNITION-sintro-001",
+              "score": 0.5
+            },
+            {
+              "chunk_id": "NASA-GRC-ROCKET-THRUST-sthrust-equation-001",
+              "score": 0.2802
+            },
+            {
+              "chunk_id": "NASA-GRC-ROCKET-THRUST-EQ-sexit-pressure-001",
+              "score": 0.2799
+            },
+            {
+              "chunk_id": "ISRO-LVM3-svehicle-specifications-001",
+              "score": 0.2565
+            },
+            {
+              "chunk_id": "ISRO-GSLV-svehicle-specifications-001",
+              "score": 0.2555
+            }
+          ]
+        },
+        {
+          "id": "O01",
+          "off_topic": true,
+          "first_relevant_rank": null,
+          "relevant_in_top": 0,
+          "top_score": 0.1698,
+          "top": [
+            {
+              "chunk_id": "NASA-WHAT-IS-A-ROCKET-sintro-001",
+              "score": 0.1698
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6-the-journey-beyond-002",
+              "score": 0.1628
+            },
+            {
+              "chunk_id": "NASA-GRC-WHAT-IS-THRUST-sphysics-001",
+              "score": 0.1608
+            },
+            {
+              "chunk_id": "NASA-GRC-ROCKET-THRUST-sthrust-equation-001",
+              "score": 0.1596
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-005",
+              "score": 0.1574
+            }
+          ]
+        },
+        {
+          "id": "O02",
+          "off_topic": true,
+          "first_relevant_rank": null,
+          "relevant_in_top": 0,
+          "top_score": 0.11,
+          "top": [
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.3-008",
+              "score": 0.11
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.3-007",
+              "score": 0.1045
+            },
+            {
+              "chunk_id": "NASA-GRC-NEWTONS-LAWS-sintro-001",
+              "score": 0.0992
+            },
+            {
+              "chunk_id": "NASA-WHAT-IS-A-ROCKET-sintro-002",
+              "score": 0.0905
+            },
+            {
+              "chunk_id": "NASA-GRC-NEWTONS-LAWS-sexamples-of-inertia-involving-ae-002",
+              "score": 0.0847
+            }
+          ]
+        },
+        {
+          "id": "O03",
+          "off_topic": true,
+          "first_relevant_rank": null,
+          "relevant_in_top": 0,
+          "top_score": 0.1734,
+          "top": [
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.3-003",
+              "score": 0.1734
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.3-002",
+              "score": 0.1713
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.2.3-003",
+              "score": 0.1663
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.5-009",
+              "score": 0.1525
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.3-001",
+              "score": 0.1515
+            }
+          ]
+        },
+        {
+          "id": "O04",
+          "off_topic": true,
+          "first_relevant_rank": null,
+          "relevant_in_top": 0,
+          "top_score": 0.1712,
+          "top": [
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.5-005",
+              "score": 0.1712
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.1-001",
+              "score": 0.1591
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.5-004",
+              "score": 0.1515
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.3-003",
+              "score": 0.1491
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.3-008",
+              "score": 0.1486
+            }
+          ]
+        },
+        {
+          "id": "O05",
+          "off_topic": true,
+          "first_relevant_rank": null,
+          "relevant_in_top": 0,
+          "top_score": 0.3082,
+          "top": [
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.5-004",
+              "score": 0.3082
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6-at-a-glance-001",
+              "score": 0.307
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.4-001",
+              "score": 0.2488
+            },
+            {
+              "chunk_id": "NASA-GRC-NEWTONS-LAWS-sexamples-of-inertia-involving-ae-002",
+              "score": 0.2456
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.4-002",
+              "score": 0.2437
+            }
+          ]
+        },
+        {
+          "id": "O06",
+          "off_topic": true,
+          "first_relevant_rank": null,
+          "relevant_in_top": 0,
+          "top_score": 0.2396,
+          "top": [
+            {
+              "chunk_id": "NASA-GRC-ROCKET-THRUST-sthrust-equation-001",
+              "score": 0.2396
+            },
+            {
+              "chunk_id": "NASA-GRC-ROCKET-THRUST-EQ-sexit-pressure-001",
+              "score": 0.238
+            },
+            {
+              "chunk_id": "NASA-GRC-NEWTONS-LAWS-sexample-of-force-involving-aerod-001",
+              "score": 0.2341
+            },
+            {
+              "chunk_id": "NASA-GRC-WHAT-IS-THRUST-sthrust-001",
+              "score": 0.2322
+            },
+            {
+              "chunk_id": "NASA-GRC-WHAT-IS-THRUST-sphysics-001",
+              "score": 0.2312
+            }
+          ]
+        },
+        {
+          "id": "O07",
+          "off_topic": true,
+          "first_relevant_rank": null,
+          "relevant_in_top": 0,
+          "top_score": 0.0931,
+          "top": [
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.2-001",
+              "score": 0.0931
+            },
+            {
+              "chunk_id": "NASA-GRC-NEWTONS-LAWS-sexample-of-force-involving-aerod-001",
+              "score": 0.0874
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4-revise-reflect-refine-001",
+              "score": 0.0824
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.2.3-001",
+              "score": 0.0823
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.2.1-003",
+              "score": 0.0755
+            }
+          ]
+        },
+        {
+          "id": "O08",
+          "off_topic": true,
+          "first_relevant_rank": null,
+          "relevant_in_top": 0,
+          "top_score": 0.1723,
+          "top": [
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.5-006",
+              "score": 0.1723
+            },
+            {
+              "chunk_id": "ISRO-GSLV-svehicle-specifications-001",
+              "score": 0.1008
+            },
+            {
+              "chunk_id": "ISRO-PSLV-ssecond-stage-ps2-001",
+              "score": 0.0986
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.1-001",
+              "score": 0.0893
+            },
+            {
+              "chunk_id": "ISRO-GSLV-sabout-the-launch-vehicle-001",
+              "score": 0.0811
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

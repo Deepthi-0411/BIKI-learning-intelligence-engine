@@ -1,0 +1,45 @@
+{
+  "generated_at": "20261207T190137Z",
+  "checks": {
+    "groq_model_listed": {
+      "ok": true,
+      "model": "openai/gpt-oss-120b",
+      "error": null
+    },
+    "groq_structured_generation": {
+      "ok": true,
+      "model_requested": "openai/gpt-oss-120b",
+      "model_used": "openai/gpt-oss-120b",
+      "finish_reason": "stop",
+      "attempts": 1,
+      "latency_ms": 998.7,
+      "tokens": {
+        "input_tokens": 193,
+        "output_tokens": 262,
+        "thoughts_tokens": 227
+      },
+      "output": {
+        "answer": "Inertia is an object's resistance to changes in its state of motion.",
+        "is_physics": true
+      }
+    },
+    "cohere_model": {
+      "ok": true,
+      "model": "embed-v5.0-fast",
+      "resolved_name": "embed-v5.0-fast",
+      "endpoints": [
+        "embed"
+      ],
+      "error": null
+    },
+    "cohere_embedding": {
+      "ok": true,
+      "document_dims": 768,
+      "query_dims": 768,
+      "expected_dims": 768,
+      "cosine_document_query": 0.552,
+      "api_calls": 2,
+      "billed_input_tokens": 28
+    }
+  }
+}

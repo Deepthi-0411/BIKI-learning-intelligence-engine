@@ -1,0 +1,394 @@
+{
+  "generated_at": "20261208T030626Z",
+  "settings": {
+    "tau": 0.3,
+    "hybrid": true,
+    "fts_weight": 0.3,
+    "vector_weight": 1.0,
+    "rrf_k": 60,
+    "candidates": 20,
+    "expansion": true,
+    "expansion_below": 0.45,
+    "generation_model": "openai/gpt-oss-120b",
+    "embedding_model": "embed-v5.0-fast"
+  },
+  "pause_s": 45.0,
+  "runs": [
+    {
+      "key": "distance_everyday_P02",
+      "mode": "learn",
+      "question": "Difference between total path length covered and the straight-line change in position",
+      "status": "provider_error",
+      "awaiting_student_attempt": false,
+      "hint_level": 0,
+      "retrieval": {
+        "method": "hybrid",
+        "queries": [
+          "Difference between total path length covered and the straight-line change in position",
+          "distance displacement total path length straight-line change in position"
+        ],
+        "best_score": 0.6189,
+        "candidates": 30,
+        "fts_candidates": 24,
+        "gated_out": 6,
+        "kept": 5,
+        "grounded": true,
+        "chunks": [
+          {
+            "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.2-002",
+            "cosine": 0.3066,
+            "query": 0,
+            "vector_rank": 1,
+            "fts_rank": 9,
+            "rrf": 0.02074
+          },
+          {
+            "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.2-001",
+            "cosine": 0.6189,
+            "query": 1,
+            "vector_rank": 1,
+            "fts_rank": 5,
+            "rrf": 0.02101
+          },
+          {
+            "chunk_id": "NCERT-9SCI-2026-CH04-s4-at-a-glance-001",
+            "cosine": 0.5558,
+            "query": 1,
+            "vector_rank": 3,
+            "fts_rank": 3,
+            "rrf": 0.02063
+          },
+          {
+            "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.2-003",
+            "cosine": 0.5417,
+            "query": 1,
+            "vector_rank": 5,
+            "fts_rank": 1,
+            "rrf": 0.0203
+          },
+          {
+            "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.3-003",
+            "cosine": 0.5454,
+            "query": 1,
+            "vector_rank": 4,
+            "fts_rank": 12,
+            "rrf": 0.01979
+          }
+        ],
+        "expansion": {
+          "method": "expanded",
+          "query": "distance displacement total path length straight-line change in position",
+          "reason": null,
+          "trigger_below": 0.45,
+          "best_score_before": 0.3065640902427518,
+          "model_used": "openai/gpt-oss-120b",
+          "attempts": 1,
+          "latency_ms": 1019.4,
+          "input_tokens": 587,
+          "output_tokens": 204
+        }
+      },
+      "evidence": [
+        [
+          "E1",
+          "NCERT-9SCI-2026-CH04-s4.1.2-002",
+          "ncert_textbook",
+          0.307,
+          false
+        ],
+        [
+          "E2",
+          "NCERT-9SCI-2026-CH04-s4.1.2-001",
+          "ncert_textbook",
+          0.619,
+          false
+        ],
+        [
+          "E3",
+          "NCERT-9SCI-2026-CH04-s4-at-a-glance-001",
+          "ncert_textbook",
+          0.556,
+          false
+        ],
+        [
+          "E4",
+          "NCERT-9SCI-2026-CH04-s4.1.2-003",
+          "ncert_textbook",
+          0.542,
+          false
+        ],
+        [
+          "E5",
+          "NCERT-9SCI-2026-CH04-s4.1.3-003",
+          "ncert_textbook",
+          0.545,
+          false
+        ]
+      ],
+      "citations": [],
+      "citations_resolve_to_stored_chunks": true,
+      "claim_annotation_in_shown_text": false,
+      "warnings": [],
+      "model_used": "openai/gpt-oss-120b",
+      "attempts": 1,
+      "attempt_statuses": [
+        429
+      ],
+      "retry_wait_s": 0.0,
+      "rate_limit_last": {
+        "retry-after": "1441",
+        "x-ratelimit-limit-requests": "1000",
+        "x-ratelimit-limit-tokens": "8000",
+        "x-ratelimit-remaining-requests": "910",
+        "x-ratelimit-remaining-tokens": "7367",
+        "x-ratelimit-reset-requests": "2h9m36s",
+        "x-ratelimit-reset-tokens": "4.747s"
+      },
+      "error_category": "rate_limited",
+      "error_code": "rate_limit_exceeded",
+      "retry_after_s": 1441.0,
+      "repair_attempted": false,
+      "latency_ms": {
+        "embedding": 0.1,
+        "retrieval": 424.4,
+        "expansion": 1019.4,
+        "generation": null,
+        "repair": null,
+        "total": 1491.7
+      },
+      "tokens": {
+        "input": null,
+        "output": null,
+        "thoughts": null
+      },
+      "answer": "The tutor model is busy or unavailable right now, so this question was not answered. Please try again in a moment."
+    },
+    {
+      "key": "offtopic_ohm",
+      "mode": "learn",
+      "question": "Explain Ohm's law for an electric circuit",
+      "status": "provider_error",
+      "awaiting_student_attempt": false,
+      "hint_level": 0,
+      "retrieval": {
+        "method": "hybrid",
+        "queries": [
+          "Explain Ohm's law for an electric circuit"
+        ],
+        "best_score": 0.3082,
+        "candidates": 32,
+        "fts_candidates": 20,
+        "gated_out": 30,
+        "kept": 2,
+        "grounded": true,
+        "chunks": [
+          {
+            "chunk_id": "NCERT-9SCI-2026-CH06-s6-at-a-glance-001",
+            "cosine": 0.307,
+            "query": 0,
+            "vector_rank": 2,
+            "fts_rank": 4,
+            "rrf": 0.02082
+          },
+          {
+            "chunk_id": "NCERT-9SCI-2026-CH06-s6.5-004",
+            "cosine": 0.3082,
+            "query": 0,
+            "vector_rank": 1,
+            "fts_rank": 15,
+            "rrf": 0.02039
+          }
+        ],
+        "expansion": {
+          "method": "failed",
+          "query": null,
+          "reason": "provider_error: rate_limited",
+          "trigger_below": 0.45,
+          "best_score_before": 0.3082162233655521,
+          "model_used": null,
+          "attempts": 0,
+          "latency_ms": 0.3,
+          "input_tokens": null,
+          "output_tokens": null,
+          "attempt_log": []
+        }
+      },
+      "evidence": [
+        [
+          "E1",
+          "NCERT-9SCI-2026-CH06-s6-at-a-glance-001",
+          "ncert_textbook",
+          0.307,
+          false
+        ],
+        [
+          "E2",
+          "NCERT-9SCI-2026-CH06-s6.5-004",
+          "ncert_textbook",
+          0.308,
+          false
+        ]
+      ],
+      "citations": [],
+      "citations_resolve_to_stored_chunks": true,
+      "claim_annotation_in_shown_text": false,
+      "warnings": [
+        "expansion_failed: provider_error: rate_limited",
+        "generation_not_sent: rate_limit_cooldown"
+      ],
+      "model_used": null,
+      "attempts": 0,
+      "attempt_statuses": [],
+      "retry_wait_s": 0.0,
+      "rate_limit_last": null,
+      "error_category": "rate_limited",
+      "error_code": null,
+      "retry_after_s": 1395.9,
+      "repair_attempted": false,
+      "latency_ms": {
+        "embedding": 0.1,
+        "retrieval": 91.6,
+        "expansion": 0.3,
+        "generation": null,
+        "repair": null,
+        "total": 92.3
+      },
+      "tokens": {
+        "input": null,
+        "output": null,
+        "thoughts": null
+      },
+      "answer": "The tutor model is busy or unavailable right now, so this question was not answered. Please try again in a moment."
+    },
+    {
+      "key": "bus_challenge",
+      "mode": "challenge",
+      "question": "Why do passengers lurch forward when a moving bus stops suddenly?",
+      "status": "provider_error",
+      "awaiting_student_attempt": false,
+      "hint_level": 0,
+      "retrieval": {
+        "method": "hybrid",
+        "queries": [
+          "Why do passengers lurch forward when a moving bus stops suddenly?"
+        ],
+        "best_score": 0.2757,
+        "candidates": 29,
+        "fts_candidates": 20,
+        "gated_out": 29,
+        "kept": 0,
+        "grounded": false,
+        "chunks": [],
+        "expansion": {
+          "method": "failed",
+          "query": null,
+          "reason": "provider_error: rate_limited",
+          "trigger_below": 0.45,
+          "best_score_before": 0.2757207453250885,
+          "model_used": null,
+          "attempts": 0,
+          "latency_ms": 0.2,
+          "input_tokens": null,
+          "output_tokens": null,
+          "attempt_log": []
+        }
+      },
+      "evidence": [],
+      "citations": [],
+      "citations_resolve_to_stored_chunks": true,
+      "claim_annotation_in_shown_text": false,
+      "warnings": [
+        "expansion_failed: provider_error: rate_limited",
+        "generation_not_sent: rate_limit_cooldown"
+      ],
+      "model_used": null,
+      "attempts": 0,
+      "attempt_statuses": [],
+      "retry_wait_s": 0.0,
+      "rate_limit_last": null,
+      "error_category": "rate_limited",
+      "error_code": null,
+      "retry_after_s": 1350.8,
+      "repair_attempted": false,
+      "latency_ms": {
+        "embedding": 0.1,
+        "retrieval": 113.0,
+        "expansion": 0.2,
+        "generation": null,
+        "repair": null,
+        "total": 113.7
+      },
+      "tokens": {
+        "input": null,
+        "output": null,
+        "thoughts": null
+      },
+      "answer": "The tutor model is busy or unavailable right now, so this question was not answered. Please try again in a moment."
+    },
+    {
+      "key": "bus_research",
+      "mode": "research",
+      "question": "Why do passengers lurch forward when a moving bus stops suddenly?",
+      "status": "provider_error",
+      "awaiting_student_attempt": false,
+      "hint_level": 0,
+      "retrieval": {
+        "method": "hybrid",
+        "queries": [
+          "Why do passengers lurch forward when a moving bus stops suddenly?"
+        ],
+        "best_score": 0.2757,
+        "candidates": 29,
+        "fts_candidates": 20,
+        "gated_out": 29,
+        "kept": 0,
+        "grounded": false,
+        "chunks": [],
+        "expansion": {
+          "method": "failed",
+          "query": null,
+          "reason": "provider_error: rate_limited",
+          "trigger_below": 0.45,
+          "best_score_before": 0.2757207453250885,
+          "model_used": null,
+          "attempts": 0,
+          "latency_ms": 0.2,
+          "input_tokens": null,
+          "output_tokens": null,
+          "attempt_log": []
+        }
+      },
+      "evidence": [],
+      "citations": [],
+      "citations_resolve_to_stored_chunks": true,
+      "claim_annotation_in_shown_text": false,
+      "warnings": [
+        "expansion_failed: provider_error: rate_limited",
+        "generation_not_sent: rate_limit_cooldown"
+      ],
+      "model_used": null,
+      "attempts": 0,
+      "attempt_statuses": [],
+      "retry_wait_s": 0.0,
+      "rate_limit_last": null,
+      "error_category": "rate_limited",
+      "error_code": null,
+      "retry_after_s": 1305.7,
+      "repair_attempted": false,
+      "latency_ms": {
+        "embedding": 0.1,
+        "retrieval": 94.3,
+        "expansion": 0.2,
+        "generation": null,
+        "repair": null,
+        "total": 94.8
+      },
+      "tokens": {
+        "input": null,
+        "output": null,
+        "thoughts": null
+      },
+      "answer": "The tutor model is busy or unavailable right now, so this question was not answered. Please try again in a moment."
+    }
+  ]
+}

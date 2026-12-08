@@ -1,0 +1,108 @@
+{
+  "generated_at": "20261207T184634Z",
+  "model": "openai/gpt-oss-120b",
+  "evidence_selection": "fixed text match, not retrieval",
+  "model_listed": {
+    "ok": true,
+    "error": null
+  },
+  "evidence": [
+    [
+      "NCERT-9SCI-2026-CH06-s6.6-003",
+      "ncert_textbook"
+    ],
+    [
+      "NASA-GRC-NEWTONS-LAWS-sexamples-of-inertia-involving-ae-001",
+      "supplementary_nasa"
+    ],
+    [
+      "ISRO-GSLV-svehicle-specifications-001",
+      "supplementary_isro"
+    ]
+  ],
+  "tutor_generations": [
+    {
+      "mode": "learn",
+      "model_used": "openai/gpt-oss-120b",
+      "fingerprint": "fp_8ea50c0161",
+      "finish_reason": "stop",
+      "statuses": [
+        429,
+        200
+      ],
+      "latency_ms": 4707,
+      "tokens": {
+        "input_tokens": 2527,
+        "output_tokens": 1166,
+        "thoughts_tokens": 568
+      },
+      "schema_valid": true,
+      "parse_error": null,
+      "status": "answered",
+      "awaiting_student_attempt": false,
+      "hint_level": 0,
+      "citations": [
+        "NCERT-9SCI-2026-CH06-s6.6-003",
+        "NASA-GRC-NEWTONS-LAWS-sexamples-of-inertia-involving-ae-001",
+        "ISRO-GSLV-svehicle-specifications-001"
+      ],
+      "citations_resolve_to_stored_chunks": true,
+      "citation_warnings": [],
+      "answer": "**Step\u2011by\u2011step explanation**\n1. **What you already know** \u2013 An object starts to move when a net force acts on it.\n2. **Newton\u2019s third law (action\u2013reaction)** \u2013 When the rocket\u2019s engine burns fuel, hot gases are expelled **downward** out of the nozzle. According to the third law, the gases exert an equal\u2011and\u2011opposite force on the rocket, i.e. the rocket is pushed **upward**. This is exactly what the textbook states: *\u201cWhenever one object is exerting a force on a second object, the second object is simultaneously exerting an equal and opposite force on the first object*\u201d\u3010E1\u3011.\n3. **Newton\u2019s second law connects force to motion** \u2013 The upward force on the rocket produces an upward acceleration. The textbook\u2011derived formula (shown in the NASA guide) is:\n   \n   `F = \u0394(m\u00b7V) / \u0394t`\n   \n   where **F** is the net force (newtons, N), **m** is the mass (kilograms, kg), **V** is the velocity (metres per second, m\u00b7s\u207b\u00b9) and **t** is time (seconds, s). For a rocket whose mass changes only slowly during a short interval, this reduces to the familiar `F = m\u00b7a` (a = acceleration, m\u00b7s\u207b\u00b2)\u3010E2\u3011.\n4. **Everyday example** \u2013 Think of a balloon that you let go after inflating it. The air rushes out **downward**, and the balloon flies **upward** because of the same action\u2011reaction pair.\n5. **Putting it together** \u2013 The engine\u2019s thrust is the upward force produced by the reaction to the expelled gases. This thrust overcomes the downward weight of the rocket, giving it a net upward acceleration and causing it to rise.\n\n**Check your understanding**\n- *If the rocket\u2019s engine is switched off while it is still moving upward, what will happen to its motion and why?*",
+      "ok": true
+    },
+    {
+      "mode": "challenge",
+      "ok": false,
+      "error": "rate_limited: rate limit exceeded (429, tokens)",
+      "statuses": [
+        429
+      ],
+      "retry_after_s": 22.0,
+      "rate_limit": [
+        {
+          "retry-after": "22",
+          "x-ratelimit-limit-requests": "1000",
+          "x-ratelimit-limit-tokens": "8000",
+          "x-ratelimit-remaining-requests": "997",
+          "x-ratelimit-remaining-tokens": "948",
+          "x-ratelimit-reset-requests": "4m19.2s",
+          "x-ratelimit-reset-tokens": "52.89s"
+        }
+      ],
+      "latency_ms": 46
+    },
+    {
+      "mode": "research",
+      "ok": false,
+      "error": "rate_limited: rate limit exceeded (429, tokens)",
+      "statuses": [
+        429
+      ],
+      "retry_after_s": 19.0,
+      "rate_limit": [
+        {
+          "retry-after": "19",
+          "x-ratelimit-limit-requests": "1000",
+          "x-ratelimit-limit-tokens": "8000",
+          "x-ratelimit-remaining-requests": "997",
+          "x-ratelimit-remaining-tokens": "1354",
+          "x-ratelimit-reset-requests": "4m19.2s",
+          "x-ratelimit-reset-tokens": "49.845s"
+        }
+      ],
+      "latency_ms": 45
+    }
+  ],
+  "rewrite": {
+    "method": "fallback",
+    "original": "How can it work without air?",
+    "query": "How does a rocket move upward? How can it work without air?",
+    "fallback_reason": "provider_error: rate_limited",
+    "model_used": "openai/gpt-oss-120b",
+    "attempts": 1,
+    "latency_ms": 46.3,
+    "input_tokens": null,
+    "output_tokens": null
+  }
+}

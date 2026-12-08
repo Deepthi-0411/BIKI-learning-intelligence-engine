@@ -1,0 +1,123 @@
+{
+  "generated_at": "20261207T184932Z",
+  "pause_s": 30.0,
+  "model": "openai/gpt-oss-120b",
+  "evidence_selection": "fixed text match, not retrieval",
+  "model_listed": {
+    "ok": true,
+    "error": null
+  },
+  "evidence": [
+    [
+      "NCERT-9SCI-2026-CH06-s6.6-003",
+      "ncert_textbook"
+    ],
+    [
+      "NASA-GRC-NEWTONS-LAWS-sexamples-of-inertia-involving-ae-001",
+      "supplementary_nasa"
+    ],
+    [
+      "ISRO-GSLV-svehicle-specifications-001",
+      "supplementary_isro"
+    ]
+  ],
+  "tutor_generations": [
+    {
+      "mode": "learn",
+      "model_used": "openai/gpt-oss-120b",
+      "fingerprint": "fp_4de1d6a1ee",
+      "finish_reason": "stop",
+      "statuses": [
+        200
+      ],
+      "latency_ms": 2495,
+      "tokens": {
+        "input_tokens": 2527,
+        "output_tokens": 1058,
+        "thoughts_tokens": 428
+      },
+      "schema_valid": true,
+      "parse_error": null,
+      "status": "answered",
+      "awaiting_student_attempt": false,
+      "hint_level": 0,
+      "citations": [
+        "NCERT-9SCI-2026-CH06-s6.6-003",
+        "NASA-GRC-NEWTONS-LAWS-sexamples-of-inertia-involving-ae-001",
+        "ISRO-GSLV-svehicle-specifications-001"
+      ],
+      "citations_resolve_to_stored_chunks": true,
+      "citation_warnings": [],
+      "answer": "When a rocket\u2019s engine fires it expels hot gases downward at high speed. According to **Newton\u2019s third law of motion**, the gases push on the rocket with a force that is equal in magnitude and opposite in direction to the force the gases experience as they are expelled\u3010E1\u3011. This reaction force acts on the rocket and pushes it upward.\n\nThe upward acceleration of the rocket can be described with **Newton\u2019s second law**: \\(F = m \\times a\\) where \\(F\\) is the net force on the rocket, \\(m\\) is its mass (in kilograms) and \\(a\\) is its acceleration (in meters per second squared)\u3010E2\u3011. The thrust produced by the engine provides the force \\(F\\). As long as the thrust is greater than the weight of the rocket (which is \\(m\\times g\\), with \\(g \\approx 9.8\\,\\text{m/s}^2\\)), the net force is upward and the rocket accelerates upward.\n\n**Everyday example:** When you blow up a balloon and then let go without tying it, air rushes out of the opening. The escaping air pushes the balloon forward in the opposite direction. The same principle works for rockets, only the \u201cair\u201d is hot combustion gases and the \u201cballoon\u201d is a massive vehicle.\n\n**Key formula:**\n```\nF = m \u00b7 a\n```\n- \\(F\\): thrust or net force, unit newton (N)\n- \\(m\\): mass of the rocket, unit kilogram (kg)\n- \\(a\\): acceleration, unit metre per second squared (m/s\u00b2)\n\n**Check your understanding:** If a rocket of mass 20,000\u202fkg produces a thrust of 250,000\u202fN, what is its upward acceleration (ignore gravity for this calculation)?",
+      "ok": true
+    },
+    {
+      "mode": "challenge",
+      "model_used": "openai/gpt-oss-120b",
+      "fingerprint": "fp_69334c0be3",
+      "finish_reason": "stop",
+      "statuses": [
+        200
+      ],
+      "latency_ms": 2304,
+      "tokens": {
+        "input_tokens": 2595,
+        "output_tokens": 738,
+        "thoughts_tokens": 537
+      },
+      "schema_valid": true,
+      "parse_error": null,
+      "status": "answered",
+      "awaiting_student_attempt": true,
+      "hint_level": 1,
+      "citations": [
+        "NCERT-9SCI-2026-CH06-s6.6-003",
+        "ISRO-GSLV-svehicle-specifications-001"
+      ],
+      "citations_resolve_to_stored_chunks": true,
+      "citation_warnings": [],
+      "answer": "Think about the gases that exit the rocket nozzle. According to Newton's third law, what force does the rocket experience? How does this relate to the upward motion?\n\n**Hint:** The expelled gases exert a force on the rocket in one direction; the rocket exerts an equal and opposite force on the gases.",
+      "ok": true
+    },
+    {
+      "mode": "research",
+      "model_used": "openai/gpt-oss-120b",
+      "fingerprint": "fp_69334c0be3",
+      "finish_reason": "stop",
+      "statuses": [
+        200
+      ],
+      "latency_ms": 2392,
+      "tokens": {
+        "input_tokens": 2591,
+        "output_tokens": 804,
+        "thoughts_tokens": 321
+      },
+      "schema_valid": true,
+      "parse_error": null,
+      "status": "answered",
+      "awaiting_student_attempt": false,
+      "hint_level": 0,
+      "citations": [
+        "NCERT-9SCI-2026-CH06-s6.6-003",
+        "NASA-GRC-NEWTONS-LAWS-sexamples-of-inertia-involving-ae-001",
+        "ISRO-GSLV-svehicle-specifications-001"
+      ],
+      "citations_resolve_to_stored_chunks": true,
+      "citation_warnings": [],
+      "answer": "When a rocket\u2019s engine fires, it rapidly expels hot gases downwards. According to Newton\u2019s third law, every action has an equal and opposite reaction \u2013 the gases push down on the engine, and the engine pushes the rocket up with an equal\u2011magnitude force [[E1]]. This reaction force is called **thrust**. The thrust originates from the change in momentum of the exhaust gases (mass\u202f\u00d7\u202fvelocity) per unit time, which is the essence of Newton\u2019s second law [[E2]].\n\nThe thrust produced by an actual launch vehicle is large enough to overcome the rocket\u2019s weight and accelerate it upward. For example, the ISRO GSLV\u2019s cryogenic upper\u2011stage engine (CE\u20117.5) can generate a maximum thrust of about 75\u202fkN, while its first\u2011stage Vikas engine can produce up to 846\u202fkN [[E3]]. These forces, acting opposite to the expelled gases, lift the rocket off the launch pad and propel it into space.\n\nThus, a rocket moves upward because the engine creates a high\u2011speed stream of gases downward; the equal and opposite reaction force pushes the rocket upward, in full agreement with the Newtonian laws of motion.",
+      "ok": true
+    }
+  ],
+  "rewrite": {
+    "method": "rewritten",
+    "original": "How can it work without air?",
+    "query": "rocket propulsion without air",
+    "fallback_reason": null,
+    "model_used": "openai/gpt-oss-120b",
+    "attempts": 1,
+    "latency_ms": 635.6,
+    "input_tokens": 597,
+    "output_tokens": 168
+  }
+}

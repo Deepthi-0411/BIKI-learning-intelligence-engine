@@ -1,0 +1,1328 @@
+{
+  "generated_at": "20261208T022811Z",
+  "settings": {
+    "tau": 0.3,
+    "hybrid": true,
+    "fts_weight": 0.3,
+    "vector_weight": 1.0,
+    "rrf_k": 60,
+    "candidates": 20,
+    "expansion": true,
+    "expansion_below": 0.45,
+    "generation_model": "openai/gpt-oss-120b",
+    "embedding_model": "embed-v5.0-fast"
+  },
+  "pause_s": 40.0,
+  "runs": [
+    {
+      "key": "bus_inertia_P28",
+      "mode": "learn",
+      "question": "Why do passengers lurch forward when a moving bus stops suddenly?",
+      "status": "answered",
+      "awaiting_student_attempt": false,
+      "hint_level": 0,
+      "retrieval": {
+        "method": "hybrid",
+        "queries": [
+          "Why do passengers lurch forward when a moving bus stops suddenly?",
+          "inertia Newton's first law momentum mass deceleration force passengers lurch forward bus stops suddenly"
+        ],
+        "best_score": 0.5453,
+        "candidates": 43,
+        "fts_candidates": 34,
+        "gated_out": 14,
+        "kept": 5,
+        "grounded": true,
+        "chunks": [
+          {
+            "chunk_id": "NASA-GRC-NEWTONS-LAWS-sreview-newton-s-laws-of-motion-001",
+            "cosine": 0.5402,
+            "query": 1,
+            "vector_rank": 2,
+            "fts_rank": 1,
+            "rrf": 0.02105
+          },
+          {
+            "chunk_id": "NASA-GRC-NEWTONS-LAWS-san-object-at-rest-remains-at-res-001",
+            "cosine": 0.5453,
+            "query": 1,
+            "vector_rank": 1,
+            "fts_rank": 7,
+            "rrf": 0.02087
+          },
+          {
+            "chunk_id": "NCERT-9SCI-2026-CH06-s6.5-006",
+            "cosine": 0.4845,
+            "query": 1,
+            "vector_rank": 5,
+            "fts_rank": 3,
+            "rrf": 0.02015
+          },
+          {
+            "chunk_id": "NASA-GRC-NEWTONS-LAWS-sexamples-of-inertia-involving-ae-002",
+            "cosine": 0.5339,
+            "query": 1,
+            "vector_rank": 4,
+            "fts_rank": 14,
+            "rrf": 0.01968
+          },
+          {
+            "chunk_id": "NASA-GRC-NEWTONS-LAWS-sexamples-of-inertia-involving-ae-001",
+            "cosine": 0.5362,
+            "query": 1,
+            "vector_rank": 3,
+            "fts_rank": 19,
+            "rrf": 0.01967
+          }
+        ],
+        "expansion": {
+          "method": "expanded",
+          "query": "inertia Newton's first law momentum mass deceleration force passengers lurch forward bus stops suddenly",
+          "reason": null,
+          "trigger_below": 0.45,
+          "best_score_before": 0.2757207453250885,
+          "model_used": "openai/gpt-oss-120b",
+          "attempts": 1,
+          "latency_ms": 1866.8,
+          "input_tokens": 586,
+          "output_tokens": 269
+        }
+      },
+      "evidence": [
+        [
+          "E1",
+          "NASA-GRC-NEWTONS-LAWS-sreview-newton-s-laws-of-motion-001",
+          "supplementary_nasa",
+          0.54,
+          true
+        ],
+        [
+          "E2",
+          "NASA-GRC-NEWTONS-LAWS-san-object-at-rest-remains-at-res-001",
+          "supplementary_nasa",
+          0.545,
+          true
+        ],
+        [
+          "E3",
+          "NCERT-9SCI-2026-CH06-s6.5-006",
+          "ncert_textbook",
+          0.484,
+          false
+        ],
+        [
+          "E4",
+          "NASA-GRC-NEWTONS-LAWS-sexamples-of-inertia-involving-ae-002",
+          "supplementary_nasa",
+          0.534,
+          true
+        ],
+        [
+          "E5",
+          "NASA-GRC-NEWTONS-LAWS-sexamples-of-inertia-involving-ae-001",
+          "supplementary_nasa",
+          0.536,
+          false
+        ]
+      ],
+      "citations": [
+        [
+          "E1",
+          "NASA-GRC-NEWTONS-LAWS-sreview-newton-s-laws-of-motion-001",
+          "review-newton-s-laws-of-motion",
+          null
+        ],
+        [
+          "E2",
+          "NASA-GRC-NEWTONS-LAWS-san-object-at-rest-remains-at-res-001",
+          "an-object-at-rest-remains-at-res",
+          null
+        ],
+        [
+          "E4",
+          "NASA-GRC-NEWTONS-LAWS-sexamples-of-inertia-involving-ae-002",
+          "examples-of-inertia-involving-ae",
+          null
+        ]
+      ],
+      "citations_resolve_to_stored_chunks": true,
+      "claim_annotation_in_shown_text": false,
+      "warnings": [
+        "citation_added_from_text:E1"
+      ],
+      "model_used": "openai/gpt-oss-120b",
+      "attempts": 1,
+      "attempt_statuses": [
+        200
+      ],
+      "retry_wait_s": 0.0,
+      "rate_limit_last": {
+        "x-ratelimit-limit-requests": "1000",
+        "x-ratelimit-limit-tokens": "8000",
+        "x-ratelimit-remaining-requests": "898",
+        "x-ratelimit-remaining-tokens": "3573",
+        "x-ratelimit-reset-requests": "2h26m52.8s",
+        "x-ratelimit-reset-tokens": "33.202s"
+      },
+      "error_category": null,
+      "error_code": null,
+      "retry_after_s": null,
+      "repair_attempted": false,
+      "latency_ms": {
+        "embedding": 488.4,
+        "retrieval": 407.5,
+        "expansion": 1866.8,
+        "generation": 2930.8,
+        "repair": null,
+        "total": 5696.5
+      },
+      "tokens": {
+        "input": 3018,
+        "output": 1116,
+        "thoughts": 539
+      },
+      "answer": "### Why passengers lurch forward when a bus stops suddenly\n1. **What you already know**: When the bus is moving, you and everything inside are travelling at the same speed as the bus.\n2. **Inertia (Newton\u2019s First Law)** \u2013 An object will keep moving in a straight line at constant speed unless an unbalanced external force acts on it. Because no horizontal force is acting on you the instant the driver applies the brakes, you tend to continue moving forward with the bus\u2019s original speed[E2].\n3. **What actually happens**: The bus decelerates because a net backward force is applied by the brakes on the wheels. Your body, however, does not feel that backward force directly. The only horizontal force that can change your motion is the forward\u2011to\u2011backward force exerted by the seat belt or the seat. Until that force acts, you keep moving forward \u2013 you feel a sudden lurch.\n4. **Newton\u2019s Second Law** \u2013 To stop (or slow) you, a net force **F** must be applied:  \n   `F = m\u00b7a`\n   * **F** \u2013 force, measured in newtons (N)\\\n   * **m** \u2013 mass of the passenger, in kilograms (kg)\\\n   * **a** \u2013 acceleration (actually a deceleration here), in metres per second squared (m/s\u00b2)[E4].\n   The larger the passenger\u2019s mass, the larger the force required to bring them to rest in the same time.\n5. **Everyday picture**: Imagine holding a water bottle while the bus stops. The bottle slides forward on the seat because its inertia wants it to keep moving. If you quickly grab it (applying a force), you stop it.\n6. **Check\u2011for\u2011understanding**: *According to Newton\u2019s first law, why does a passenger continue moving forward when the bus brakes?*"
+    },
+    {
+      "key": "bus_starts_variant",
+      "mode": "learn",
+      "question": "Why does my body jerk backward when a stopped bus suddenly starts moving?",
+      "status": "answered",
+      "awaiting_student_attempt": false,
+      "hint_level": 0,
+      "retrieval": {
+        "method": "hybrid",
+        "queries": [
+          "Why does my body jerk backward when a stopped bus suddenly starts moving?",
+          "inertia, Newton's first law, unbalanced force, friction, acceleration body jerk backward stopped bus starts moving"
+        ],
+        "best_score": 0.5656,
+        "candidates": 45,
+        "fts_candidates": 31,
+        "gated_out": 18,
+        "kept": 5,
+        "grounded": true,
+        "chunks": [
+          {
+            "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.4-003",
+            "cosine": 0.3204,
+            "query": 0,
+            "vector_rank": 1,
+            "fts_rank": 3,
+            "rrf": 0.02116
+          },
+          {
+            "chunk_id": "NCERT-9SCI-2026-CH06-s6-at-a-glance-001",
+            "cosine": 0.5649,
+            "query": 1,
+            "vector_rank": 2,
+            "fts_rank": 2,
+            "rrf": 0.02097
+          },
+          {
+            "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-002",
+            "cosine": 0.3004,
+            "query": 0,
+            "vector_rank": 2,
+            "fts_rank": 7,
+            "rrf": 0.02061
+          },
+          {
+            "chunk_id": "NASA-GRC-NEWTONS-LAWS-sreview-newton-s-laws-of-motion-001",
+            "cosine": 0.5629,
+            "query": 1,
+            "vector_rank": 4,
+            "fts_rank": 1,
+            "rrf": 0.02054
+          },
+          {
+            "chunk_id": "NASA-GRC-NEWTONS-LAWS-san-object-at-rest-remains-at-res-001",
+            "cosine": 0.5656,
+            "query": 1,
+            "vector_rank": 1,
+            "fts_rank": 14,
+            "rrf": 0.02045
+          }
+        ],
+        "expansion": {
+          "method": "expanded",
+          "query": "inertia, Newton's first law, unbalanced force, friction, acceleration body jerk backward stopped bus starts moving",
+          "reason": null,
+          "trigger_below": 0.45,
+          "best_score_before": 0.32041287422180176,
+          "model_used": "openai/gpt-oss-120b",
+          "attempts": 1,
+          "latency_ms": 1592.0,
+          "input_tokens": 587,
+          "output_tokens": 380
+        }
+      },
+      "evidence": [
+        [
+          "E1",
+          "NCERT-9SCI-2026-CH04-s4.1.4-003",
+          "ncert_textbook",
+          0.32,
+          true
+        ],
+        [
+          "E2",
+          "NCERT-9SCI-2026-CH06-s6-at-a-glance-001",
+          "ncert_textbook",
+          0.565,
+          true
+        ],
+        [
+          "E3",
+          "NCERT-9SCI-2026-CH06-s6.6-002",
+          "ncert_textbook",
+          0.3,
+          false
+        ],
+        [
+          "E4",
+          "NASA-GRC-NEWTONS-LAWS-sreview-newton-s-laws-of-motion-001",
+          "supplementary_nasa",
+          0.563,
+          true
+        ],
+        [
+          "E5",
+          "NASA-GRC-NEWTONS-LAWS-san-object-at-rest-remains-at-res-001",
+          "supplementary_nasa",
+          0.566,
+          true
+        ]
+      ],
+      "citations": [
+        [
+          "E1",
+          "NCERT-9SCI-2026-CH04-s4.1.4-003",
+          "4.1.4",
+          55
+        ],
+        [
+          "E2",
+          "NCERT-9SCI-2026-CH06-s6-at-a-glance-001",
+          "6-at-a-glance",
+          112
+        ],
+        [
+          "E4",
+          "NASA-GRC-NEWTONS-LAWS-sreview-newton-s-laws-of-motion-001",
+          "review-newton-s-laws-of-motion",
+          null
+        ],
+        [
+          "E5",
+          "NASA-GRC-NEWTONS-LAWS-san-object-at-rest-remains-at-res-001",
+          "an-object-at-rest-remains-at-res",
+          null
+        ]
+      ],
+      "citations_resolve_to_stored_chunks": true,
+      "claim_annotation_in_shown_text": false,
+      "warnings": [
+        "generation_rejected: json_validate_failed (400)",
+        "schema_repair: failed_generation"
+      ],
+      "model_used": "openai/gpt-oss-120b",
+      "attempts": 2,
+      "attempt_statuses": [
+        400,
+        200
+      ],
+      "retry_wait_s": 0.0,
+      "rate_limit_last": {
+        "x-ratelimit-limit-requests": "1000",
+        "x-ratelimit-limit-tokens": "8000",
+        "x-ratelimit-remaining-requests": "895",
+        "x-ratelimit-remaining-tokens": "1655",
+        "x-ratelimit-reset-requests": "2h31m12s",
+        "x-ratelimit-reset-tokens": "47.587s"
+      },
+      "error_category": null,
+      "error_code": "json_validate_failed",
+      "retry_after_s": null,
+      "repair_attempted": true,
+      "latency_ms": {
+        "embedding": 783.4,
+        "retrieval": 504.1,
+        "expansion": 1592.0,
+        "generation": 3095.4,
+        "repair": 2423.7,
+        "total": 8406.1
+      },
+      "tokens": {
+        "input": 1209,
+        "output": 1782,
+        "thoughts": 1139
+      },
+      "answer": "**Step\u2011by\u2011step explanation**\n\n1. **What your body wants to do** \u2013 When the bus is at rest, every part of you (including the centre of mass) is also at rest.  According to Newton\u2019s first law, an object at rest stays at rest unless a net external force acts on it\u202f[ E2 ].  This tendency is called *inertia*\u202f[ E5 ].\n2. **What the bus does** \u2013 When the driver presses the accelerator, the bus\u2019s velocity changes from a lower value *u* to a higher value *v* in a short time *t*.  The average acceleration of the bus is given by \\(a = \\frac{v-u}{t}\\)\u202f[ E1 ].\n3. **Why you feel a backward jerk** \u2013 The bus is pulled forward by the frictional force between the floor and your shoes.  Your body, however, wants to keep its original state of rest (inertia).  Until the frictional force on your feet becomes large enough to accelerate you forward, the floor moves forward underneath you, so you feel as if you are being pushed backward.\n4. **Everyday example** \u2013 The same thing happens when a car suddenly accelerates from a traffic light: you feel pressed against the back of the seat.  If you stand in a moving train that starts, you instinctively lurch backward for the same reason.\n\n**Formula**\n\n- Average acceleration: \\(a = \\frac{\\Delta v}{\\Delta t}\\) where \\(\\Delta v = v-u\\) (change in velocity, m\u202fs\u207b\u00b9) and \\(\\Delta t\\) is the time interval (s).  The unit of *a* is metres per second squared (m\u202fs\u207b\u00b2).\n\n**Contemporary connection**\n\nSpacecraft also rely on Newton\u2019s first law \u2013 a satellite will keep moving in the same orbit until a thruster provides a net force to change its velocity, just as the bus needs a forward force to move you forward\u202f[ E4 ].\n\n**Check\u2011for\u2011understanding**\n\n*If a bus suddenly brakes, why do you feel thrown forward?*"
+    },
+    {
+      "key": "newton3",
+      "mode": "learn",
+      "question": "What does Newton's third law of motion say?",
+      "status": "answered",
+      "awaiting_student_attempt": false,
+      "hint_level": 0,
+      "retrieval": {
+        "method": "hybrid",
+        "queries": [
+          "What does Newton's third law of motion say?"
+        ],
+        "best_score": 0.6356,
+        "candidates": 28,
+        "fts_candidates": 20,
+        "gated_out": 5,
+        "kept": 5,
+        "grounded": true,
+        "chunks": [
+          {
+            "chunk_id": "NASA-GRC-NEWTONS-LAWS-sreview-newton-s-laws-of-motion-001",
+            "cosine": 0.6356,
+            "query": 0,
+            "vector_rank": 1,
+            "fts_rank": 1,
+            "rrf": 0.02131
+          },
+          {
+            "chunk_id": "NCERT-9SCI-2026-CH06-s6-at-a-glance-001",
+            "cosine": 0.6187,
+            "query": 0,
+            "vector_rank": 3,
+            "fts_rank": 3,
+            "rrf": 0.02063
+          },
+          {
+            "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-003",
+            "cosine": 0.6216,
+            "query": 0,
+            "vector_rank": 2,
+            "fts_rank": 20,
+            "rrf": 0.01988
+          },
+          {
+            "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-007",
+            "cosine": 0.6095,
+            "query": 0,
+            "vector_rank": 5,
+            "fts_rank": 11,
+            "rrf": 0.01961
+          },
+          {
+            "chunk_id": "NASA-WHAT-IS-A-ROCKET-sintro-002",
+            "cosine": 0.5365,
+            "query": 0,
+            "vector_rank": 7,
+            "fts_rank": 16,
+            "rrf": 0.01887
+          }
+        ],
+        "expansion": null
+      },
+      "evidence": [
+        [
+          "E1",
+          "NASA-GRC-NEWTONS-LAWS-sreview-newton-s-laws-of-motion-001",
+          "supplementary_nasa",
+          0.636,
+          true
+        ],
+        [
+          "E2",
+          "NCERT-9SCI-2026-CH06-s6-at-a-glance-001",
+          "ncert_textbook",
+          0.619,
+          true
+        ],
+        [
+          "E3",
+          "NCERT-9SCI-2026-CH06-s6.6-003",
+          "ncert_textbook",
+          0.622,
+          true
+        ],
+        [
+          "E4",
+          "NCERT-9SCI-2026-CH06-s6.6-007",
+          "ncert_textbook",
+          0.61,
+          true
+        ],
+        [
+          "E5",
+          "NASA-WHAT-IS-A-ROCKET-sintro-002",
+          "supplementary_nasa",
+          0.536,
+          true
+        ]
+      ],
+      "citations": [
+        [
+          "E1",
+          "NASA-GRC-NEWTONS-LAWS-sreview-newton-s-laws-of-motion-001",
+          "review-newton-s-laws-of-motion",
+          null
+        ],
+        [
+          "E2",
+          "NCERT-9SCI-2026-CH06-s6-at-a-glance-001",
+          "6-at-a-glance",
+          112
+        ],
+        [
+          "E3",
+          "NCERT-9SCI-2026-CH06-s6.6-003",
+          "6.6",
+          108
+        ],
+        [
+          "E4",
+          "NCERT-9SCI-2026-CH06-s6.6-007",
+          "6.6",
+          110
+        ],
+        [
+          "E5",
+          "NASA-WHAT-IS-A-ROCKET-sintro-002",
+          "intro",
+          null
+        ]
+      ],
+      "citations_resolve_to_stored_chunks": true,
+      "claim_annotation_in_shown_text": false,
+      "warnings": [],
+      "model_used": "openai/gpt-oss-120b",
+      "attempts": 1,
+      "attempt_statuses": [
+        200
+      ],
+      "retry_wait_s": 0.0,
+      "rate_limit_last": {
+        "x-ratelimit-limit-requests": "1000",
+        "x-ratelimit-limit-tokens": "8000",
+        "x-ratelimit-remaining-requests": "894",
+        "x-ratelimit-remaining-tokens": "2713",
+        "x-ratelimit-reset-requests": "2h32m38.4s",
+        "x-ratelimit-reset-tokens": "39.652s"
+      },
+      "error_category": null,
+      "error_code": null,
+      "retry_after_s": null,
+      "repair_attempted": false,
+      "latency_ms": {
+        "embedding": 0.6,
+        "retrieval": 121.6,
+        "expansion": null,
+        "generation": 2848.1,
+        "repair": null,
+        "total": 2971.5
+      },
+      "tokens": {
+        "input": 3074,
+        "output": 1061,
+        "thoughts": 401
+      },
+      "answer": "### Newton\u2019s Third Law of Motion\n1. **What the law says** \u2013 Whenever one object exerts a force on a second object, the second object **simultaneously** exerts a force on the first object that is **equal in magnitude and opposite in direction**.  \n2. **Why it matters** \u2013 Forces always occur in pairs; the two forces act on *different* objects, so each object may respond differently depending on its mass (see the bullet\u2011gun example).  \n3. **Everyday example** \u2013 If you stand on a skateboard and throw a heavy ball forward, you push the ball forward and the ball (and you) push you backward. Because you are heavier, you move only a little while the ball flies far.  \n4. **Formula** \u2013 \\(\\vec{F}_{AB} = -\\vec{F}_{BA}\\)\\n   - \\(\\vec{F}_{AB}\\): force exerted by object A on B (unit: newton, N)\\n   - \\(\\vec{F}_{BA}\\): force exerted by object B on A (unit: newton, N)\\n5. **Key points from the textbook**\\n   - The law applies to **all types of forces** \u2013 contact (e.g., push) and non\u2011contact (e.g., gravity) [E4].\\n   - Experimental verification with two spring balances shows the two forces have the same reading on their scales [E3].\\n   - The law is stated in the NCERT text as \u201cWhenever one object is exerting a force on a second object, the second object is simultaneously exerting an equal and opposite force on the first object\u201d [E2].\\n6. **Check your understanding** \u2013 *If you push a wall with a force of 10\u202fN, what is the force exerted by the wall on you?*"
+    },
+    {
+      "key": "rocket_vacuum",
+      "mode": "learn",
+      "question": "How can a rocket work in space when there is no air to push against?",
+      "status": "answered",
+      "awaiting_student_attempt": false,
+      "hint_level": 0,
+      "retrieval": {
+        "method": "hybrid",
+        "queries": [
+          "How can a rocket work in space when there is no air to push against?"
+        ],
+        "best_score": 0.6955,
+        "candidates": 27,
+        "fts_candidates": 20,
+        "gated_out": 7,
+        "kept": 5,
+        "grounded": true,
+        "chunks": [
+          {
+            "chunk_id": "NASA-GRC-ROCKET-THRUST-sthrust-equation-001",
+            "cosine": 0.6955,
+            "query": 0,
+            "vector_rank": 1,
+            "fts_rank": 4,
+            "rrf": 0.02108
+          },
+          {
+            "chunk_id": "NASA-WHAT-IS-A-ROCKET-sintro-001",
+            "cosine": 0.5725,
+            "query": 0,
+            "vector_rank": 3,
+            "fts_rank": 1,
+            "rrf": 0.02079
+          },
+          {
+            "chunk_id": "NASA-GRC-ROCKET-THRUST-EQ-sexit-pressure-001",
+            "cosine": 0.6877,
+            "query": 0,
+            "vector_rank": 2,
+            "fts_rank": 5,
+            "rrf": 0.02074
+          },
+          {
+            "chunk_id": "NASA-WHAT-IS-A-ROCKET-sintro-002",
+            "cosine": 0.5508,
+            "query": 0,
+            "vector_rank": 5,
+            "fts_rank": 2,
+            "rrf": 0.02022
+          },
+          {
+            "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-006",
+            "cosine": 0.5598,
+            "query": 0,
+            "vector_rank": 4,
+            "fts_rank": 9,
+            "rrf": 0.01997
+          }
+        ],
+        "expansion": null
+      },
+      "evidence": [
+        [
+          "E1",
+          "NASA-GRC-ROCKET-THRUST-sthrust-equation-001",
+          "supplementary_nasa",
+          0.696,
+          true
+        ],
+        [
+          "E2",
+          "NASA-WHAT-IS-A-ROCKET-sintro-001",
+          "supplementary_nasa",
+          0.573,
+          true
+        ],
+        [
+          "E3",
+          "NASA-GRC-ROCKET-THRUST-EQ-sexit-pressure-001",
+          "supplementary_nasa",
+          0.688,
+          false
+        ],
+        [
+          "E4",
+          "NASA-WHAT-IS-A-ROCKET-sintro-002",
+          "supplementary_nasa",
+          0.551,
+          true
+        ],
+        [
+          "E5",
+          "NCERT-9SCI-2026-CH06-s6.6-006",
+          "ncert_textbook",
+          0.56,
+          true
+        ]
+      ],
+      "citations": [
+        [
+          "E1",
+          "NASA-GRC-ROCKET-THRUST-sthrust-equation-001",
+          "thrust-equation",
+          null
+        ],
+        [
+          "E2",
+          "NASA-WHAT-IS-A-ROCKET-sintro-001",
+          "intro",
+          null
+        ],
+        [
+          "E4",
+          "NASA-WHAT-IS-A-ROCKET-sintro-002",
+          "intro",
+          null
+        ],
+        [
+          "E5",
+          "NCERT-9SCI-2026-CH06-s6.6-006",
+          "6.6",
+          109
+        ]
+      ],
+      "citations_resolve_to_stored_chunks": true,
+      "claim_annotation_in_shown_text": false,
+      "warnings": [],
+      "model_used": "openai/gpt-oss-120b",
+      "attempts": 1,
+      "attempt_statuses": [
+        200
+      ],
+      "retry_wait_s": 0.0,
+      "rate_limit_last": {
+        "x-ratelimit-limit-requests": "1000",
+        "x-ratelimit-limit-tokens": "8000",
+        "x-ratelimit-remaining-requests": "893",
+        "x-ratelimit-remaining-tokens": "3519",
+        "x-ratelimit-reset-requests": "2h34m4.8s",
+        "x-ratelimit-reset-tokens": "33.607s"
+      },
+      "error_category": null,
+      "error_code": null,
+      "retry_after_s": null,
+      "repair_attempted": false,
+      "latency_ms": {
+        "embedding": 0.2,
+        "retrieval": 116.7,
+        "expansion": null,
+        "generation": 2663.4,
+        "repair": null,
+        "total": 2780.6
+      },
+      "tokens": {
+        "input": 3083,
+        "output": 1081,
+        "thoughts": 376
+      },
+      "answer": "**Step\u2011by\u2011step explanation**\n1. **What you already know** \u2013 A moving object needs a force to change its speed. On Earth many vehicles (cars, propellers, jets) push against the air.\n2. **Rocket\u2019s special trick** \u2013 A rocket carries *both* the fuel and the oxidiser inside it, so it can create hot gases *without* any outside air. When these gases are expelled out of the nozzle, the rocket experiences an equal and opposite force that pushes it forward. This is exactly Newton\u2019s third law of motion \u2013 *for every action there is an equal and opposite reaction* [E4].\n3. **Why it works in a vacuum** \u2013 Because the reaction force comes from the rocket\u2019s own expelled mass, not from the surrounding air. The thrust\u2011producing equation for a rocket is:\n```\nF = \u1e41 V_e + A_e (p_e \u2013 p_0)\n```\n- **F** \u2013 thrust (N) \n- **\u1e41** \u2013 mass flow rate of exhaust (kg\u00b7s\u207b\u00b9) \n- **V_e** \u2013 exhaust velocity relative to the rocket (m\u00b7s\u207b\u00b9) \n- **A_e** \u2013 area of the nozzle exit (m\u00b2) \n- **p_e** \u2013 pressure of exhaust gases at the exit (Pa) \n- **p_0** \u2013 free\u2011stream (ambient) pressure (Pa) \nIn space the ambient pressure **p\u2080** is essentially zero, so the second term reduces to \\(A_e p_e\\). The first term (mass flow \u00d7 exhaust speed) provides thrust even when there is no surrounding air [E1].\n4. **Everyday analogy** \u2013 Imagine standing on a skateboard and throwing a heavy ball forward. The ball\u2019s forward push (action) makes you roll backward (reaction). The ball is like the rocket\u2019s exhaust; you don\u2019t need a floor or air to feel the push.\n5. **Real\u2011world link** \u2013 The Vikram lander of Chandrayaan\u20113 used its rocket engine to fire opposite to its motion, producing a force that slowed it down for a soft lunar landing. This demonstrates the same principle of thrust in an environment with negligible gravity and no air [E5].\n\n**Check\u2011for\u2011understanding**: If a rocket expels gas at a higher speed, what happens to the thrust it produces, and why does this still work in the vacuum of space?"
+    },
+    {
+      "key": "isro_example",
+      "mode": "research",
+      "question": "Give me an ISRO example.",
+      "status": "answered",
+      "awaiting_student_attempt": false,
+      "hint_level": 0,
+      "retrieval": {
+        "method": "hybrid",
+        "queries": [
+          "Give me an ISRO example."
+        ],
+        "best_score": 0.4775,
+        "candidates": 37,
+        "fts_candidates": 20,
+        "gated_out": 21,
+        "kept": 5,
+        "grounded": true,
+        "chunks": [
+          {
+            "chunk_id": "ISRO-LVM3-sabout-the-launch-vehicle-002",
+            "cosine": 0.448,
+            "query": 0,
+            "vector_rank": 2,
+            "fts_rank": 4,
+            "rrf": 0.02082
+          },
+          {
+            "chunk_id": "ISRO-CE20-VACUUM-IGNITION-sintro-001",
+            "cosine": 0.4353,
+            "query": 0,
+            "vector_rank": 3,
+            "fts_rank": 1,
+            "rrf": 0.02079
+          },
+          {
+            "chunk_id": "ISRO-PSLV-sstrap-on-boosters-001",
+            "cosine": 0.379,
+            "query": 0,
+            "vector_rank": 7,
+            "fts_rank": 14,
+            "rrf": 0.01898
+          },
+          {
+            "chunk_id": "ISRO-PSLV-ssecond-stage-ps2-001",
+            "cosine": 0.4775,
+            "query": 0,
+            "vector_rank": 1,
+            "fts_rank": null,
+            "rrf": 0.01639
+          },
+          {
+            "chunk_id": "ISRO-GSLV-svehicle-specifications-001",
+            "cosine": 0.4236,
+            "query": 0,
+            "vector_rank": 4,
+            "fts_rank": null,
+            "rrf": 0.01562
+          }
+        ],
+        "expansion": null
+      },
+      "evidence": [
+        [
+          "E1",
+          "ISRO-LVM3-sabout-the-launch-vehicle-002",
+          "supplementary_isro",
+          0.448,
+          true
+        ],
+        [
+          "E2",
+          "ISRO-CE20-VACUUM-IGNITION-sintro-001",
+          "supplementary_isro",
+          0.435,
+          true
+        ],
+        [
+          "E3",
+          "ISRO-PSLV-sstrap-on-boosters-001",
+          "supplementary_isro",
+          0.379,
+          true
+        ],
+        [
+          "E4",
+          "ISRO-PSLV-ssecond-stage-ps2-001",
+          "supplementary_isro",
+          0.477,
+          false
+        ],
+        [
+          "E5",
+          "ISRO-GSLV-svehicle-specifications-001",
+          "supplementary_isro",
+          0.424,
+          true
+        ]
+      ],
+      "citations": [
+        [
+          "E1",
+          "ISRO-LVM3-sabout-the-launch-vehicle-002",
+          "about-the-launch-vehicle",
+          null
+        ],
+        [
+          "E2",
+          "ISRO-CE20-VACUUM-IGNITION-sintro-001",
+          "intro",
+          null
+        ],
+        [
+          "E3",
+          "ISRO-PSLV-sstrap-on-boosters-001",
+          "strap-on-boosters",
+          null
+        ],
+        [
+          "E5",
+          "ISRO-GSLV-svehicle-specifications-001",
+          "vehicle-specifications",
+          null
+        ]
+      ],
+      "citations_resolve_to_stored_chunks": true,
+      "claim_annotation_in_shown_text": false,
+      "warnings": [],
+      "model_used": "openai/gpt-oss-120b",
+      "attempts": 1,
+      "attempt_statuses": [
+        200
+      ],
+      "retry_wait_s": 0.0,
+      "rate_limit_last": {
+        "x-ratelimit-limit-requests": "1000",
+        "x-ratelimit-limit-tokens": "8000",
+        "x-ratelimit-remaining-requests": "892",
+        "x-ratelimit-remaining-tokens": "3291",
+        "x-ratelimit-reset-requests": "2h35m31.2s",
+        "x-ratelimit-reset-tokens": "35.317s"
+      },
+      "error_category": null,
+      "error_code": null,
+      "retry_after_s": null,
+      "repair_attempted": false,
+      "latency_ms": {
+        "embedding": 0.2,
+        "retrieval": 84.0,
+        "expansion": null,
+        "generation": 6075.8,
+        "repair": null,
+        "total": 6160.8
+      },
+      "tokens": {
+        "input": 3314,
+        "output": 1958,
+        "thoughts": 1056
+      },
+      "answer": "One concrete ISRO example is the **Geosynchronous Satellite Launch Vehicle Mk\u202fIII (LVM3)**.  The rocket is **43.5\u202fm tall** and lifts off with a **gross mass of 640\u202ftonnes**[E1].  It uses **two solid\u2011propellant S200 strap\u2011on boosters** together with a liquid\u2011propellant core stage (L110) and a cryogenic upper stage (C25)[E1].  With this configuration LVM3 can place a **4000\u202fkg payload into a Geosynchronous Transfer Orbit**[E1].\n\nDuring the mission the two S200 boosters fire for about **134\u202fs**, after which they separate at **137\u202fs**; the core stage ignites about **113\u202fs** into flight[E1].  The payload fairing is jettisoned at an altitude of **115\u202fkm** around **217\u202fs**, and the cryogenic C25 stage ignites after the L110 burnout at **313\u202fs**, finally delivering the spacecraft to GTO at about **974\u202fs** after launch[E1].\n\nA related ISRO development is the **CE20 cryogenic engine** used on the upper stage.  In a vacuum\u2011ignition trial, the engine was shown to operate reliably at thrust levels **19\u202ft\u201322\u202ft** and to be capable of multiple in\u2011flight restarts, a key requirement for precise orbital insertion[E2].\n\nOther Indian launch vehicles illustrate similar principles: the **PSLV\u2011XL** is **44.4\u202fm tall** with a lift\u2011off mass of **320\u202ftonnes**[E3], while the **GSLV** stands **51.73\u202fm** tall and lifts off at **420\u202ftonnes**, using the indigenous cryogenic engine CE\u20117.5 with a maximum thrust of **75\u202fkN**[E5].\n\nThese rockets demonstrate how large forces generated by engines (thrust) accelerate massive vehicles, moving them from the launch pad to orbital speeds \u2013 a direct, real\u2011world illustration of the concepts of motion and force studied in Class\u202f9 physics."
+    },
+    {
+      "key": "distance_textbook",
+      "mode": "learn",
+      "question": "What is the difference between distance and displacement?",
+      "status": "answered",
+      "awaiting_student_attempt": false,
+      "hint_level": 0,
+      "retrieval": {
+        "method": "hybrid",
+        "queries": [
+          "What is the difference between distance and displacement?"
+        ],
+        "best_score": 0.6272,
+        "candidates": 27,
+        "fts_candidates": 20,
+        "gated_out": 6,
+        "kept": 5,
+        "grounded": true,
+        "chunks": [
+          {
+            "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.2-001",
+            "cosine": 0.6272,
+            "query": 0,
+            "vector_rank": 1,
+            "fts_rank": 3,
+            "rrf": 0.02116
+          },
+          {
+            "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.2-002",
+            "cosine": 0.5817,
+            "query": 0,
+            "vector_rank": 2,
+            "fts_rank": 2,
+            "rrf": 0.02097
+          },
+          {
+            "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.2-003",
+            "cosine": 0.5263,
+            "query": 0,
+            "vector_rank": 4,
+            "fts_rank": 1,
+            "rrf": 0.02054
+          },
+          {
+            "chunk_id": "NCERT-9SCI-2026-CH04-s4-at-a-glance-001",
+            "cosine": 0.5385,
+            "query": 0,
+            "vector_rank": 3,
+            "fts_rank": 5,
+            "rrf": 0.02049
+          },
+          {
+            "chunk_id": "NCERT-9SCI-2026-CH04-s4.4-001",
+            "cosine": 0.465,
+            "query": 0,
+            "vector_rank": 7,
+            "fts_rank": 7,
+            "rrf": 0.0194
+          }
+        ],
+        "expansion": null
+      },
+      "evidence": [
+        [
+          "E1",
+          "NCERT-9SCI-2026-CH04-s4.1.2-001",
+          "ncert_textbook",
+          0.627,
+          true
+        ],
+        [
+          "E2",
+          "NCERT-9SCI-2026-CH04-s4.1.2-002",
+          "ncert_textbook",
+          0.582,
+          true
+        ],
+        [
+          "E3",
+          "NCERT-9SCI-2026-CH04-s4.1.2-003",
+          "ncert_textbook",
+          0.526,
+          false
+        ],
+        [
+          "E4",
+          "NCERT-9SCI-2026-CH04-s4-at-a-glance-001",
+          "ncert_textbook",
+          0.538,
+          true
+        ],
+        [
+          "E5",
+          "NCERT-9SCI-2026-CH04-s4.4-001",
+          "ncert_textbook",
+          0.465,
+          false
+        ]
+      ],
+      "citations": [
+        [
+          "E1",
+          "NCERT-9SCI-2026-CH04-s4.1.2-001",
+          "4.1.2",
+          50
+        ],
+        [
+          "E2",
+          "NCERT-9SCI-2026-CH04-s4.1.2-002",
+          "4.1.2",
+          51
+        ],
+        [
+          "E4",
+          "NCERT-9SCI-2026-CH04-s4-at-a-glance-001",
+          "4-at-a-glance",
+          68
+        ]
+      ],
+      "citations_resolve_to_stored_chunks": true,
+      "claim_annotation_in_shown_text": false,
+      "warnings": [],
+      "model_used": "openai/gpt-oss-120b",
+      "attempts": 1,
+      "attempt_statuses": [
+        200
+      ],
+      "retry_wait_s": 0.0,
+      "rate_limit_last": {
+        "x-ratelimit-limit-requests": "1000",
+        "x-ratelimit-limit-tokens": "8000",
+        "x-ratelimit-remaining-requests": "891",
+        "x-ratelimit-remaining-tokens": "3367",
+        "x-ratelimit-reset-requests": "2h36m57.6s",
+        "x-ratelimit-reset-tokens": "34.747s"
+      },
+      "error_category": null,
+      "error_code": null,
+      "retry_after_s": null,
+      "repair_attempted": false,
+      "latency_ms": {
+        "embedding": 473.9,
+        "retrieval": 101.8,
+        "expansion": null,
+        "generation": 2640.0,
+        "repair": null,
+        "total": 3216.0
+      },
+      "tokens": {
+        "input": 3479,
+        "output": 978,
+        "thoughts": 298
+      },
+      "answer": "**Distance vs. Displacement**\n\n1. **What you already know** \u2013 Any moving object covers some ground. That ground can be described in two ways:\n   - **Distance** \u2013 only the length of the path travelled, no direction needed. It is a **scalar** quantity.\n   - **Displacement** \u2013 the straight\u2011line change in position from the start point to the end point. It needs both a magnitude **and** a direction, so it is a **vector**.\n\n2. **Text\u2011book definitions**\n   - *Distance* is the total length of the path followed by the object. The SI unit is the metre (m) and only the numerical value is required [E1].\n   - *Displacement* is the net change in position between two instants. Its description must include a direction, and its magnitude is the straight\u2011line distance between the initial and final positions, also measured in metres (m) [E1][E4].\n\n3. **Everyday example** \u2013 Imagine a child on a merry\u2011go\u2011round (Fig.\u202f4.22). After one full circle the child has travelled the circumference of the circle (distance = 2\u03c0R) but returns to the starting point, so the displacement is **zero** because the initial and final positions coincide. This illustrates how distance and displacement can differ dramatically.\n\n4. **Formula**\n   - **Displacement vector**: \\(\\vec{\u0394s}=\\vec{s}_{\\text{final}}-\\vec{s}_{\\text{initial}}\\)\n     - \\(\\vec{\u0394s}\\) \u2013 displacement vector (metres, m)\n     - \\(\\vec{s}_{\\text{final}}\\) \u2013 position vector at the final instant (m)\n     - \\(\\vec{s}_{\\text{initial}}\\) \u2013 position vector at the start instant (m)\n   - **Magnitude of displacement**: \\(|\\vec{\u0394s}| = \\text{straight\u2011line distance between the two points}\\) (m)\n   - **Distance** (no single formula, just the sum of all path segments): \\(d = \\sum \\text{segment lengths}\\) (m)\n\n5. **When are they equal?** If the motion is in a straight line and the object never turns back, the total distance travelled equals the magnitude of displacement [E2].\n\n---\n**Check your understanding:** If you walk 5\u202fm east, then 3\u202fm west, what is your total distance travelled and what is your displacement (magnitude and direction)?"
+    },
+    {
+      "key": "distance_everyday_P02",
+      "mode": "learn",
+      "question": "Difference between total path length covered and the straight-line change in position",
+      "status": "provider_error",
+      "awaiting_student_attempt": false,
+      "hint_level": 0,
+      "retrieval": {
+        "method": "hybrid",
+        "queries": [
+          "Difference between total path length covered and the straight-line change in position"
+        ],
+        "best_score": 0.3066,
+        "candidates": 25,
+        "fts_candidates": 20,
+        "gated_out": 23,
+        "kept": 2,
+        "grounded": true,
+        "chunks": [
+          {
+            "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.2-002",
+            "cosine": 0.3066,
+            "query": 0,
+            "vector_rank": 1,
+            "fts_rank": 9,
+            "rrf": 0.02074
+          },
+          {
+            "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.2-001",
+            "cosine": 0.3028,
+            "query": 0,
+            "vector_rank": 2,
+            "fts_rank": 14,
+            "rrf": 0.02018
+          }
+        ],
+        "expansion": {
+          "method": "failed",
+          "query": null,
+          "reason": "provider_error: rate_limited",
+          "trigger_below": 0.45,
+          "best_score_before": 0.3065640902427518,
+          "model_used": "openai/gpt-oss-120b",
+          "attempts": 1,
+          "latency_ms": 65.3,
+          "input_tokens": null,
+          "output_tokens": null
+        }
+      },
+      "evidence": [
+        [
+          "E1",
+          "NCERT-9SCI-2026-CH04-s4.1.2-002",
+          "ncert_textbook",
+          0.307,
+          false
+        ],
+        [
+          "E2",
+          "NCERT-9SCI-2026-CH04-s4.1.2-001",
+          "ncert_textbook",
+          0.303,
+          false
+        ]
+      ],
+      "citations": [],
+      "citations_resolve_to_stored_chunks": true,
+      "claim_annotation_in_shown_text": false,
+      "warnings": [
+        "expansion_failed: provider_error: rate_limited",
+        "generation_not_sent: rate_limit_cooldown"
+      ],
+      "model_used": null,
+      "attempts": 0,
+      "attempt_statuses": [],
+      "retry_wait_s": 0.0,
+      "rate_limit_last": null,
+      "error_category": "rate_limited",
+      "error_code": null,
+      "retry_after_s": 305.0,
+      "repair_attempted": false,
+      "latency_ms": {
+        "embedding": 0.2,
+        "retrieval": 139.6,
+        "expansion": 65.3,
+        "generation": null,
+        "repair": null,
+        "total": 205.7
+      },
+      "tokens": {
+        "input": null,
+        "output": null,
+        "thoughts": null
+      },
+      "answer": "The tutor model is busy or unavailable right now, so this question was not answered. Please try again in a moment."
+    },
+    {
+      "key": "offtopic_ohm",
+      "mode": "learn",
+      "question": "Explain Ohm's law for an electric circuit",
+      "status": "provider_error",
+      "awaiting_student_attempt": false,
+      "hint_level": 0,
+      "retrieval": {
+        "method": "hybrid",
+        "queries": [
+          "Explain Ohm's law for an electric circuit"
+        ],
+        "best_score": 0.3082,
+        "candidates": 32,
+        "fts_candidates": 20,
+        "gated_out": 30,
+        "kept": 2,
+        "grounded": true,
+        "chunks": [
+          {
+            "chunk_id": "NCERT-9SCI-2026-CH06-s6-at-a-glance-001",
+            "cosine": 0.307,
+            "query": 0,
+            "vector_rank": 2,
+            "fts_rank": 4,
+            "rrf": 0.02082
+          },
+          {
+            "chunk_id": "NCERT-9SCI-2026-CH06-s6.5-004",
+            "cosine": 0.3082,
+            "query": 0,
+            "vector_rank": 1,
+            "fts_rank": 15,
+            "rrf": 0.02039
+          }
+        ],
+        "expansion": {
+          "method": "failed",
+          "query": null,
+          "reason": "provider_error: rate_limited",
+          "trigger_below": 0.45,
+          "best_score_before": 0.3082162233655521,
+          "model_used": null,
+          "attempts": 0,
+          "latency_ms": 0.2,
+          "input_tokens": null,
+          "output_tokens": null
+        }
+      },
+      "evidence": [
+        [
+          "E1",
+          "NCERT-9SCI-2026-CH06-s6-at-a-glance-001",
+          "ncert_textbook",
+          0.307,
+          false
+        ],
+        [
+          "E2",
+          "NCERT-9SCI-2026-CH06-s6.5-004",
+          "ncert_textbook",
+          0.308,
+          false
+        ]
+      ],
+      "citations": [],
+      "citations_resolve_to_stored_chunks": true,
+      "claim_annotation_in_shown_text": false,
+      "warnings": [
+        "expansion_failed: provider_error: rate_limited",
+        "generation_not_sent: rate_limit_cooldown"
+      ],
+      "model_used": null,
+      "attempts": 0,
+      "attempt_statuses": [],
+      "retry_wait_s": 0.0,
+      "rate_limit_last": null,
+      "error_category": "rate_limited",
+      "error_code": null,
+      "retry_after_s": 264.9,
+      "repair_attempted": false,
+      "latency_ms": {
+        "embedding": 0.3,
+        "retrieval": 105.6,
+        "expansion": 0.2,
+        "generation": null,
+        "repair": null,
+        "total": 106.7
+      },
+      "tokens": {
+        "input": null,
+        "output": null,
+        "thoughts": null
+      },
+      "answer": "The tutor model is busy or unavailable right now, so this question was not answered. Please try again in a moment."
+    },
+    {
+      "key": "bus_challenge",
+      "mode": "challenge",
+      "question": "Why do passengers lurch forward when a moving bus stops suddenly?",
+      "status": "provider_error",
+      "awaiting_student_attempt": false,
+      "hint_level": 0,
+      "retrieval": {
+        "method": "hybrid",
+        "queries": [
+          "Why do passengers lurch forward when a moving bus stops suddenly?"
+        ],
+        "best_score": 0.2757,
+        "candidates": 29,
+        "fts_candidates": 20,
+        "gated_out": 29,
+        "kept": 0,
+        "grounded": false,
+        "chunks": [],
+        "expansion": {
+          "method": "failed",
+          "query": null,
+          "reason": "provider_error: rate_limited",
+          "trigger_below": 0.45,
+          "best_score_before": 0.2757207453250885,
+          "model_used": null,
+          "attempts": 0,
+          "latency_ms": 0.3,
+          "input_tokens": null,
+          "output_tokens": null
+        }
+      },
+      "evidence": [],
+      "citations": [],
+      "citations_resolve_to_stored_chunks": true,
+      "claim_annotation_in_shown_text": false,
+      "warnings": [
+        "expansion_failed: provider_error: rate_limited",
+        "generation_not_sent: rate_limit_cooldown"
+      ],
+      "model_used": null,
+      "attempts": 0,
+      "attempt_statuses": [],
+      "retry_wait_s": 0.0,
+      "rate_limit_last": null,
+      "error_category": "rate_limited",
+      "error_code": null,
+      "retry_after_s": 224.8,
+      "repair_attempted": false,
+      "latency_ms": {
+        "embedding": 0.1,
+        "retrieval": 123.6,
+        "expansion": 0.3,
+        "generation": null,
+        "repair": null,
+        "total": 124.5
+      },
+      "tokens": {
+        "input": null,
+        "output": null,
+        "thoughts": null
+      },
+      "answer": "The tutor model is busy or unavailable right now, so this question was not answered. Please try again in a moment."
+    },
+    {
+      "key": "bus_research",
+      "mode": "research",
+      "question": "Why do passengers lurch forward when a moving bus stops suddenly?",
+      "status": "provider_error",
+      "awaiting_student_attempt": false,
+      "hint_level": 0,
+      "retrieval": {
+        "method": "hybrid",
+        "queries": [
+          "Why do passengers lurch forward when a moving bus stops suddenly?"
+        ],
+        "best_score": 0.2757,
+        "candidates": 29,
+        "fts_candidates": 20,
+        "gated_out": 29,
+        "kept": 0,
+        "grounded": false,
+        "chunks": [],
+        "expansion": {
+          "method": "failed",
+          "query": null,
+          "reason": "provider_error: rate_limited",
+          "trigger_below": 0.45,
+          "best_score_before": 0.2757207453250885,
+          "model_used": null,
+          "attempts": 0,
+          "latency_ms": 0.2,
+          "input_tokens": null,
+          "output_tokens": null
+        }
+      },
+      "evidence": [],
+      "citations": [],
+      "citations_resolve_to_stored_chunks": true,
+      "claim_annotation_in_shown_text": false,
+      "warnings": [
+        "expansion_failed: provider_error: rate_limited",
+        "generation_not_sent: rate_limit_cooldown"
+      ],
+      "model_used": null,
+      "attempts": 0,
+      "attempt_statuses": [],
+      "retry_wait_s": 0.0,
+      "rate_limit_last": null,
+      "error_category": "rate_limited",
+      "error_code": null,
+      "retry_after_s": 184.7,
+      "repair_attempted": false,
+      "latency_ms": {
+        "embedding": 0.2,
+        "retrieval": 94.9,
+        "expansion": 0.2,
+        "generation": null,
+        "repair": null,
+        "total": 95.9
+      },
+      "tokens": {
+        "input": null,
+        "output": null,
+        "thoughts": null
+      },
+      "answer": "The tutor model is busy or unavailable right now, so this question was not answered. Please try again in a moment."
+    }
+  ]
+}
