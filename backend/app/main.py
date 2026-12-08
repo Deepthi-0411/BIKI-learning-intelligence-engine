@@ -26,7 +26,7 @@ from app.core.config import Settings, get_settings
 from app.core.logging import configure_logging
 from app.database.session import build_engine, build_ready_engine, build_session_factory
 from app.schemas.health import ModelCheckResult, ModelsResponse
-from app.services.gemini_client import check_models
+from app.services.model_check import check_models
 
 logger = logging.getLogger("app")
 
@@ -38,22 +38,28 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         logger.info(
-            "starting %s %s (env=%s, db=%s, generation_model=%s, embedding_model=%s/%dd, "
-            "gemini_key_configured=%s)",
+            "starting %s %s (env=%s, db=%s, primary=%s/%s, fallback=%s, embedding_model=%s/%dd, "
+            "groq_key_configured=%s, openai_key_configured=%s, gemini_key_configured=%s, "
+            "cohere_key_configured=%s)",
             settings.app_name,
             __version__,
             settings.app_env,
             settings.database_url_for_logs(),
-            settings.gemini_model,
-            settings.gemini_embedding_model,
-            settings.embedding_dimensions,
+            settings.primary_generation_provider,
+            settings.generation_model_for(settings.primary_generation_provider),
+            settings.generation_fallback_provider,
+            settings.cohere_embedding_model,
+            settings.cohere_embedding_dimensions,
+            settings.groq_key_configured,
+            settings.openai_key_configured,
             settings.gemini_key_configured,
+            settings.cohere_key_configured,
             extra={"event": "startup"},
         )
         task = None
-        if settings.gemini_startup_check:
+        if settings.provider_startup_check:
             app.state.model_check = ModelsResponse(status="pending")
-            # In the background: a slow or failing Gemini API must not delay or block startup.
+            # In the background: a slow or failing provider API must not delay or block startup.
             task = asyncio.create_task(_check_models(app, settings))
         yield
         if task is not None:
@@ -67,7 +73,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         title="B.I.K.I. Academic AI API",
         version=__version__,
         description="Context-aware academic tutor for CBSE/NCERT Class 9 Physics. "
-        "Health (incl. Gemini model check), students, sessions, the historical/live conversation "
+        "Health (incl. generation / Cohere model checks), students, sessions, the historical/live "
+        "conversation "
         "timeline, live tutoring messages with diagnostics, and source provenance.",
         lifespan=lifespan,
     )
@@ -111,8 +118,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
 async def _check_models(app: FastAPI, settings: Settings) -> None:
     checks = await asyncio.to_thread(check_models, settings)
-    # The candidate model is informational: it never serves answers, so it cannot fail the check.
-    ok = all(c.ok for c in checks if c.role != "candidate")
+    generation_ok = any(c.ok for c in checks if c.role == "generation")
+    embedding_ok = all(c.ok for c in checks if c.role == "embedding")
+    ok = generation_ok and embedding_ok
     app.state.model_check = ModelsResponse(
         status="ok" if ok else "failed",
         checked_at=datetime.now(UTC).replace(microsecond=0).isoformat(),
@@ -122,7 +130,7 @@ async def _check_models(app: FastAPI, settings: Settings) -> None:
         logging.INFO if ok else logging.WARNING,
         "model check %s: %s",
         "ok" if ok else "FAILED",
-        ", ".join(f"{c.role}={c.model_id}->{c.resolved_name or c.error}" for c in checks),
+        ", ".join(f"{c.provider}/{c.role}={c.model_id}->{c.resolved_name or c.error}" for c in checks),
         extra={"event": "model_check"},
     )
 

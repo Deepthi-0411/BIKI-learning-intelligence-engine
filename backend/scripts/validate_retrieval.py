@@ -7,11 +7,21 @@ Usage (from backend/):
                                                                  # re-chunk in memory at each target
                                                                  # size and compare (no DB writes)
     uv run python -m scripts.validate_retrieval --min-recall 0.9 # exit 1 below this recall@5
+    uv run python -m scripts.validate_retrieval --evidence       # the evidence the tutor would use:
+                                                                 # hybrid search, tau gate and the
+                                                                 # concept query (REAL Groq calls)
+    uv run python -m scripts.validate_retrieval --evidence --no-expansion
 
 Metrics, over answerable probes: recall@5 (at least one relevant chunk in the top 5), hit@1,
 MRR@5 and precision@5 (share of the top 5 that is relevant). For tau, the best score of each
 answerable probe is compared with the best score of each off-topic probe.
-Embeddings are real Gemini embeddings (cached on disk, so re-runs are free).
+With ``--evidence`` the metrics are computed on what passes the tau gate, as the tutor would use
+it (RETRIEVAL_* settings: hybrid fusion, weights, concept query): a probe with no evidence counts
+as a miss ("refused"), and an off-topic probe with any evidence as "admitted". Each concept query
+is a real Groq request (``--pause-s`` between them, for the tokens-per-minute limit).
+Embeddings are real embeddings of the configured model (cached on disk, so re-runs are free).
+Probes marked `added:` were added after the Gemini baseline; results are reported for all probes
+and for the baseline set alone, so models can be compared on the same probes.
 A JSON report is written to evaluation/results/.
 
 Exit codes: 0 ok · 1 recall below --min-recall · 2 configuration error.
@@ -23,6 +33,7 @@ import argparse
 import json
 import statistics
 import sys
+import time
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -37,10 +48,13 @@ from app.core.config import BACKEND_DIR, Settings
 from app.database.session import build_engine, build_session_factory
 from app.ingestion.chunker import DEFAULT_OVERLAP_TOKENS, DEFAULT_TARGET_TOKENS, ChunkConfig
 from app.ingestion.db_loader import embedding_title
-from app.ingestion.embedder import EmbeddingError, GeminiEmbedder
+from app.ingestion.embedder import CohereEmbedder, EmbeddingError
 from app.ingestion.manifest import load_manifest
 from app.ingestion.pipeline import MissingSourceFile, build_chunks
-from app.retrieval.retriever import EmbeddingConfigMismatch, search
+from app.retrieval.retriever import EmbeddingConfigMismatch, FusionConfig, search, select_evidence
+from app.services.deadline import Deadline
+from app.services.groq_client import GroqClient
+from app.services.query_expander import QueryExpander
 
 PROBES_PATH = BACKEND_DIR / "evaluation" / "retrieval_probes.yaml"
 RESULTS_DIR = BACKEND_DIR / "evaluation" / "results"
@@ -53,6 +67,7 @@ class Probe:
     query: str
     relevant: tuple[str, ...]
     off_topic: bool
+    added: str | None = None  # date the probe was added after the M4 (Gemini) baseline
 
 
 @dataclass(frozen=True)
@@ -66,7 +81,13 @@ class Hit:
 def load_probes(path: Path = PROBES_PATH) -> list[Probe]:
     data = yaml.safe_load(path.read_text(encoding="utf-8"))
     probes = [
-        Probe(p["id"], p["query"], tuple(p.get("relevant", [])), bool(p.get("off_topic", False)))
+        Probe(
+            p["id"],
+            p["query"],
+            tuple(p.get("relevant", [])),
+            bool(p.get("off_topic", False)),
+            str(p["added"]) if p.get("added") else None,
+        )
         for p in data["probes"]
     ]
     for p in probes:
@@ -160,7 +181,7 @@ def suggest_threshold(answerable: list[float], off_topic: list[float]) -> dict:
 
 
 def rank_from_database(
-    settings: Settings, embedder: GeminiEmbedder, probes: list[Probe]
+    settings: Settings, embedder: CohereEmbedder, probes: list[Probe]
 ) -> dict[str, list[Hit]]:
     engine = build_engine(settings)
     try:
@@ -184,7 +205,7 @@ def rank_from_database(
 
 
 def rank_in_memory(
-    embedder: GeminiEmbedder, probes: list[Probe], config: ChunkConfig, out: Callable[[str], None]
+    embedder: CohereEmbedder, probes: list[Probe], config: ChunkConfig, out: Callable[[str], None]
 ) -> dict[str, list[Hit]]:
     """Chunk every source with ``config``, embed (cached) and rank by cosine similarity."""
     docs: list[tuple[Hit, list[float]]] = []
@@ -207,10 +228,109 @@ def rank_in_memory(
     return ranked
 
 
+def fusion_config(settings: Settings) -> FusionConfig:
+    return FusionConfig(
+        candidates=settings.retrieval_candidates,
+        rrf_k=settings.retrieval_rrf_k,
+        vector_weight=settings.retrieval_vector_weight,
+        fts_weight=settings.retrieval_fts_weight,
+        use_fts=settings.retrieval_hybrid,
+    )
+
+
+def rank_evidence(
+    settings: Settings,
+    embedder: CohereEmbedder,
+    probes: list[Probe],
+    *,
+    expand: bool,
+    pause_s: float,
+    out: Callable[[str], None],
+) -> tuple[dict[str, list[Hit]], dict[str, dict]]:
+    """The tutor's first-turn retrieval for each probe: what passes the gate, in prompt order."""
+    config = fusion_config(settings)
+    tau, below = settings.retrieval_min_score, settings.retrieval_expansion_below
+    expander = QueryExpander(settings, GroqClient(settings)) if expand else None
+    engine = build_engine(settings)
+    ranked: dict[str, list[Hit]] = {}
+    info: dict[str, dict] = {}
+    try:
+        with build_session_factory(engine)() as db:
+
+            def select(variants: list[tuple[str, list[float]]]):
+                return select_evidence(
+                    db,
+                    variants,
+                    embedding_model=embedder.model,
+                    embedding_dim=embedder.dimensions,
+                    config=config,
+                    min_score=tau,
+                    top_k=TOP_K,
+                )
+
+            for p in probes:
+                variants = [(p.query, embedder.embed_query(p.query))]
+                sel = select(variants)
+                own_best = sel.best_score(0)
+                entry: dict = {"own_best": round(own_best, 4) if own_best is not None else None}
+                if expander is not None and own_best is not None and own_best < below:
+                    time.sleep(pause_s)
+                    e = expander.expand(p.query, own_best, Deadline(settings.tutor_request_deadline_s))
+                    entry["expansion"] = e.model_dump(
+                        include={"method", "query", "reason", "latency_ms", "input_tokens", "output_tokens"}
+                    )
+                    out(f"  {p.id} concept query: {e.method} {e.query or e.reason or ''}")
+                    if e.method == "expanded" and e.query:
+                        variants.append((e.query, embedder.embed_query(e.query)))
+                        sel = select(variants)
+                entry.update(evidence=sel.details, fts_candidates=sel.fts_candidates, gated_out=sel.gated_out)
+                info[p.id] = entry
+                ranked[p.id] = [Hit(c.chunk_id, c.source_id, tuple(c.sections), c.score) for c in sel.kept]
+            db.rollback()
+    finally:
+        engine.dispose()
+    return ranked, info
+
+
+def evaluate_evidence(probes: list[Probe], evidence: dict[str, list[Hit]], info: dict[str, dict]) -> dict:
+    answerable = [p for p in probes if not p.off_topic]
+    per_probe, ranks, precision = [], [], 0
+    for p in probes:
+        flags = [is_relevant(h, p.relevant) for h in evidence[p.id]] if not p.off_topic else []
+        rank = next((i for i, ok in enumerate(flags, 1) if ok), None)
+        if not p.off_topic:
+            ranks.append(rank)
+            precision += sum(flags)
+        per_probe.append({"id": p.id, "off_topic": p.off_topic, "first_relevant_rank": rank, **info[p.id]})
+    found = [r for r in ranks if r is not None]
+    n = len(answerable)
+    return {
+        "mode": "evidence",
+        "answerable_probes": n,
+        "off_topic_probes": len(probes) - n,
+        "recall_at_5": round(len(found) / n, 4),
+        "hit_at_1": round(sum(1 for r in found if r == 1) / n, 4),
+        "mrr_at_5": round(sum(1 / r for r in found) / n, 4),
+        "precision_at_5": round(precision / (TOP_K * n), 4),
+        "refused": [p.id for p in answerable if not evidence[p.id]],
+        "misses": [p.id for p, r in zip(answerable, ranks, strict=True) if r is None and evidence[p.id]],
+        "off_topic_admitted": [p.id for p in probes if p.off_topic and evidence[p.id]],
+        "expanded": [p.id for p in probes if (info[p.id].get("expansion") or {}).get("method") == "expanded"],
+        "probes": per_probe,
+    }
+
+
 # --------------------------------------------------------------------------- CLI
 
 
 def _summary(label: str, r: dict) -> str:
+    if r.get("mode") == "evidence":
+        return (
+            f"{label:<14} recall@5 {r['recall_at_5']:.3f}  hit@1 {r['hit_at_1']:.3f}  "
+            f"MRR@5 {r['mrr_at_5']:.3f}  P@5 {r['precision_at_5']:.3f}  "
+            f"refused {r['refused']}  wrong evidence {r['misses']}  "
+            f"off-topic admitted {r['off_topic_admitted']}  concept queries {r['expanded']}"
+        )
     t = r["threshold"]
     tau = f"tau {t['tau']} ({'separable' if t['separable'] else str(t['errors']) + ' errors'})"
     return (
@@ -228,11 +348,14 @@ def main(argv: list[str] | None = None, out: Callable[[str], None] = print) -> i
     parser.add_argument("--overlap-tokens", type=int, default=DEFAULT_OVERLAP_TOKENS)
     parser.add_argument("--min-recall", type=float, default=None)
     parser.add_argument("--no-report", action="store_true", help="do not write the JSON report")
+    parser.add_argument("--evidence", action="store_true", help="metrics on the gated evidence (see above)")
+    parser.add_argument("--no-expansion", action="store_true", help="with --evidence: no concept query")
+    parser.add_argument("--pause-s", type=float, default=6.0, help="pause before each concept query")
     args = parser.parse_args(argv)
 
     settings = Settings()
     try:
-        embedder = GeminiEmbedder(settings)
+        embedder = CohereEmbedder(settings)
     except EmbeddingError as exc:
         out(f"CONFIG ERROR: {exc}")
         return 2
@@ -241,12 +364,28 @@ def main(argv: list[str] | None = None, out: Callable[[str], None] = print) -> i
 
     results: dict[str, dict] = {}
     try:
-        if args.sweep:
+        if args.evidence:
+            expand = settings.retrieval_expansion and not args.no_expansion
+            if expand and not settings.groq_key_configured:
+                out("CONFIG ERROR: the concept query needs GROQ_API_KEY (or pass --no-expansion)")
+                return 2
+            ranked, info = rank_evidence(
+                settings, embedder, probes, expand=expand, pause_s=args.pause_s, out=out
+            )
+            results["evidence"] = evaluate_evidence(probes, ranked, info)
+            baseline = [p for p in probes if p.added is None]
+            if len(baseline) < len(probes):
+                results["evidence_baseline_probes"] = evaluate_evidence(baseline, ranked, info)
+        elif args.sweep:
             for target in args.sweep:
                 config = ChunkConfig(target_tokens=target, overlap_tokens=args.overlap_tokens)
                 results[f"chunks_{target}"] = evaluate(probes, rank_in_memory(embedder, probes, config, out))
         else:
-            results["database"] = evaluate(probes, rank_from_database(settings, embedder, probes))
+            ranked = rank_from_database(settings, embedder, probes)
+            results["database"] = evaluate(probes, ranked)
+            baseline = [p for p in probes if p.added is None]
+            if len(baseline) < len(probes):
+                results["database_baseline_probes"] = evaluate(baseline, ranked)
     except (MissingSourceFile, EmbeddingConfigMismatch, EmbeddingError) as exc:
         out(f"ERROR: {type(exc).__name__}: {exc}")
         return 2
@@ -258,7 +397,8 @@ def main(argv: list[str] | None = None, out: Callable[[str], None] = print) -> i
     if not args.no_report:
         RESULTS_DIR.mkdir(parents=True, exist_ok=True)
         stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
-        name = f"retrieval_{'sweep' if args.sweep else 'database'}_{stamp}.json"
+        kind = "evidence" if args.evidence else "sweep" if args.sweep else "database"
+        name = f"retrieval_{kind}_{stamp}.json"
         report = {
             "generated_at": stamp,
             "embedding_model": embedder.model,
@@ -271,6 +411,14 @@ def main(argv: list[str] | None = None, out: Callable[[str], None] = print) -> i
             "overlap_tokens": args.overlap_tokens,
             "results": results,
         }
+        if args.evidence:
+            report["retrieval_settings"] = {
+                "threshold": settings.retrieval_min_score,
+                "fusion": fusion_config(settings).__dict__,
+                "expansion": settings.retrieval_expansion and not args.no_expansion,
+                "expansion_below": settings.retrieval_expansion_below,
+                "generation_model": settings.groq_generation_model,
+            }
         (RESULTS_DIR / name).write_text(json.dumps(report, indent=2), encoding="utf-8")
         out(f"report: evaluation/results/{name}")
 

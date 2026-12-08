@@ -1,7 +1,7 @@
 """Turn a follow-up message into a standalone retrieval query (architecture §4 step 5).
 
 "How can it work without air?" after a turn about rockets must retrieve rocket-propulsion
-evidence, not generic "air" chunks. With history, one small Gemini call (JSON) returns either
+evidence, not generic "air" chunks. With history, one small Groq call (JSON) returns either
 ``self_contained`` (use the message as it is) or a rewritten query. The answer itself is still
 generated from the student's original words.
 
@@ -22,15 +22,16 @@ from collections.abc import Sequence
 from app.core.config import Settings
 from app.schemas.tutor import RewriteDiagnostics
 from app.services.deadline import Deadline
-from app.services.gemini_client import GeminiClient, ProviderError
+from app.services.generation_router import GenerationProvider
 from app.services.prompt_builder import REWRITE_SCHEMA, Turn, build_rewrite_prompt
+from app.services.provider_http import ProviderError
 
 logger = logging.getLogger(__name__)
 MAX_QUERY_CHARS = 300
 
 
 class QueryRewriter:
-    def __init__(self, settings: Settings, llm: GeminiClient) -> None:
+    def __init__(self, settings: Settings, llm: GenerationProvider) -> None:
         self.settings = settings
         self.llm = llm
 
@@ -61,6 +62,9 @@ class QueryRewriter:
                 contents=contents,
                 response_json_schema=dict(REWRITE_SCHEMA),
                 deadline=budget,
+                schema_name="retrieval_query",
+                max_attempts=1,
+                max_completion_tokens=512,
             )
         except ProviderError as exc:
             return fallback(

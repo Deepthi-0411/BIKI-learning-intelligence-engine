@@ -8,9 +8,10 @@ from dataclasses import dataclass
 
 from pydantic import ValidationError
 
-from app.schemas.tutor import TutorLLMOutput
+from app.schemas.tutor import LLM_OUTPUT_JSON_SCHEMA, TutorLLMOutput
 
 _FENCE = re.compile(r"^\s*```(?:json)?\s*(.*?)\s*```\s*$", re.S)
+_REQUIRED_FIELDS = frozenset(LLM_OUTPUT_JSON_SCHEMA["required"])
 
 
 @dataclass(frozen=True)
@@ -30,9 +31,13 @@ def parse_output(text: str) -> ParseResult:
     if not isinstance(data, dict):
         return ParseResult(None, f"expected a JSON object, got {type(data).__name__}")
     try:
-        return ParseResult(TutorLLMOutput.model_validate(data), None)
+        output = TutorLLMOutput.model_validate(data)
     except ValidationError as exc:
         problems = "; ".join(
             f"{'.'.join(map(str, e['loc'])) or 'root'}: {e['msg']}" for e in exc.errors()[:8]
         )
         return ParseResult(None, f"schema mismatch: {problems}")
+    missing = sorted(_REQUIRED_FIELDS - data.keys())
+    if missing:
+        return ParseResult(None, f"missing required fields: {', '.join(missing)}")
+    return ParseResult(output, None)

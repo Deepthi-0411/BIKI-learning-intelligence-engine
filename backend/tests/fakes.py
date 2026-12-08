@@ -1,13 +1,23 @@
-"""Test doubles for the Gemini embedding client. Deterministic, offline, no API key needed."""
+"""Test doubles for the Groq and Cohere APIs. Deterministic, offline, no API key needed.
+
+Both are ``httpx.MockTransport`` endpoints that answer with the documented JSON shapes, so the
+real clients (request building, retries, deadlines, parsing, diagnostics) run unchanged; only
+the network is replaced. These are mocked tests, not evidence of real-model behaviour.
+"""
 
 from __future__ import annotations
 
 import hashlib
+import json
 import re
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
+import httpx
+
 DIM = 768
+TEST_KEY = "test-key-not-real"
 
 
 def bag_of_words_vector(text: str, dim: int = DIM) -> list[float]:
@@ -21,230 +31,238 @@ def bag_of_words_vector(text: str, dim: int = DIM) -> list[float]:
 
 
 @dataclass
-class _Embedding:
-    values: list[float]
+class HttpError:
+    """A scripted error response: status, headers (e.g. retry-after) and an error type."""
+
+    code: int
+    headers: dict[str, str] = field(default_factory=dict)
+    error_type: str = "scripted_error"
+    error_code: str | None = None  # Groq's error.code, e.g. json_validate_failed
+    message: str = "scripted error"
+    failed_generation: str | None = None  # Groq's rejected structured output
+
+    def response(self) -> httpx.Response:
+        error: dict[str, Any] = {"message": self.message, "type": self.error_type}
+        if self.error_code is not None:
+            error["code"] = self.error_code
+        if self.failed_generation is not None:
+            error["failed_generation"] = self.failed_generation
+        return httpx.Response(self.code, json={"error": error}, headers=self.headers)
 
 
-@dataclass
-class _Usage:
-    prompt_token_count: int
+def schema_rejected(failed_generation: str | None = None) -> HttpError:
+    """Groq's structured-output failure as received live on 2026-12-08
+    (groq_400_repro_20261208T022040Z.json): HTTP 400, type invalid_request_error, code
+    json_validate_failed, this message; failed_generation was present and empty."""
+    return HttpError(
+        400,
+        error_type="invalid_request_error",
+        error_code="json_validate_failed",
+        message="Failed to validate JSON. Please adjust your prompt. "
+        "See 'failed_generation' for more details.",
+        failed_generation=failed_generation,
+    )
 
 
-@dataclass
-class _Response:
-    embeddings: list[_Embedding]
-    usage_metadata: _Usage
+def rate_limited(retry_after: float | None = None, **extra: str) -> HttpError:
+    headers = {"x-ratelimit-remaining-requests": "0", **extra}
+    if retry_after is not None:
+        headers["retry-after"] = str(retry_after)
+    return HttpError(429, headers, "rate_limit_exceeded")
 
 
-class ApiError(Exception):
-    def __init__(self, code: int) -> None:
-        super().__init__(f"status {code}")
-        self.code = code
-
-
-@dataclass
-class FakeModels:
-    dim: int = DIM
-    fail_with: list[int] = field(default_factory=list)  # status codes raised by the next calls
-    drop_one: bool = False  # return one embedding fewer than asked for
-    calls: list[list[str]] = field(default_factory=list)
-
-    def embed_content(self, *, model: str, contents: list[Any], config: Any) -> _Response:
-        if self.fail_with:
-            raise ApiError(self.fail_with.pop(0))
-        texts = [c.parts[0].text for c in contents]
-        self.calls.append(texts)
-        vectors = [bag_of_words_vector(t, self.dim) for t in texts]
-        if self.drop_one:
-            vectors = vectors[:-1]
-        return _Response([_Embedding(v) for v in vectors], _Usage(sum(len(t) // 4 for t in texts)))
-
-
-@dataclass
-class FakeGenaiClient:
-    models: FakeModels = field(default_factory=FakeModels)
-
-
-# --------------------------------------------------------------------------- generation
-
-
-@dataclass
-class _FinishReason:
-    name: str
-
-
-@dataclass
-class _Candidate:
-    finish_reason: _FinishReason
-
-
-@dataclass
-class _GenUsage:
-    prompt_token_count: int | None
-    candidates_token_count: int | None
-    thoughts_token_count: int | None
+# --------------------------------------------------------------------------- Groq
 
 
 @dataclass
 class GenResponse:
+    """A scripted 200 chat completion."""
+
     text: str
-    model_version: str | None = None  # None: echo the model ID from the request URL
-    finish_reason: str = "STOP"
-    usage: tuple[int | None, int | None, int | None] = (100, 50, 20)
-
-    @property
-    def candidates(self) -> list[_Candidate]:
-        return [_Candidate(_FinishReason(self.finish_reason))]
-
-    @property
-    def usage_metadata(self) -> _GenUsage:
-        return _GenUsage(*self.usage)
+    finish_reason: str = "stop"
+    usage: tuple[int | None, int | None, int | None] = (100, 50, 20)  # prompt, completion, reasoning
+    model: str | None = None  # None: echo the model of the request
+    headers: dict[str, str] = field(default_factory=dict)  # e.g. x-ratelimit-* on a success
 
 
-@dataclass
-class FakeGenModels:
-    """Plays back scripted results in order: a GenResponse, or an exception to raise."""
+class MockGroq:
+    """Plays a script against ``GroqClient`` over ``POST /openai/v1/chat/completions``.
 
-    script: list[Any] = field(default_factory=list)
-    calls: list[dict[str, Any]] = field(default_factory=list)
-    model_names: dict[str, list[str]] = field(default_factory=dict)  # for models.get
-
-    def generate_content(self, *, model: str, contents: str, config: Any) -> GenResponse:
-        self.calls.append({"model": model, "contents": contents, "config": config})
-        item = self.script.pop(0)
-        if isinstance(item, BaseException):
-            raise item
-        return item
-
-    def get(self, *, model: str) -> Any:
-        if model not in self.model_names:
-            raise ApiError(404)
-
-        @dataclass
-        class _Model:
-            name: str
-            supported_actions: list[str]
-
-        return _Model(f"models/{model}", self.model_names[model])
-
-
-@dataclass
-class FakeGenClient:
-    models: FakeGenModels = field(default_factory=FakeGenModels)
-
-
-# --------------------------------------------------------------------------- mock HTTP endpoint
-
-STATUS_NAMES = {
-    400: "INVALID_ARGUMENT",
-    401: "UNAUTHENTICATED",
-    403: "PERMISSION_DENIED",
-    404: "NOT_FOUND",
-    429: "RESOURCE_EXHAUSTED",
-    500: "INTERNAL",
-    502: "BAD_GATEWAY",
-    503: "UNAVAILABLE",
-    504: "DEADLINE_EXCEEDED",
-}
-
-
-@dataclass
-class HttpError:
-    """A scripted Gemini API error response (same JSON shape as the real API)."""
-
-    code: int
-    details: list[dict[str, Any]] = field(default_factory=list)
-    message: str = "scripted error"
-
-    def response(self) -> Any:
-        import httpx
-
-        body = {
-            "error": {
-                "code": self.code,
-                "message": self.message,
-                "status": STATUS_NAMES.get(self.code, "UNKNOWN"),
-                "details": self.details,
-            }
-        }
-        return httpx.Response(self.code, json=body, headers={"server-timing": "gfet4t7; dur=11"})
-
-
-def retry_info(seconds: float) -> dict[str, Any]:
-    return {"@type": "type.googleapis.com/google.rpc.RetryInfo", "retryDelay": f"{seconds}s"}
-
-
-def quota_failure(quota_id: str) -> dict[str, Any]:
-    return {
-        "@type": "type.googleapis.com/google.rpc.QuotaFailure",
-        "violations": [
-            {
-                "quotaMetric": "generativelanguage.googleapis.com/generate_content_requests",
-                "quotaId": quota_id,
-            }
-        ],
-    }
-
-
-INVALID_KEY = HttpError(
-    400,
-    [{"@type": "type.googleapis.com/google.rpc.ErrorInfo", "reason": "API_KEY_INVALID"}],
-    "API key not valid. Please pass a valid API key.",
-)
-
-
-class MockGemini:
-    """An httpx transport that plays a script against the real google-genai SDK.
-
-    Script items: ``GenResponse`` (200 with that text), ``HttpError`` or an exception instance
-    (raised as a transport error, e.g. ``httpx.ReadTimeout``). Requests are kept for inspection.
+    Script items: ``GenResponse`` (200), ``HttpError`` or an exception instance (raised as a
+    transport error, e.g. ``httpx.ReadTimeout``). ``GET /models`` lists ``model_ids``.
     """
 
-    def __init__(self, *script: Any) -> None:
-        import httpx
-
+    def __init__(self, *script: Any, model_ids: tuple[str, ...] = ("openai/gpt-oss-120b",)) -> None:
         self.script = list(script)
-        self.requests: list[Any] = []
+        self.model_ids = model_ids
+        self.requests: list[httpx.Request] = []
+        self.timeouts: list[Any] = []
+        self.sleeps: list[float] = []
+        # Called with each request while it is "in flight" (e.g. to advance a fake clock).
+        self.on_request: Callable[[httpx.Request], None] | None = None
         self.transport = httpx.MockTransport(self._handle)
 
-    def _handle(self, request: Any) -> Any:
-        import httpx
-
+    def _handle(self, request: httpx.Request) -> httpx.Response:
         self.requests.append(request)
+        self.timeouts.append(request.extensions.get("timeout"))
+        if self.on_request is not None:
+            self.on_request(request)
+        if request.method == "GET" and request.url.path.endswith("/models"):
+            return httpx.Response(200, json={"object": "list", "data": [{"id": m} for m in self.model_ids]})
         if not self.script:
-            raise AssertionError("MockGemini script exhausted: more requests than expected")
+            raise AssertionError("MockGroq script exhausted: more requests than expected")
         item = self.script.pop(0)
         if isinstance(item, BaseException):
             raise item
         if isinstance(item, HttpError):
             return item.response()
-        model = request.url.path.split("/models/")[1].split(":")[0]
-        u_in, u_out, u_th = item.usage
+        sent = json.loads(request.content)
+        u_in, u_out, u_reason = item.usage
+        usage: dict[str, Any] = {
+            k: v for k, v in (("prompt_tokens", u_in), ("completion_tokens", u_out)) if v is not None
+        }
+        if u_reason is not None:
+            usage["completion_tokens_details"] = {"reasoning_tokens": u_reason}
         body = {
-            "candidates": [
+            "id": f"chatcmpl-{len(self.requests)}",
+            "object": "chat.completion",
+            "model": item.model or sent["model"],
+            "system_fingerprint": "fp_test",
+            "choices": [
                 {
-                    "content": {"role": "model", "parts": [{"text": item.text}] if item.text else []},
-                    "finishReason": item.finish_reason,
+                    "index": 0,
+                    "message": {"role": "assistant", "content": item.text, "reasoning": "hidden"},
+                    "finish_reason": item.finish_reason,
                 }
             ],
-            "usageMetadata": {
-                k: v
-                for k, v in (
-                    ("promptTokenCount", u_in),
-                    ("candidatesTokenCount", u_out),
-                    ("thoughtsTokenCount", u_th),
-                )
-                if v is not None
-            },
-            "modelVersion": item.model_version or model,
-            "responseId": f"resp-{len(self.requests)}",
+            "usage": usage,
+            "x_groq": {"id": f"req_{len(self.requests)}"},
         }
-        return httpx.Response(200, json=body, headers={"server-timing": "gfet4t7; dur=42"})
+        return httpx.Response(200, json=body, headers=item.headers)
+
+    def completions(self) -> list[httpx.Request]:
+        return [r for r in self.requests if r.url.path.endswith("/chat/completions")]
 
     def bodies(self) -> list[dict[str, Any]]:
-        import json
-
-        return [json.loads(r.content) for r in self.requests]
+        return [json.loads(r.content) for r in self.completions()]
 
     def models_sent(self) -> list[str]:
-        return [r.url.path.split("/models/")[1].split(":")[0] for r in self.requests]
+        return [b["model"] for b in self.bodies()]
+
+
+class MockOpenAI:
+    """OpenAI's model-list and Chat Completions endpoints with the same script format as MockGroq."""
+
+    def __init__(self, *script: Any, model_ids: tuple[str, ...] = ("gpt-6-luna",)) -> None:
+        self.script = list(script)
+        self.model_ids = model_ids
+        self.requests: list[httpx.Request] = []
+        self.transport = httpx.MockTransport(self._handle)
+
+    def _handle(self, request: httpx.Request) -> httpx.Response:
+        self.requests.append(request)
+        if request.method == "GET" and request.url.path.endswith("/models"):
+            return httpx.Response(200, json={"object": "list", "data": [{"id": m} for m in self.model_ids]})
+        if not self.script:
+            raise AssertionError("MockOpenAI script exhausted: more requests than expected")
+        item = self.script.pop(0)
+        if isinstance(item, BaseException):
+            raise item
+        if isinstance(item, HttpError):
+            return item.response()
+        sent = json.loads(request.content)
+        u_in, u_out, u_reason = item.usage
+        usage: dict[str, Any] = {
+            k: v for k, v in (("prompt_tokens", u_in), ("completion_tokens", u_out)) if v is not None
+        }
+        if u_reason is not None:
+            usage["completion_tokens_details"] = {"reasoning_tokens": u_reason}
+        return httpx.Response(
+            200,
+            json={
+                "id": f"chatcmpl-{len(self.requests)}",
+                "object": "chat.completion",
+                "model": item.model or sent["model"],
+                "system_fingerprint": "fp_openai_test",
+                "choices": [
+                    {
+                        "index": 0,
+                        "message": {"role": "assistant", "content": item.text},
+                        "finish_reason": item.finish_reason,
+                    }
+                ],
+                "usage": usage,
+            },
+            headers=item.headers,
+        )
+
+    def bodies(self) -> list[dict[str, Any]]:
+        return [json.loads(r.content) for r in self.requests if r.method == "POST"]
+
+
+def system_of(body: dict[str, Any]) -> str:
+    return body["messages"][0]["content"]
+
+
+def contents_of(body: dict[str, Any]) -> str:
+    return body["messages"][1]["content"]
+
+
+# --------------------------------------------------------------------------- Cohere
+
+
+class MockCohere:
+    """``POST /v2/embed`` and ``GET /v1/models/{model}`` for ``CohereEmbedder``.
+
+    Scripted failures (``HttpError`` or exception instances) are used first, one per request;
+    after that every request succeeds with bag-of-words vectors of ``dim`` values.
+    """
+
+    def __init__(
+        self,
+        *failures: Any,
+        dim: int = DIM,
+        drop_one: bool = False,
+        known_models: tuple[str, ...] = ("embed-v5.0-fast",),
+    ) -> None:
+        self.failures = list(failures)
+        self.dim = dim
+        self.drop_one = drop_one
+        self.known_models = known_models
+        self.requests: list[httpx.Request] = []
+        self.timeouts: list[Any] = []
+        self.transport = httpx.MockTransport(self._handle)
+
+    def _handle(self, request: httpx.Request) -> httpx.Response:
+        self.requests.append(request)
+        self.timeouts.append(request.extensions.get("timeout"))
+        if request.method == "GET" and "/v1/models/" in request.url.path:
+            model = request.url.path.rsplit("/", 1)[-1]
+            if model not in self.known_models:
+                return HttpError(404, error_type="not_found").response()
+            return httpx.Response(200, json={"name": model, "endpoints": ["embed"], "is_deprecated": False})
+        if self.failures:
+            item = self.failures.pop(0)
+            if isinstance(item, BaseException):
+                raise item
+            return item.response()
+        body = json.loads(request.content)
+        texts = body["texts"]
+        vectors = [bag_of_words_vector(t, self.dim) for t in texts]
+        if self.drop_one:
+            vectors = vectors[:-1]
+        return httpx.Response(
+            200,
+            json={
+                "id": f"emb-{len(self.requests)}",
+                "embeddings": {"float": vectors},
+                "texts": texts,
+                "meta": {"billed_units": {"input_tokens": sum(len(t) // 4 for t in texts)}},
+            },
+        )
+
+    def embed_bodies(self) -> list[dict[str, Any]]:
+        return [json.loads(r.content) for r in self.requests if r.url.path.endswith("/v2/embed")]
+
+    def calls(self) -> list[list[str]]:
+        return [b["texts"] for b in self.embed_bodies()]

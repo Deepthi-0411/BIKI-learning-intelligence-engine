@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import pytest
 from alembic import command
 from alembic.autogenerate import compare_metadata
 from alembic.migration import MigrationContext
@@ -17,6 +18,7 @@ from tests.conftest import alembic_config, settings_for
 LEVEL1_TABLES = {
     "sources",
     "knowledge_chunks",
+    "chunk_embeddings",
     "students",
     "sessions",
     "messages",
@@ -76,20 +78,46 @@ def test_migration_round_trip(migrated_db: URL) -> None:
     assert "metadata" not in source_columns()
     command.upgrade(cfg, "head")
 
+    # 0003 adds chunk_embeddings and makes the legacy Gemini columns nullable; stepping back to
+    # 0002 drops the table and restores NOT NULL.
+    def legacy_nullable() -> dict[str, bool]:
+        engine = create_engine(migrated_db)
+        try:
+            with engine.connect() as conn:
+                cols = inspect(conn).get_columns("knowledge_chunks")
+                return {c["name"]: c["nullable"] for c in cols if c["name"].startswith("embedding")}
+        finally:
+            engine.dispose()
 
-def test_vector_extension_and_hnsw_index_exist(migrated_db: URL) -> None:
+    assert legacy_nullable() == {"embedding": True, "embedding_model": True, "embedding_dim": True}
+    command.downgrade(cfg, "0002_source_metadata")
+    assert "chunk_embeddings" not in _state(migrated_db)[0]
+    assert legacy_nullable() == {"embedding": False, "embedding_model": False, "embedding_dim": False}
+    command.upgrade(cfg, "head")
+    assert "chunk_embeddings" in _state(migrated_db)[0]
+
+
+@pytest.mark.parametrize(
+    ("table", "index"),
+    [
+        ("chunk_embeddings", "ix_chunk_embeddings_embedding_hnsw"),  # searched (Cohere)
+        ("knowledge_chunks", "ix_knowledge_chunks_embedding_hnsw"),  # legacy Gemini vectors, kept
+    ],
+)
+def test_vector_extension_and_hnsw_index_exist(migrated_db: URL, table: str, index: str) -> None:
     engine = create_engine(migrated_db)
     try:
         with engine.connect() as conn:
             assert conn.execute(text("SELECT 1 FROM pg_extension WHERE extname='vector'")).scalar() == 1
             indexdef = conn.execute(
-                text("SELECT indexdef FROM pg_indexes WHERE indexname='ix_knowledge_chunks_embedding_hnsw'")
+                text("SELECT indexdef FROM pg_indexes WHERE indexname=:i"), {"i": index}
             ).scalar()
             coltype = conn.execute(
                 text(
                     "SELECT format_type(atttypid, atttypmod) FROM pg_attribute "
-                    "WHERE attrelid='knowledge_chunks'::regclass AND attname='embedding'"
-                )
+                    "WHERE attrelid=CAST(:t AS regclass) AND attname='embedding'"
+                ),
+                {"t": table},
             ).scalar()
     finally:
         engine.dispose()

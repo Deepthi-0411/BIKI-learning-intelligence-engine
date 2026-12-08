@@ -7,6 +7,7 @@ supports. ``TutorLLMOutput`` validates it and turns empty strings into ``None``.
 
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -135,6 +136,25 @@ class TokenCounts(BaseModel):
     thoughts: int | None = None
 
 
+class ExpansionDiagnostics(BaseModel):
+    """The concept query searched for a weakly matching question (see app.services.query_expander)."""
+
+    method: Literal["expanded", "out_of_scope", "failed"] = Field(
+        description="expanded: a concept query was searched; out_of_scope: the model judged the question "
+        "outside the knowledge base, nothing added; failed: no concept query (see reason)"
+    )
+    query: str | None = None
+    reason: str | None = None
+    trigger_below: float = Field(description="RETRIEVAL_EXPANSION_BELOW")
+    best_score_before: float | None = Field(description="Best cosine of the student's words alone")
+    model_used: str | None = None
+    attempts: int = 0
+    latency_ms: float | None = None
+    input_tokens: int | None = None
+    output_tokens: int | None = None
+    attempt_log: list[dict[str, Any]] = []
+
+
 class RetrievalDiagnostics(BaseModel):
     query: str = Field(description="The main retrieval query (the rewritten one when a rewrite was used)")
     queries: list[str] = Field(
@@ -147,6 +167,23 @@ class RetrievalDiagnostics(BaseModel):
     candidates: int
     kept: int
     grounded: bool
+    method: Literal["vector", "hybrid"] = Field(
+        default="vector",
+        description="vector: cosine search only; hybrid: cosine + PostgreSQL full-text search, fused "
+        "by reciprocal rank (RETRIEVAL_HYBRID)",
+    )
+    fts_candidates: int = Field(default=0, description="Distinct chunks found by full-text search")
+    gated_out: int = Field(
+        default=0, description="Fused candidates dropped by the tau gate (cosine below the threshold)"
+    )
+    expansion: ExpansionDiagnostics | None = Field(
+        default=None, description="Concept query for a weakly matching question (null: not attempted)"
+    )
+    chunks: list[dict[str, Any]] = Field(
+        default=[],
+        description="Kept evidence in prompt order: chunk_id, cosine, which query variant and lists "
+        "(vector / fts ranks) found it",
+    )
 
 
 class EmbeddingDiagnostics(BaseModel):
@@ -177,19 +214,36 @@ class RewriteDiagnostics(BaseModel):
     output_tokens: int | None = None
 
 
-class TutorDiagnostics(BaseModel):
-    model_requested: str = Field(description="Configured generation model (GEMINI_MODEL)")
-    model_used: str | None = Field(
-        description="Model ID in the request URL of the last attempt; differs from model_requested only "
-        "when GEMINI_FALLBACK_MODEL was used. Null if no request was sent"
+class RequestCounts(BaseModel):
+    """HTTP requests this answer actually sent, per provider and stage (retries included)."""
+
+    embedding: int = Field(
+        description="Requests to the embedding API (0 when every vector came from the cache)"
     )
-    fallback_used: bool = False
-    model_version: str | None = Field(description="Model version reported in the API response body")
-    response_id: str | None = Field(default=None, description="responseId of the answer's generation call")
+    generation: int = Field(
+        description="Requests to the generation API: rewrite + concept query + answer + repair"
+    )
+    rewrite: int = 0
+    expansion: int = 0
+    answer: int = Field(default=0, description="Answer generation, including its repair")
+
+
+class TutorDiagnostics(BaseModel):
+    model_requested: str = Field(description="Configured primary generation model")
+    model_used: str | None = Field(
+        description="Model that served the request, from the response body (or the model sent, when "
+        "no successful response came). Null if no request was sent"
+    )
+    model_version: str | None = Field(description="system_fingerprint reported in the API response body")
+    response_id: str | None = Field(default=None, description="id of the answer's completion")
+    request_id: str | None = Field(default=None, description="Provider request ID, when returned")
     http_status: int | None = Field(default=None, description="HTTP status of the last attempt")
     attempts: int = Field(default=0, description="HTTP requests sent to the generation API, all calls")
     attempt_log: list[dict[str, Any]] = Field(
-        default=[], description="Per attempt: model, status, latency_ms, server_timing, error"
+        default=[],
+        description="Per attempt: model, method, status, latency_ms, server_timing, error, waited_s "
+        "(sleep before it), rate_limit (documented x-ratelimit-* / retry-after headers of the response) "
+        "and error_body (safe fields of an error response: type, code, param, redacted message)",
     )
     server_timing: str | None = Field(default=None, description="Server-Timing header of the last response")
     error_category: str | None = Field(
@@ -198,7 +252,31 @@ class TutorDiagnostics(BaseModel):
     failed_stage: Literal["embedding", "generation"] | None = Field(
         default=None, description="Which call failed when status is provider_error"
     )
-    retry_after_s: float | None = Field(default=None, description="From a 429 RetryInfo, when given")
+    retry_after_s: float | None = Field(default=None, description="From a 429 retry-after header, when given")
+    retry_at: datetime | None = Field(
+        default=None,
+        description="UTC time from which a retry can be expected to be accepted (reply time + retry_after_s)",
+    )
+    retryable: bool | None = Field(
+        default=None,
+        description="For provider_error: whether resending the same client_message_id can succeed "
+        "(transient errors: rate limit, timeout, unavailable); false for configuration errors",
+    )
+    provider: str = Field(default="groq", description="Provider that served the answer, when generated")
+    provider_fallback: Literal["not_configured", "not_used", "used"] = Field(
+        default="not_configured",
+        description="Whether a backup generation provider was configured and used. "
+        "Not the same as rewrite.method = fallback (the retrieval query's fallback)",
+    )
+    provider_fallback_reason: str | None = Field(
+        default=None, description="Primary provider error that caused generation to use the fallback"
+    )
+    generation_sent: bool = Field(
+        default=False,
+        description="True when at least one answer-generation request reached the provider. False: no "
+        "answer was generated (e.g. rate-limit cooldown, embedding failure), so tokens are null",
+    )
+    requests: RequestCounts | None = None
     embedding_model: str
     embedding: EmbeddingDiagnostics | None = None
     rewrite: RewriteDiagnostics | None = None
@@ -212,7 +290,16 @@ class TutorDiagnostics(BaseModel):
     prompt_version: str
     repair_attempted: bool = False
     retries: int = Field(default=0, description="attempts minus logical calls (retries inside calls)")
+    retry_wait_s: float = Field(
+        default=0.0,
+        description="Seconds slept before generation attempts (backoff, retry-after, rate-limit cooldown)",
+    )
     provider_error: str | None = None
+    error_code: str | None = Field(
+        default=None,
+        description="Provider error code of the failed (or repaired) call, from the error body, e.g. "
+        "json_validate_failed",
+    )
     finish_reason: str | None = None
     warnings: list[str] = []
 

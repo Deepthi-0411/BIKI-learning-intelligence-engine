@@ -100,6 +100,23 @@ probes:
     query: Restarting a cryogenic engine in vacuum conditions on the ground
     relevant: [ISRO-CE20-VACUUM-IGNITION]
 
+  # --- Added 2026-12-07 (Cohere migration): the M6 rocket chain's own words. Not in the
+  # --- M4 Gemini baseline; reported separately so baseline comparisons use the same probes.
+  - id: P26
+    query: What does Newton's third law of motion say?
+    relevant: [NCERT-9SCI-2026-CH06#6.6, NASA-GRC-NEWTONS-LAWS]
+    added: 2026-12-07
+  - id: P27
+    query: Give me an ISRO example.
+    relevant: [ISRO-PSLV, ISRO-LVM3, ISRO-GSLV, ISRO-CHANDRAYAAN3, ISRO-CE20-VACUUM-IGNITION]
+    added: 2026-12-07
+  # Everyday-scenario wording (no textbook term). Gemini answered it in the M6 demo; Cohere at
+  # 768d found no relevant chunk in the top 5 (scores <= 0.28) in the live demo of 2026-12-07.
+  - id: P28
+    query: Why do passengers lurch forward when a moving bus stops suddenly?
+    relevant: [NCERT-9SCI-2026-CH06#6.4, NASA-GRC-NEWTONS-LAWS]
+    added: 2026-12-07
+
   # --- Off-topic: nothing in the corpus answers these ---
   - id: O01
     query: How do green plants make their food by photosynthesis?

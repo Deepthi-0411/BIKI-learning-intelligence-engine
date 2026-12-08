@@ -101,7 +101,7 @@ def ready(request: Request) -> JSONResponse:
 @router.get(
     "/health/models",
     response_model=ModelsResponse,
-    summary="Result of the startup check of the configured Gemini model IDs (models.get)",
+    summary="Result of the startup check of configured generation and embedding model IDs",
 )
 def models(request: Request) -> ModelsResponse:
     state = getattr(request.app.state, "model_check", None)

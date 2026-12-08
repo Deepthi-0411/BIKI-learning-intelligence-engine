@@ -13,12 +13,12 @@ dependencies = [
     "psycopg[binary]>=3",
     "alembic",
     "pgvector",
-    "google-genai>=3.7.0",
     "pymupdf>=2.2",
     "beautifulsoup4>=4.15.0",
     "lxml>=6.2.1",
     "pyyaml>=6.0.4",
     "httpx>=0.29.0",
+    "google-genai>=3.8.0",
 ]
 
 [dependency-groups]
@@ -54,7 +54,7 @@ testpaths = ["tests"]
 pythonpath = ["."]
 addopts = "-ra"
 markers = [
-    "live: calls the real Gemini API; skipped unless RUN_LIVE_GEMINI=1 (see tests/live/)",
+    "live: calls the real Groq and Cohere APIs; skipped unless RUN_LIVE_PROVIDERS=1 (see tests/live/)",
 ]
 filterwarnings = [
     # FastAPI's TestClient wraps Starlette's, which now asks for httpx2; we keep httpx (approved stack). Exact message only.

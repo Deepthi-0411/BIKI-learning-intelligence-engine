@@ -1,4 +1,4 @@
-"""Ask the tutor one question through the full M5 pipeline (real Gemini calls, ingested index).
+"""Ask the tutor one question through the configured generation provider and Cohere retrieval.
 
 Usage (from backend/):
     uv run python -m scripts.ask "Why does a rocket move forward?"
@@ -21,10 +21,14 @@ if __package__ in (None, ""):
 
 from app.core.config import Settings
 from app.database.session import build_engine, build_session_factory
-from app.ingestion.embedder import EmbeddingError, GeminiEmbedder
+from app.ingestion.embedder import CohereEmbedder, EmbeddingError
 from app.retrieval.retriever import EmbeddingConfigMismatch
 from app.schemas.tutor import TutorAnswer
-from app.services.gemini_client import GeminiClient, ProviderError
+from app.services.gemini_provider import GeminiClient
+from app.services.generation_router import GenerationProvider, GenerationRouter
+from app.services.groq_client import GroqClient
+from app.services.openai_client import OpenAIClient
+from app.services.provider_http import ProviderError
 from app.services.tutor_service import TutorService
 
 
@@ -81,7 +85,14 @@ def main(argv: list[str] | None = None, out: Callable[[str], None] = print) -> i
 
     settings = Settings()
     try:
-        service = TutorService(settings, GeminiEmbedder(settings), GeminiClient(settings))
+        providers: dict[str, GenerationProvider] = {}
+        if settings.groq_api_key is not None:
+            providers["groq"] = GroqClient(settings)
+        if settings.openai_key_configured:
+            providers["openai"] = OpenAIClient(settings)
+        if settings.gemini_key_configured:
+            providers["gemini"] = GeminiClient(settings)
+        service = TutorService(settings, CohereEmbedder(settings), GenerationRouter(settings, providers))
     except (EmbeddingError, ProviderError) as exc:
         out(f"CONFIG ERROR: {exc}")
         return 2

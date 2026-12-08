@@ -42,8 +42,15 @@ def settings_for(url: URL, **overrides: object) -> Settings:
     return Settings(
         database_url=url.render_as_string(hide_password=False),
         app_env="test",
-        # No API key: app tests can never reach Google. Conversation tests inject scripted clients.
-        **{"gemini_startup_check": False, "gemini_api_key": None, **overrides},
+        # No API keys: app tests can never reach a provider. Conversation tests inject scripted clients.
+        **{
+            "provider_startup_check": False,
+            "groq_api_key": None,
+            "openai_api_key": None,
+            "gemini_api_key": None,
+            "cohere_api_key": None,
+            **overrides,
+        },
     )
 
 

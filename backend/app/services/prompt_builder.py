@@ -1,4 +1,4 @@
-"""Build the Gemini request: system instruction + delimited evidence + history + question.
+"""Build the generation request: system instruction + delimited evidence + history + question.
 
 * The system instruction is ``base_system.md`` + the mode template. It is the only place that
   gives instructions.
@@ -29,6 +29,7 @@ TEMPLATES = (
     "mode_research.md",
     "format_repair.md",
     "query_rewrite.md",
+    "query_expand.md",
 )
 CATEGORY_LABELS = {
     "ncert_textbook": "ncert_textbook (primary)",
@@ -41,6 +42,11 @@ REWRITE_SCHEMA: dict[str, object] = {
     "type": "object",
     "properties": {"self_contained": {"type": "boolean"}, "query": {"type": "string"}},
     "required": ["self_contained", "query"],
+}
+EXPANSION_SCHEMA: dict[str, object] = {
+    "type": "object",
+    "properties": {"in_scope": {"type": "boolean"}, "query": {"type": "string"}},
+    "required": ["in_scope", "query"],
 }
 
 

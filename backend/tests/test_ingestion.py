@@ -1,4 +1,4 @@
-"""Offline tests for the academic ingestion pipeline: no network, no Gemini key, no textbook files.
+"""Offline tests for the academic ingestion pipeline: no network, no API key, no textbook files.
 
 The PDF parser is tested on a small PDF generated here with the same layout conventions as the
 NCERT chapters (bold numbered headings, 11 pt body, 10 pt side boxes, printed page labels).
@@ -17,12 +17,12 @@ from app.core.config import Settings
 from app.ingestion.acquire import AcquisitionError, acquire, read_log
 from app.ingestion.chunker import ChunkConfig, chunk_units
 from app.ingestion.cleaner import clean_text
-from app.ingestion.embedder import EmbeddingError, GeminiEmbedder, document_text, query_text
+from app.ingestion.embedder import CohereEmbedder, EmbeddingError, document_text
 from app.ingestion.html_parser import parse_html_page
 from app.ingestion.manifest import SourceSpec, load_manifest
 from app.ingestion.pdf_parser import parse_ncert_chapter
 from app.ingestion.units import Unit
-from tests.fakes import FakeGenaiClient, FakeModels
+from tests.fakes import TEST_KEY, HttpError, MockCohere
 
 # --------------------------------------------------------------------------- manifest
 
@@ -224,54 +224,74 @@ def test_changing_text_changes_only_that_chunks_hash() -> None:
 # --------------------------------------------------------------------------- embedder
 
 
-def _embedder(models: FakeModels | None = None, cache: Path | None = None) -> GeminiEmbedder:
-    return GeminiEmbedder(
-        Settings(app_env="test"),
-        client=FakeGenaiClient(models or FakeModels()),
+def _embedder(api: MockCohere | None = None, cache: Path | None = None) -> CohereEmbedder:
+    return CohereEmbedder(
+        Settings(app_env="test", cohere_api_key=TEST_KEY),
+        transport=(api or MockCohere()).transport,
         cache_path=cache,
         sleep=lambda _s: None,
     )
 
 
-def test_embedder_sends_one_content_per_text_with_prefixes(tmp_path: Path) -> None:
-    models = FakeModels()
-    e = _embedder(models, tmp_path / "cache.jsonl")
-    vectors = e.embed_documents([(f"T{i}", f"text {i}") for i in range(20)])
-    assert len(vectors) == 20 and all(len(v) == 768 for v in vectors)
-    assert [len(c) for c in models.calls] == [16, 4]  # batches of 16
-    assert models.calls[0][0] == document_text("T0", "text 0")
-    assert abs(sum(x * x for x in vectors[0]) - 1.0) < 1e-9
+def test_embedder_uses_document_and_query_input_types_in_batches_of_96(tmp_path: Path) -> None:
+    api = MockCohere()
+    e = _embedder(api, tmp_path / "cache.jsonl")
+    vectors = e.embed_documents([(f"T{i}", f"text {i}") for i in range(100)])
+    assert len(vectors) == 100 and all(len(v) == 768 for v in vectors)
+    bodies = api.embed_bodies()
+    assert [len(b["texts"]) for b in bodies] == [96, 4]  # Cohere's documented maximum per request
+    first = bodies[0]
+    assert first["model"] == "embed-v5.0-fast" and first["input_type"] == "search_document"
+    assert first["output_dimension"] == 768 and first["embedding_types"] == ["float"]
+    assert first["truncate"] == "NONE"
+    assert first["texts"][0] == document_text("T0", "text 0")
+    assert api.requests[0].url == "https://api.cohere.com/v2/embed"
+    assert api.requests[0].headers["authorization"] == f"Bearer {TEST_KEY}"
+    assert abs(sum(x * x for x in vectors[0]) - 1.0) < 1e-9  # L2-normalised
+
     e.embed_query("why do rockets work in space?")
-    assert models.calls[-1] == [query_text("why do rockets work in space?")]
+    last = api.embed_bodies()[-1]
+    assert last["input_type"] == "search_query" and last["texts"] == ["why do rockets work in space?"]
+    e.embed_queries(["rocket thrust", "ISRO example"])
+    assert api.embed_bodies()[-1]["texts"] == ["rocket thrust", "ISRO example"]  # one request
 
 
-def test_embedder_cache_avoids_repeat_calls(tmp_path: Path) -> None:
+def test_embedder_cache_separates_input_types_and_avoids_repeat_calls(tmp_path: Path) -> None:
     cache = tmp_path / "cache.jsonl"
     first = _embedder(cache=cache)
     v1 = first.embed_documents([("T", "inertia")])
-    models = FakeModels()
-    second = _embedder(models, cache)
+    api = MockCohere()
+    second = _embedder(api, cache)
     assert second.embed_documents([("T", "inertia")]) == v1
-    assert models.calls == [] and second.api_calls == 0
+    assert api.requests == [] and second.api_calls == 0
+    # The same text as a query is a different input type: not served from the document cache.
+    second.embed(["title: T | text: inertia"], "search_query")
+    assert len(api.requests) == 1 and second.last_call.cache_hit is False
 
 
 def test_embedder_retries_transient_errors_only() -> None:
-    models = FakeModels(fail_with=[429, 503])
-    e = _embedder(models)
+    e = _embedder(MockCohere(HttpError(429), HttpError(503)))
     assert len(e.embed_query("force")) == 768
-    assert e.api_calls == 1
+    assert e.api_calls == 1 and e.last_call.attempts == 3
 
-    with pytest.raises(EmbeddingError, match="status 400"):
-        _embedder(FakeModels(fail_with=[400])).embed_query("force")
-    with pytest.raises(EmbeddingError):
-        _embedder(FakeModels(fail_with=[429] * 4)).embed_query("force")
+    with pytest.raises(EmbeddingError, match="400"):
+        _embedder(MockCohere(HttpError(400))).embed_query("force")
+    with pytest.raises(EmbeddingError) as err:
+        _embedder(MockCohere(*[HttpError(429)] * 4)).embed_query("force")
+    assert err.value.kind == "rate_limited" and err.value.attempts == 4
 
 
 def test_embedder_rejects_wrong_count_or_dimension() -> None:
     with pytest.raises(EmbeddingError, match="received 1"):
-        _embedder(FakeModels(drop_one=True)).embed(["a", "b"])
+        _embedder(MockCohere(drop_one=True)).embed(["a", "b"], "search_document")
     with pytest.raises(EmbeddingError, match="dimensions"):
-        _embedder(FakeModels(dim=3072)).embed(["a"])
+        _embedder(MockCohere(dim=1024)).embed(["a"], "search_document")
+
+
+def test_embedder_needs_a_key() -> None:
+    with pytest.raises(EmbeddingError) as err:
+        CohereEmbedder(Settings(app_env="test", cohere_api_key=None))
+    assert err.value.kind == "not_configured"
 
 
 # --------------------------------------------------------------------------- acquisition

@@ -8,11 +8,12 @@ but intentionally not created yet.
 from app.models.assessment import AssessmentInteraction
 from app.models.base import Base
 from app.models.conversation import LearningSession, Message, Student
-from app.models.knowledge import KnowledgeChunk, Source
+from app.models.knowledge import ChunkEmbedding, KnowledgeChunk, Source
 
 __all__ = [
     "AssessmentInteraction",
     "Base",
+    "ChunkEmbedding",
     "KnowledgeChunk",
     "LearningSession",
     "Message",

@@ -1,6 +1,7 @@
 """Real-model multi-turn run (M6 acceptance): the rocket chain and one question in all three modes.
 
-Usage (from backend/, needs GEMINI_API_KEY, the Docker DB, ingested sources and imported students):
+Usage (from backend/, needs GROQ_API_KEY and COHERE_API_KEY, the Docker DB, the re-embedded index
+and imported students):
     uv run python -m scripts.chat_demo                      # student STU_003
     uv run python -m scripts.chat_demo --student STU_001 --pause-s 2
 
@@ -110,8 +111,13 @@ def main(argv: list[str] | None = None, out: Callable[[str], None] = print) -> i
     parser.add_argument("--pause-s", type=float, default=1.0)
     args = parser.parse_args(argv)
     settings = Settings()
-    if settings.gemini_api_key is None:
-        out("CONFIG ERROR: GEMINI_API_KEY is not set (backend/.env)")
+    missing = [
+        k
+        for k, v in (("GROQ_API_KEY", settings.groq_api_key), ("COHERE_API_KEY", settings.cohere_api_key))
+        if v is None
+    ]
+    if missing:
+        out(f"CONFIG ERROR: {', '.join(missing)} not set (backend/.env)")
         return 2
 
     from app.api.deps import build_conversation_service
@@ -140,7 +146,10 @@ def main(argv: list[str] | None = None, out: Callable[[str], None] = print) -> i
     try:
         with factory() as db:
             chain_session = create_live_session(db, args.student, "M6 demo: rocket chain").session_id
-        out(f"rocket chain in session {chain_session} (model {settings.gemini_model})")
+        out(
+            f"rocket chain in session {chain_session} (generation {settings.groq_generation_model}, "
+            f"embedding {settings.cohere_embedding_model})"
+        )
         chain = [ask(chain_session, q, "learn", f"chain {i + 1}") for i, q in enumerate(CHAIN)]
 
         mode_records = {}
@@ -186,7 +195,8 @@ def main(argv: list[str] | None = None, out: Callable[[str], None] = print) -> i
         json.dumps(
             {
                 "generated_at": stamp,
-                "model": settings.gemini_model,
+                "model": settings.groq_generation_model,
+                "embedding_model": settings.cohere_embedding_model,
                 "student": args.student,
                 "checks": checks,
                 "turns": records,

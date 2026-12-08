@@ -1,4 +1,4 @@
-"""A small in-process circuit breaker for one dependency (here: the Gemini embedding API).
+"""A small in-process circuit breaker for one dependency (here: the Cohere embedding API).
 
 * closed: calls go through. Each failed *logical call* (after its own retries) counts; a success
   resets the count. ``failure_threshold`` consecutive failures open the breaker.

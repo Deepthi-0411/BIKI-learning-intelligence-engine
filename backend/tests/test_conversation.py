@@ -1,7 +1,7 @@
 """M6 live conversation: POST /sessions/{id}/messages, history, query rewriting, idempotency,
-isolation, modes, diagnostics and source endpoints. MOCKED model: the real google-genai SDK runs
-over a scripted HTTP transport (tests.fakes.MockGemini); embeddings are the offline bag-of-words
-fake over a small test corpus. The API, database, locking and persistence are real.
+isolation, modes, diagnostics and source endpoints. MOCKED model: the real Groq client runs over
+a scripted HTTP transport (tests.fakes.MockGroq); embeddings are the offline bag-of-words vectors
+of tests.fakes.MockCohere over a small test corpus. The API, database, locking and persistence are real.
 """
 
 from __future__ import annotations
@@ -19,20 +19,19 @@ from sqlalchemy.engine import URL
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.config import Settings
-from app.ingestion.embedder import GeminiEmbedder
 from app.main import create_app
 from app.models import Message
 from app.services.conversation_service import ConversationService
-from app.services.gemini_client import GeminiClient
+from app.services.groq_client import GroqClient
 from app.services.history_service import load_history
 from app.services.query_rewriter import QueryRewriter
 from app.services.tutor_service import TutorService
 from tests.conftest import settings_for
-from tests.fakes import FakeGenaiClient, FakeModels, GenResponse, HttpError, MockGemini
+from tests.fakes import GenResponse, HttpError, MockGroq, contents_of, rate_limited, system_of
 from tests.test_knowledge_store import SRC_NASA, SRC_NCERT, _load_all, store  # noqa: F401  (fixture)
-from tests.test_tutor import SETTINGS, _llm_json
+from tests.test_tutor import MODEL, SETTINGS, _llm_json, embedder_for
 
-# Bag-of-words fake embeddings score lower than Gemini's, so tau is lowered for these tests.
+# Bag-of-words fake embeddings score lower than a real model's, so tau is lowered for these tests.
 CONV_SETTINGS = SETTINGS.model_copy(update={"retrieval_min_score": 0.3})
 REWRITE_MARK = "standalone search query"
 
@@ -44,15 +43,15 @@ def world(
     migrated_db: URL,
 ) -> Iterator[tuple[TestClient, sessionmaker[Session]]]:
     """The dataset students/sessions + the small test corpus, and an API client."""
-    _load_all(store, GeminiEmbedder(CONV_SETTINGS, client=FakeGenaiClient(FakeModels()), cache_path=None))
+    _load_all(store, embedder_for(CONV_SETTINGS))
     with TestClient(create_app(settings_for(migrated_db))) as c:
         yield c, imported_db
 
 
-def _install(app: FastAPI, *script: Any, settings: Settings = CONV_SETTINGS) -> MockGemini:
-    api = MockGemini(*script)
-    llm = GeminiClient(settings, transport=api.transport)
-    embedder = GeminiEmbedder(settings, client=FakeGenaiClient(FakeModels()), cache_path=None)
+def _install(app: FastAPI, *script: Any, settings: Settings = CONV_SETTINGS) -> MockGroq:
+    api = MockGroq(*script)
+    llm = GroqClient(settings, transport=api.transport, sleep=api.sleeps.append)
+    embedder = embedder_for(settings)
     app.state.conversation_service = ConversationService(
         settings, TutorService(settings, embedder, llm), QueryRewriter(settings, llm)
     )
@@ -93,12 +92,8 @@ def _rewrite(query: str, self_contained: bool = False) -> GenResponse:
     return GenResponse(json.dumps({"self_contained": self_contained, "query": query}))
 
 
-def _system(body: dict[str, Any]) -> str:
-    return body["systemInstruction"]["parts"][0]["text"]
-
-
-def _contents(body: dict[str, Any]) -> str:
-    return body["contents"][0]["parts"][0]["text"]
+_system = system_of
+_contents = contents_of
 
 
 def _messages(factory: sessionmaker[Session], sid: str) -> list[Message]:
@@ -298,6 +293,20 @@ def test_rewrite_failure_falls_back_to_previous_turn_plus_message(world: tuple) 
     assert d["retrieval"]["query"] == "What is inertia? And how is it related to mass?"
 
 
+def test_a_rate_limited_rewrite_is_not_followed_by_a_doomed_generation_request(world: tuple) -> None:
+    """The rewrite's 429 asks for 20 s; the answer would hit the same limit, so it is not sent."""
+    c, _ = world
+    api = _install(c.app, _answer("Inertia resists change"), rate_limited(20))
+    sid = _new_session(c)
+    _post(c, sid, "What is inertia?")
+    r = _post(c, sid, "And how is it related to mass?").json()
+    d = r["diagnostics"]
+    assert d["rewrite"]["fallback_reason"] == "provider_error: rate_limited"
+    assert r["status"] == "provider_error" and d["error_category"] == "rate_limited"
+    assert "generation_not_sent: rate_limit_cooldown" in d["warnings"]
+    assert 15 < d["retry_after_s"] <= 20 and len(api.requests) == 2  # the first answer and the rewrite
+
+
 def test_invalid_rewrite_output_falls_back(world: tuple) -> None:
     c, _ = world
     _install(c.app, _answer("Inertia"), GenResponse("not json"), _answer("Mass"))
@@ -449,7 +458,7 @@ def test_diagnostics_endpoint(world: tuple) -> None:
         latest["message_id"] == second["message_id"]
         and latest["diagnostics"]["rewrite"]["method"] == "rewritten"
     )
-    assert latest["diagnostics"]["model_used"] == "gemini-3.5-flash-lite"
+    assert latest["diagnostics"]["model_used"] == MODEL
     one = c.get(f"/sessions/{sid}/diagnostics", params={"message_id": first["message_id"]}).json()
     assert (
         one["message_id"] == first["message_id"] and one["diagnostics"]["rewrite"]["method"] == "not_needed"
@@ -496,8 +505,7 @@ def test_retrieval_searches_the_rewrite_and_the_students_words(world: tuple) -> 
 
 
 def test_interleave_gives_each_query_a_share_of_the_evidence() -> None:
-    from app.retrieval.retriever import RetrievedChunk
-    from app.services.tutor_service import interleave
+    from app.retrieval.retriever import RetrievedChunk, interleave
 
     def chunk(cid: str, score: float) -> RetrievedChunk:
         return RetrievedChunk(

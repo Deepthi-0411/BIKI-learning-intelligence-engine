@@ -1,4 +1,4 @@
-"""Loader idempotency and retrieval on the isolated test database, with the fake embedder."""
+"""Loader idempotency and retrieval on the isolated test database, with the mocked Cohere embedder."""
 
 from __future__ import annotations
 
@@ -12,12 +12,12 @@ from app.core.config import Settings
 from app.ingestion.acquire import Acquisition
 from app.ingestion.chunker import Chunk, ChunkConfig, chunk_units
 from app.ingestion.db_loader import load_chunks
-from app.ingestion.embedder import GeminiEmbedder
+from app.ingestion.embedder import CohereEmbedder
 from app.ingestion.manifest import SourceSpec
 from app.ingestion.units import Unit
-from app.models import KnowledgeChunk, Source
+from app.models import ChunkEmbedding, KnowledgeChunk, Source
 from app.retrieval.retriever import EmbeddingConfigMismatch, search
-from tests.fakes import FakeGenaiClient, FakeModels
+from tests.fakes import TEST_KEY, MockCohere
 
 SRC_NCERT, SRC_NASA = "TEST-NCERT-CH6", "TEST-NASA-ROCKETS"
 TEXTS = {
@@ -93,9 +93,14 @@ def _chunks(source_id: str, texts: list[tuple[str, str, str]] | None = None) -> 
     return chunk_units(source_id, units, ChunkConfig(target_tokens=400, overlap_tokens=0))
 
 
+def fake_embedder() -> CohereEmbedder:
+    settings = Settings(app_env="test", cohere_api_key=TEST_KEY)
+    return CohereEmbedder(settings, transport=MockCohere().transport, cache_path=None)
+
+
 @pytest.fixture
-def embedder() -> GeminiEmbedder:
-    return GeminiEmbedder(Settings(app_env="test"), client=FakeGenaiClient(FakeModels()), cache_path=None)
+def embedder() -> CohereEmbedder:
+    return fake_embedder()
 
 
 @pytest.fixture
@@ -113,14 +118,14 @@ def store(db_factory: sessionmaker[Session]) -> Iterator[sessionmaker[Session]]:
         wipe()
 
 
-def _load_all(store: sessionmaker[Session], embedder: GeminiEmbedder) -> None:
+def _load_all(store: sessionmaker[Session], embedder: CohereEmbedder) -> None:
     for sid in (SRC_NCERT, SRC_NASA):
         with store() as db:
             load_chunks(db, _spec(sid), _acq(sid), _chunks(sid), embedder)
 
 
 def test_loader_is_idempotent_and_removes_stale_chunks(
-    store: sessionmaker[Session], embedder: GeminiEmbedder
+    store: sessionmaker[Session], embedder: CohereEmbedder
 ) -> None:
     spec, acq = _spec(SRC_NCERT), _acq(SRC_NCERT)
     chunks = _chunks(SRC_NCERT)
@@ -149,13 +154,24 @@ def test_loader_is_idempotent_and_removes_stale_chunks(
         rows = db.scalars(select(KnowledgeChunk).where(KnowledgeChunk.source_id == SRC_NCERT)).all()
         source = db.get(Source, SRC_NCERT)
         assert sorted(r.section for r in rows) == ["6.1", "6.4"]
-        assert all(r.embedding_model == "gemini-embedding-2" and r.embedding_dim == 768 for r in rows)
+        # The legacy Gemini columns are never written; the vectors live in chunk_embeddings.
+        assert all(r.embedding is None and r.embedding_model is None for r in rows)
+        vectors = db.scalars(
+            select(ChunkEmbedding).where(ChunkEmbedding.chunk_id.in_([r.chunk_id for r in rows]))
+        ).all()
+        assert sorted(v.chunk_id for v in vectors) == sorted(r.chunk_id for r in rows)
+        assert all(v.embedding_model == "embed-v5.0-fast" and v.embedding_dim == 768 for v in vectors)
+        assert {v.chunk_id: v.content_hash for v in vectors} == {r.chunk_id: r.content_hash for r in rows}
+        # Stale chunks took their vectors with them (ON DELETE CASCADE).
+        assert db.scalar(select(func.count()).select_from(ChunkEmbedding)) == db.scalar(
+            select(func.count()).select_from(KnowledgeChunk)
+        )
         assert source is not None and source.source_metadata["book_pages"] == "94-95"
         assert str(source.access_date) == "2026-12-07" and source.publication_date is None
 
 
 def test_search_ranks_relevant_chunk_first_with_citation_fields(
-    store: sessionmaker[Session], embedder: GeminiEmbedder
+    store: sessionmaker[Session], embedder: CohereEmbedder
 ) -> None:
     _load_all(store, embedder)
     q = embedder.embed_query("what is the tendency of a body to resist a change in its state of rest")
@@ -169,7 +185,7 @@ def test_search_ranks_relevant_chunk_first_with_citation_fields(
     assert diag["kept"] == len(result.chunks) and diag["chunks"][0]["chunk_id"] == top.chunk_id
 
 
-def test_search_filters_and_threshold(store: sessionmaker[Session], embedder: GeminiEmbedder) -> None:
+def test_search_filters_and_threshold(store: sessionmaker[Session], embedder: CohereEmbedder) -> None:
     _load_all(store, embedder)
     q = embedder.embed_query("rocket exhaust thrust in vacuum")
     with store() as db:
@@ -181,22 +197,41 @@ def test_search_filters_and_threshold(store: sessionmaker[Session], embedder: Ge
     assert strict.chunks == [] and strict.candidates > 0
 
 
-def test_search_refuses_mixed_embedding_configurations(
-    store: sessionmaker[Session], embedder: GeminiEmbedder
+def test_search_refuses_missing_wrong_or_incomplete_vectors(
+    store: sessionmaker[Session], embedder: CohereEmbedder
 ) -> None:
     _load_all(store, embedder)
     q = embedder.embed_query("force")
     with store() as db:
-        with pytest.raises(EmbeddingConfigMismatch):
+        with pytest.raises(EmbeddingConfigMismatch, match="no stored vectors"):
             search(db, q, embedding_model="other-model", embedding_dim=768)
         with pytest.raises(EmbeddingConfigMismatch):
             search(db, q[:10], embedding_model=embedder.model, embedding_dim=768)
+        nasa = db.scalars(select(KnowledgeChunk.chunk_id).where(KnowledgeChunk.source_id == SRC_NASA)).all()
+        db.execute(delete(ChunkEmbedding).where(ChunkEmbedding.chunk_id.in_(nasa)))
+        db.commit()
+        with pytest.raises(EmbeddingConfigMismatch, match="incomplete"):
+            search(db, q, embedding_model=embedder.model, embedding_dim=768)
+        assert db.scalar(select(func.count()).select_from(KnowledgeChunk)) >= 4  # chunks untouched
+
+
+def test_legacy_gemini_vectors_are_never_searched(
+    store: sessionmaker[Session], embedder: CohereEmbedder
+) -> None:
+    """A chunk's old knowledge_chunks.embedding (another model's space) has no effect on ranking."""
+    _load_all(store, embedder)
+    q = embedder.embed_query("what is the tendency of a body to resist a change in its state of rest")
+    with store() as db:
+        before = search(db, q, embedding_model=embedder.model, embedding_dim=768, top_k=3)
+        # Give a NASA chunk a "legacy" vector identical to the query: if it were read, it would rank first.
         db.execute(
             update(KnowledgeChunk)
             .where(KnowledgeChunk.source_id == SRC_NASA)
-            .values(embedding_model="old-model")
+            .values(embedding=q, embedding_model="gemini-embedding-2", embedding_dim=768)
         )
         db.commit()
-        with pytest.raises(EmbeddingConfigMismatch):
-            search(db, q, embedding_model=embedder.model, embedding_dim=768)
-        assert db.scalar(select(func.count()).select_from(KnowledgeChunk)) >= 4
+        after = search(db, q, embedding_model=embedder.model, embedding_dim=768, top_k=3)
+    assert [(c.chunk_id, round(c.score, 6)) for c in after.chunks] == [
+        (c.chunk_id, round(c.score, 6)) for c in before.chunks
+    ]
+    assert after.chunks[0].source_id == SRC_NCERT
