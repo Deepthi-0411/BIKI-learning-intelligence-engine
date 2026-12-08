@@ -9,7 +9,7 @@ Usage (from backend/):
     uv run python -m scripts.validate_retrieval --min-recall 0.9 # exit 1 below this recall@5
     uv run python -m scripts.validate_retrieval --evidence       # the evidence the tutor would use:
                                                                  # hybrid search, tau gate and the
-                                                                 # concept query (REAL Groq calls)
+                                                                 # concept query (REAL Gemini calls)
     uv run python -m scripts.validate_retrieval --evidence --no-expansion
 
 Metrics, over answerable probes: recall@5 (at least one relevant chunk in the top 5), hit@1,
@@ -18,7 +18,7 @@ answerable probe is compared with the best score of each off-topic probe.
 With ``--evidence`` the metrics are computed on what passes the tau gate, as the tutor would use
 it (RETRIEVAL_* settings: hybrid fusion, weights, concept query): a probe with no evidence counts
 as a miss ("refused"), and an off-topic probe with any evidence as "admitted". Each concept query
-is a real Groq request (``--pause-s`` between them, for the tokens-per-minute limit).
+is a real Gemini request (``--pause-s`` between them, for the requests-per-minute limit).
 Embeddings are real embeddings of the configured model (cached on disk, so re-runs are free).
 Probes marked `added:` were added after the Gemini baseline; results are reported for all probes
 and for the baseline set alone, so models can be compared on the same probes.
@@ -48,12 +48,12 @@ from app.core.config import BACKEND_DIR, Settings
 from app.database.session import build_engine, build_session_factory
 from app.ingestion.chunker import DEFAULT_OVERLAP_TOKENS, DEFAULT_TARGET_TOKENS, ChunkConfig
 from app.ingestion.db_loader import embedding_title
-from app.ingestion.embedder import CohereEmbedder, EmbeddingError
+from app.ingestion.embedder import EmbeddingError, GeminiEmbedder
 from app.ingestion.manifest import load_manifest
 from app.ingestion.pipeline import MissingSourceFile, build_chunks
 from app.retrieval.retriever import EmbeddingConfigMismatch, FusionConfig, search, select_evidence
 from app.services.deadline import Deadline
-from app.services.groq_client import GroqClient
+from app.services.gemini_factory import build_generation_router
 from app.services.query_expander import QueryExpander
 
 PROBES_PATH = BACKEND_DIR / "evaluation" / "retrieval_probes.yaml"
@@ -181,7 +181,7 @@ def suggest_threshold(answerable: list[float], off_topic: list[float]) -> dict:
 
 
 def rank_from_database(
-    settings: Settings, embedder: CohereEmbedder, probes: list[Probe]
+    settings: Settings, embedder: GeminiEmbedder, probes: list[Probe]
 ) -> dict[str, list[Hit]]:
     engine = build_engine(settings)
     try:
@@ -205,7 +205,7 @@ def rank_from_database(
 
 
 def rank_in_memory(
-    embedder: CohereEmbedder, probes: list[Probe], config: ChunkConfig, out: Callable[[str], None]
+    embedder: GeminiEmbedder, probes: list[Probe], config: ChunkConfig, out: Callable[[str], None]
 ) -> dict[str, list[Hit]]:
     """Chunk every source with ``config``, embed (cached) and rank by cosine similarity."""
     docs: list[tuple[Hit, list[float]]] = []
@@ -240,7 +240,7 @@ def fusion_config(settings: Settings) -> FusionConfig:
 
 def rank_evidence(
     settings: Settings,
-    embedder: CohereEmbedder,
+    embedder: GeminiEmbedder,
     probes: list[Probe],
     *,
     expand: bool,
@@ -250,7 +250,7 @@ def rank_evidence(
     """The tutor's first-turn retrieval for each probe: what passes the gate, in prompt order."""
     config = fusion_config(settings)
     tau, below = settings.retrieval_min_score, settings.retrieval_expansion_below
-    expander = QueryExpander(settings, GroqClient(settings)) if expand else None
+    expander = QueryExpander(settings, build_generation_router(settings)) if expand else None
     engine = build_engine(settings)
     ranked: dict[str, list[Hit]] = {}
     info: dict[str, dict] = {}
@@ -355,7 +355,7 @@ def main(argv: list[str] | None = None, out: Callable[[str], None] = print) -> i
 
     settings = Settings()
     try:
-        embedder = CohereEmbedder(settings)
+        embedder = GeminiEmbedder(settings)
     except EmbeddingError as exc:
         out(f"CONFIG ERROR: {exc}")
         return 2
@@ -366,8 +366,8 @@ def main(argv: list[str] | None = None, out: Callable[[str], None] = print) -> i
     try:
         if args.evidence:
             expand = settings.retrieval_expansion and not args.no_expansion
-            if expand and not settings.groq_key_configured:
-                out("CONFIG ERROR: the concept query needs GROQ_API_KEY (or pass --no-expansion)")
+            if expand and not settings.gemini_key_configured:
+                out("CONFIG ERROR: the concept query needs GEMINI_API_KEY (or pass --no-expansion)")
                 return 2
             ranked, info = rank_evidence(
                 settings, embedder, probes, expand=expand, pause_s=args.pause_s, out=out
@@ -417,7 +417,7 @@ def main(argv: list[str] | None = None, out: Callable[[str], None] = print) -> i
                 "fusion": fusion_config(settings).__dict__,
                 "expansion": settings.retrieval_expansion and not args.no_expansion,
                 "expansion_below": settings.retrieval_expansion_below,
-                "generation_model": settings.groq_generation_model,
+                "generation_model": settings.gemini_model,
             }
         (RESULTS_DIR / name).write_text(json.dumps(report, indent=2), encoding="utf-8")
         out(f"report: evaluation/results/{name}")

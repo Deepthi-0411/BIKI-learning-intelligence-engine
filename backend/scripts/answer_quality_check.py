@@ -9,7 +9,7 @@ Usage (backend and frontend dev server running; from backend/):
 It talks to the same HTTP API the frontend uses, by default through the frontend's dev proxy
 (http://127.0.0.1:5173/api), so it exercises the proxy, the API and the real models. Questions run
 in order in ONE new live session, as a student would ask them (question 5, "Give an ISRO rocket
-example.", follows question 4). It waits --pause-s seconds between questions (Groq's free tier
+example.", follows question 4). It waits --pause-s seconds between questions (the Gemini free tier
 allows 8,000 tokens a minute).
 
 It never retries in a loop: on the first rate-limited or failed reply it stops, writes the report,

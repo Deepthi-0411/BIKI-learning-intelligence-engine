@@ -38,22 +38,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         logger.info(
-            "starting %s %s (env=%s, db=%s, primary=%s/%s, fallback=%s, embedding_model=%s/%dd, "
-            "groq_key_configured=%s, openai_key_configured=%s, gemini_key_configured=%s, "
-            "cohere_key_configured=%s)",
+            "starting %s %s (env=%s, db=%s, generation=%s, fallback=%s, embedding_model=%s/%dd, "
+            "requests_per_minute=%s, gemini_key_configured=%s)",
             settings.app_name,
             __version__,
             settings.app_env,
             settings.database_url_for_logs(),
-            settings.primary_generation_provider,
-            settings.generation_model_for(settings.primary_generation_provider),
-            settings.generation_fallback_provider,
-            settings.cohere_embedding_model,
-            settings.cohere_embedding_dimensions,
-            settings.groq_key_configured,
-            settings.openai_key_configured,
+            settings.gemini_model,
+            settings.gemini_fallback_model,
+            settings.gemini_embedding_model,
+            settings.embedding_dimensions,
+            settings.gemini_requests_per_minute,
             settings.gemini_key_configured,
-            settings.cohere_key_configured,
             extra={"event": "startup"},
         )
         task = None
@@ -73,7 +69,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         title="B.I.K.I. Academic AI API",
         version=__version__,
         description="Context-aware academic tutor for CBSE/NCERT Class 9 Physics. "
-        "Health (incl. generation / Cohere model checks), students, sessions, the historical/live "
+        "Health (incl. Gemini model checks), students, sessions, the historical/live "
         "conversation "
         "timeline, live tutoring messages with diagnostics, and source provenance.",
         lifespan=lifespan,
@@ -118,7 +114,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
 async def _check_models(app: FastAPI, settings: Settings) -> None:
     checks = await asyncio.to_thread(check_models, settings)
-    generation_ok = any(c.ok for c in checks if c.role == "generation")
+    generation_ok = any(c.ok for c in checks if c.role in ("generation", "generation_fallback"))
     embedding_ok = all(c.ok for c in checks if c.role == "embedding")
     ok = generation_ok and embedding_ok
     app.state.model_check = ModelsResponse(

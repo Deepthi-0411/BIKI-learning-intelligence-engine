@@ -3,7 +3,7 @@
 "Why do passengers lurch forward when a bus stops suddenly?" shares no words, and little meaning
 in embedding space, with the passages that explain it (inertia, Newton's first law): the best
 cosine similarity is below tau and the bus passages that do match are about acceleration. One small
-Groq call (JSON, one attempt) names the textbook concepts behind the question; that concept query
+Gemini call (JSON, one attempt) names the textbook concepts behind the question; that concept query
 is searched next to the student's words (vector and full-text) and must pass the same tau gate.
 
 * Used only when the student's own words retrieve weakly (best cosine below
@@ -79,6 +79,7 @@ class QueryExpander:
                 schema_name="concept_query",
                 max_attempts=1,
                 max_completion_tokens=512,
+                thinking_level=self.settings.gemini_helper_thinking_level,
             )
         except ProviderError as exc:
             return done(

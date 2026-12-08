@@ -2,10 +2,17 @@
 
 Tests run against the real Docker Postgres but on a separate database,
 ``<POSTGRES_DB>_test``, created on demand. The development database is never touched.
+
+Isolation from the developer's .env: only the database settings may come from the .env files.
+Every model, retrieval and conversation setting is pinned to its code default through real
+environment variables (which win over .env files), and GEMINI_API_KEY is blanked, so a local
+configuration (another model, a different tau) can never change a test's outcome and no test can
+reach the real API by accident. The opt-in live suite (RUN_LIVE_PROVIDERS=1) keeps the real key.
 """
 
 from __future__ import annotations
 
+import os
 import socket
 from collections.abc import Iterator
 
@@ -22,6 +29,31 @@ from app.core.config import BACKEND_DIR, Settings
 from app.main import create_app
 
 TEST_DB_SUFFIX = "_test"
+PINNED_PREFIXES = (
+    "gemini_",
+    "embedding_",
+    "retrieval_",
+    "history_",
+    "rewrite_",
+    "tutor_",
+    "provider_",
+    "generate_",
+    "evaluation_",
+)
+
+
+def _pin_model_settings() -> None:
+    for name, field in Settings.model_fields.items():
+        if not name.startswith(PINNED_PREFIXES):
+            continue
+        if name == "gemini_api_key" and os.environ.get("RUN_LIVE_PROVIDERS") == "1":
+            continue
+        default = field.default
+        value = "" if default is None else str(default).lower() if isinstance(default, bool) else str(default)
+        os.environ[name.upper()] = value
+
+
+_pin_model_settings()
 
 
 def _assert_test_database(url: URL) -> None:
@@ -45,10 +77,7 @@ def settings_for(url: URL, **overrides: object) -> Settings:
         # No API keys: app tests can never reach a provider. Conversation tests inject scripted clients.
         **{
             "provider_startup_check": False,
-            "groq_api_key": None,
-            "openai_api_key": None,
             "gemini_api_key": None,
-            "cohere_api_key": None,
             **overrides,
         },
     )

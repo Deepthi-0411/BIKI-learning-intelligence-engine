@@ -5,8 +5,10 @@ different models can never share a column or be compared with each other. Retrie
 the rows of the configured model.
 
 ``knowledge_chunks.embedding`` / ``embedding_model`` / ``embedding_dim`` hold the original
-``gemini-embedding-2`` vectors. They are kept, unchanged and unused, until the Cohere vectors
-are validated (migration 0003); new chunks leave them empty.
+``gemini-embedding-2`` vectors from ingestion (2026-12-07). Since the Gemini-only consolidation
+(2026-12-08) retrieval reads the same vectors from ``chunk_embeddings`` (copied by
+``scripts.reembed --from-legacy``, verified identical to fresh API output); the legacy columns
+are kept unchanged and are never searched. New chunks leave them empty.
 """
 
 from __future__ import annotations

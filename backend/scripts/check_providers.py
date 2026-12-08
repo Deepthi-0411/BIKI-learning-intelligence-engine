@@ -1,26 +1,27 @@
-"""Check configured generation providers and the Cohere embedding key with real requests.
+"""Check the Gemini key, the configured models and the embedding dimension with real requests.
 
-Usage (from backend/, with GROQ_API_KEY and COHERE_API_KEY in backend/.env):
+Usage (from backend/, with GEMINI_API_KEY in backend/.env):
     uv run python -m scripts.check_providers
 
-Requests (Groq and Cohere are required; OpenAI is checked when configured):
+Requests (one key, few requests):
 
-1. Groq ``GET /openai/v1/models``: the key works and GROQ_GENERATION_MODEL is listed.
-2. Groq ``POST /chat/completions``: one tiny strict-JSON generation with the configured model.
-3. OpenAI ``GET /v1/models`` and one tiny strict-JSON generation when ``OPENAI_API_KEY`` is set.
-4. Cohere ``GET /v1/models/{COHERE_EMBEDDING_MODEL}``: the key works, the model exists, supports embed.
-5. Cohere ``POST /v2/embed`` twice: one ``search_document`` and one ``search_query`` text; both
-   vectors must have COHERE_EMBEDDING_DIMENSIONS values.
+1. ``models.list``: GEMINI_MODEL, GEMINI_FALLBACK_MODEL (when set) and GEMINI_EMBEDDING_MODEL are
+   available to this key and support generateContent / embedContent.
+2. One tiny structured-JSON generation per generation model (the primary and the fallback are
+   checked separately, without routing, so each model's own state is reported).
+3. One uncached ``embed_content`` with a document and a query text: two vectors of
+   EMBEDDING_DIMENSIONS values.
 
-Keys are never printed. A JSON record goes to evaluation/results/provider_check_<UTC>.json.
-Exit codes: 0 every check passed · 1 a check failed · 2 a key is not configured.
+A listed model can still be temporarily unavailable (503); such a failure is reported with its
+error kind, never retried in a loop. A JSON report goes to evaluation/results/provider_check_*.json.
+Exit codes: 0 all pass (the fallback may fail if the primary passes) · 1 a required check failed ·
+2 configuration error.
 """
 
 from __future__ import annotations
 
 import json
 import sys
-import time
 from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
@@ -30,10 +31,10 @@ if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from app.core.config import BACKEND_DIR, Settings
-from app.ingestion.embedder import CohereEmbedder, EmbeddingError
-from app.services.groq_client import GroqClient
-from app.services.model_check import check_embedding, check_generation, check_openai_generation
-from app.services.openai_client import OpenAIClient
+from app.ingestion.embedder import EmbeddingError, GeminiEmbedder, document_text, query_text
+from app.services.deadline import Deadline
+from app.services.gemini_provider import GeminiClient, build_sdk_client
+from app.services.model_check import check_models
 from app.services.provider_http import ProviderError
 
 RESULTS_DIR = BACKEND_DIR / "evaluation" / "results"
@@ -44,123 +45,75 @@ TINY_SCHEMA = {
 }
 
 
-def main(argv: list[str] | None = None, out: Callable[[str], None] = print) -> int:
+def main(argv: list[str] | None = None, out: Callable[[str], None] = print, sdk: Any | None = None) -> int:
     settings = Settings()
-    missing = [
-        k
-        for k, v in (("GROQ_API_KEY", settings.groq_api_key), ("COHERE_API_KEY", settings.cohere_api_key))
-        if v is None
-    ]
-    if missing:
-        out(f"CONFIG ERROR: {', '.join(missing)} not set (backend/.env)")
+    if settings.gemini_api_key is None and sdk is None:
+        out("CONFIG ERROR: GEMINI_API_KEY not set (backend/.env)")
         return 2
+    sdk = sdk if sdk is not None else build_sdk_client(settings)
     checks: dict[str, dict[str, Any]] = {}
 
-    gen = check_generation(settings)
-    checks["groq_model_listed"] = {"ok": gen.ok, "model": gen.model_id, "error": gen.error}
+    for c in check_models(settings, sdk):
+        checks[f"{c.role}_model_listed"] = {"ok": c.ok, "model": c.model_id, "error": c.error}
 
-    started = time.perf_counter()
-    try:
-        result = GroqClient(settings).generate_json(
-            system_instruction="Reply with JSON only.",
-            contents="In one short sentence: what is inertia? Set is_physics accordingly.",
-            response_json_schema=TINY_SCHEMA,
-            schema_name="check",
-        )
-        parsed = json.loads(result.text)
-        checks["groq_structured_generation"] = {
-            "ok": isinstance(parsed, dict) and set(parsed) == {"answer", "is_physics"},
-            "model_requested": result.model_requested,
-            "model_used": result.model_used,
-            "finish_reason": result.finish_reason,
-            "attempts": len(result.attempts),
-            "latency_ms": round(result.latency_ms, 1),
-            "tokens": result.usage.__dict__,
-            "output": parsed,
-        }
-    except (ProviderError, json.JSONDecodeError) as exc:
-        kind = getattr(exc, "kind", "invalid_json")
-        checks["groq_structured_generation"] = {
-            "ok": False,
-            "error": f"{kind}: {exc}",
-            "attempts": len(getattr(exc, "attempts", []) or []),
-            "latency_ms": round((time.perf_counter() - started) * 1000, 1),
-        }
-
-    if settings.openai_key_configured:
-        openai_model = check_openai_generation(settings)
-        checks["openai_model_listed"] = {
-            "ok": openai_model.ok,
-            "model": openai_model.model_id,
-            "error": openai_model.error,
-        }
-        started = time.perf_counter()
+    for role, model in (
+        ("generation", settings.gemini_model),
+        ("generation_fallback", settings.gemini_fallback_model),
+    ):
+        if not model:
+            continue
         try:
-            result = OpenAIClient(settings).generate_json(
-                system_instruction="Reply with JSON only.",
-                contents="In one short sentence: what is inertia? Set is_physics accordingly.",
+            result = GeminiClient(settings, model, client=sdk).generate_json(
+                system_instruction="Answer in JSON.",
+                contents="In one short sentence: what does Newton's third law say?",
                 response_json_schema=TINY_SCHEMA,
-                schema_name="check",
+                deadline=Deadline(settings.tutor_request_deadline_s),
+                max_completion_tokens=256,
+                thinking_level=settings.gemini_helper_thinking_level,
             )
             parsed = json.loads(result.text)
-            checks["openai_structured_generation"] = {
-                "ok": isinstance(parsed, dict) and set(parsed) == {"answer", "is_physics"},
-                "model_requested": result.model_requested,
+            checks[f"{role}_structured_json"] = {
+                "ok": isinstance(parsed, dict) and set(TINY_SCHEMA["required"]) <= set(parsed),
+                "model": model,
                 "model_used": result.model_used,
-                "finish_reason": result.finish_reason,
-                "attempts": len(result.attempts),
                 "latency_ms": round(result.latency_ms, 1),
+                "attempts": len(result.attempts),
                 "tokens": result.usage.__dict__,
-                "output": parsed,
             }
-        except (ProviderError, json.JSONDecodeError) as exc:
-            kind = getattr(exc, "kind", "invalid_json")
-            checks["openai_structured_generation"] = {
-                "ok": False,
-                "error": f"{kind}: {exc}",
-                "attempts": len(getattr(exc, "attempts", []) or []),
-                "latency_ms": round((time.perf_counter() - started) * 1000, 1),
-            }
-    else:
-        skipped = "OPENAI_API_KEY is not configured"
-        checks["openai_model_listed"] = {"ok": True, "skipped": skipped}
-        checks["openai_structured_generation"] = {"ok": True, "skipped": skipped}
-    emb = check_embedding(settings)
-    checks["cohere_model"] = {
-        "ok": emb.ok,
-        "model": emb.model_id,
-        "resolved_name": emb.resolved_name,
-        "endpoints": emb.supported_actions,
-        "error": emb.error,
-    }
+        except (ProviderError, ValueError) as exc:
+            kind = exc.kind if isinstance(exc, ProviderError) else "invalid_json"
+            checks[f"{role}_structured_json"] = {"ok": False, "model": model, "error": f"{kind}: {exc}"}
+
     try:
-        embedder = CohereEmbedder(settings, cache_path=None)
-        doc = embedder.embed_documents([("Check", "A force can change the state of motion of a body.")])[0]
-        query = embedder.embed_query("What can a force do to a moving object?")
-        checks["cohere_embedding"] = {
-            "ok": len(doc) == len(query) == settings.cohere_embedding_dimensions,
-            "document_dims": len(doc),
-            "query_dims": len(query),
-            "expected_dims": settings.cohere_embedding_dimensions,
-            "cosine_document_query": round(sum(a * b for a, b in zip(doc, query, strict=True)), 4),
+        embedder = GeminiEmbedder(settings, client=sdk, cache_path=None)
+        doc, query = embedder.embed_uncached(
+            [
+                document_text("Check", "A force can change the state of motion of a body."),
+                query_text("What can a force do to a moving object?"),
+            ]
+        )
+        checks["embedding"] = {
+            "ok": len(doc) == len(query) == settings.embedding_dimensions,
+            "model": embedder.model,
+            "dims": [len(doc), len(query)],
+            "expected_dims": settings.embedding_dimensions,
             "api_calls": embedder.api_calls,
-            "billed_input_tokens": embedder.input_tokens,
         }
     except EmbeddingError as exc:
-        checks["cohere_embedding"] = {"ok": False, "error": f"{exc.kind}: {exc}"}
+        checks["embedding"] = {"ok": False, "error": f"{exc.kind}: {exc}"}
 
+    # The fallback model is optional: the run passes when every other check passes.
+    optional = {"generation_fallback_model_listed", "generation_fallback_structured_json"}
     for name, c in checks.items():
-        label = "SKIP" if c.get("skipped") else "PASS" if c["ok"] else "FAIL"
-        out(
-            f"[{label}] {name}: "
-            + json.dumps({k: v for k, v in c.items() if k != "ok"})
-        )
+        label = "PASS" if c["ok"] else ("WARN" if name in optional else "FAIL")
+        out(f"[{label}] {name}: " + json.dumps({k: v for k, v in c.items() if k != "ok"}))
     stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
     path = RESULTS_DIR / f"provider_check_{stamp}.json"
     path.write_text(json.dumps({"generated_at": stamp, "checks": checks}, indent=2), encoding="utf-8")
     out(f"report: evaluation/results/{path.name}")
-    return 0 if all(c["ok"] for c in checks.values() if not c.get("skipped")) else 1
+    required_ok = all(c["ok"] for n, c in checks.items() if n not in optional)
+    return 0 if required_ok else 1
 
 
 if __name__ == "__main__":

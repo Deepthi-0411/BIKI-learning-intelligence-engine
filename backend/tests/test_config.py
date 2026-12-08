@@ -18,20 +18,20 @@ ENV_VARS = (
     "POSTGRES_PASSWORD",
     "POSTGRES_HOST",
     "POSTGRES_PORT",
-    "GROQ_API_KEY",
-    "GROQ_GENERATION_MODEL",
-    "GROQ_REASONING_EFFORT",
-    "COHERE_API_KEY",
-    "COHERE_EMBEDDING_MODEL",
-    "COHERE_EMBEDDING_DIMENSIONS",
+    "GEMINI_API_KEY",
+    "GEMINI_MODEL",
+    "GEMINI_FALLBACK_MODEL",
+    "GEMINI_THINKING_LEVEL",
+    "GEMINI_REQUESTS_PER_MINUTE",
+    "GEMINI_EMBEDDING_MODEL",
+    "EMBEDDING_DIMENSIONS",
     "APP_ENV",
     "LOG_LEVEL",
     "DB_READY_TIMEOUT_SECONDS",
     "DB_CONNECT_TIMEOUT_S",
 )
 PASSWORD = "Sup3r-Secret-Pw!"
-API_KEY = "gsk-fake-key-for-tests-only"
-COHERE_KEY = "co-fake-key-for-tests-only"
+API_KEY = "AIza-fake-key-for-tests-only"
 
 
 @pytest.fixture(autouse=True)
@@ -75,47 +75,83 @@ def test_plain_postgresql_database_url_is_normalised(monkeypatch: pytest.MonkeyP
 
 
 def test_model_ids_come_from_environment(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("GROQ_GENERATION_MODEL", "some-other-model")
-    monkeypatch.setenv("COHERE_EMBEDDING_MODEL", "some-embedding-model")
-    monkeypatch.setenv("COHERE_EMBEDDING_DIMENSIONS", "768")
+    monkeypatch.setenv("GEMINI_MODEL", "some-other-model")
+    monkeypatch.setenv("GEMINI_FALLBACK_MODEL", "some-fallback-model")
+    monkeypatch.setenv("GEMINI_EMBEDDING_MODEL", "some-embedding-model")
+    monkeypatch.setenv("EMBEDDING_DIMENSIONS", "768")
     s = make(postgres_db="d", postgres_user="u", postgres_password="p")
-    assert s.groq_generation_model == "some-other-model"
-    assert s.cohere_embedding_model == "some-embedding-model" and s.cohere_embedding_dimensions == 768
+    assert s.gemini_model == "some-other-model" and s.gemini_fallback_model == "some-fallback-model"
+    assert s.gemini_embedding_model == "some-embedding-model" and s.embedding_dimensions == 768
+    assert s.generation_models == ["some-other-model", "some-fallback-model"]
 
 
 def test_provider_defaults(monkeypatch: pytest.MonkeyPatch) -> None:
     s = make(postgres_db="d", postgres_user="u", postgres_password="p")
-    assert s.groq_generation_model == "openai/gpt-oss-120b" and s.groq_reasoning_effort == "low"
-    assert s.openai_generation_model == "gpt-6-luna" and s.generation_fallback_provider == "openai"
-    assert s.cohere_embedding_model == "embed-v5.0-fast" and s.cohere_embedding_dimensions == 768
-    assert s.groq_api_key is None and s.cohere_api_key is None
-    monkeypatch.setenv("GROQ_REASONING_EFFORT", "")
-    assert make(postgres_db="d", postgres_user="u", postgres_password="p").groq_reasoning_effort is None
-    monkeypatch.setenv("GROQ_REASONING_EFFORT", "extreme")
-    with pytest.raises(ValidationError, match="groq_reasoning_effort"):
+    assert s.gemini_model == "gemini-3.5-flash-lite" and s.gemini_fallback_model == "gemini-3.5-flash"
+    assert s.gemini_thinking_level == "low" and s.gemini_helper_thinking_level == "minimal"
+    assert s.gemini_embedding_model == "gemini-embedding-2" and s.embedding_dimensions == 768
+    assert s.gemini_requests_per_minute == 10 and s.gemini_max_attempts == 2
+    assert s.gemini_api_key is None and not s.gemini_key_configured
+    monkeypatch.setenv("GEMINI_THINKING_LEVEL", "")
+    assert make(postgres_db="d", postgres_user="u", postgres_password="p").gemini_thinking_level is None
+    monkeypatch.setenv("GEMINI_THINKING_LEVEL", " HIGH ")
+    assert make(postgres_db="d", postgres_user="u", postgres_password="p").gemini_thinking_level == "high"
+    monkeypatch.setenv("GEMINI_THINKING_LEVEL", "extreme")
+    with pytest.raises(ValidationError, match="gemini_thinking_level"):
         make(postgres_db="d", postgres_user="u", postgres_password="p")
+
+
+def test_fallback_model_is_optional_and_must_differ(monkeypatch: pytest.MonkeyPatch) -> None:
+    base = {"postgres_db": "d", "postgres_user": "u", "postgres_password": "p"}
+    monkeypatch.setenv("GEMINI_FALLBACK_MODEL", "  ")
+    s = make(**base)
+    assert s.gemini_fallback_model is None and s.generation_models == ["gemini-3.5-flash-lite"]
+    monkeypatch.setenv("GEMINI_FALLBACK_MODEL", "gemini-3.5-flash-lite")
+    with pytest.raises(ValidationError, match="must differ"):
+        make(**base)
+
+
+def test_requests_per_minute_is_bounded(monkeypatch: pytest.MonkeyPatch) -> None:
+    base = {"postgres_db": "d", "postgres_user": "u", "postgres_password": "p"}
+    monkeypatch.setenv("GEMINI_REQUESTS_PER_MINUTE", "0")
+    assert make(**base).gemini_requests_per_minute == 0  # pacing disabled
+    monkeypatch.setenv("GEMINI_REQUESTS_PER_MINUTE", "-1")
+    with pytest.raises(ValidationError, match="gemini_requests_per_minute"):
+        make(**base)
+
+
+def test_retired_provider_variables_are_ignored(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Older .env files still carry these; they must neither fail validation nor configure anything.
+    for name, value in (
+        ("LLM_PROVIDER", "groq"),
+        ("GENERATION_FALLBACK_PROVIDER", "openai"),
+        ("GROQ_API_KEY", "gsk-old"),
+        ("COHERE_API_KEY", "co-old"),
+        ("OPENAI_API_KEY", "sk-old"),
+    ):
+        monkeypatch.setenv(name, value)
+    s = make(postgres_db="d", postgres_user="u", postgres_password="p")
+    assert not hasattr(s, "groq_api_key") and not hasattr(s, "llm_provider")
+    assert s.generation_models == ["gemini-3.5-flash-lite", "gemini-3.5-flash"]
 
 
 def test_gemini_variables_are_loaded_securely(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("GEMINI_API_KEY", API_KEY)
     monkeypatch.setenv("GEMINI_MODEL", "gemini-test-model")
-    monkeypatch.setenv("LLM_PROVIDER", "gemini")
     s = make(postgres_db="d", postgres_user="u", postgres_password="p")
     assert s.gemini_key_configured and s.gemini_api_key is not None
     assert s.gemini_model == "gemini-test-model"
-    assert s.primary_generation_provider == "gemini"
     assert API_KEY not in repr(s) and API_KEY not in str(s)
 
 
 def test_embedding_dimension_must_match_schema() -> None:
     with pytest.raises(ValidationError, match=r"vector\(768\)"):
-        make(postgres_db="d", postgres_user="u", postgres_password="p", cohere_embedding_dimensions=1536)
+        make(postgres_db="d", postgres_user="u", postgres_password="p", embedding_dimensions=1536)
 
 
 def test_blank_api_key_means_not_configured() -> None:
-    s = make(postgres_db="d", postgres_user="u", postgres_password="p", groq_api_key="  ", cohere_api_key="")
-    assert s.groq_api_key is None and s.cohere_api_key is None
-    assert s.groq_key_configured is False and s.cohere_key_configured is False
+    s = make(postgres_db="d", postgres_user="u", postgres_password="p", gemini_api_key="  ")
+    assert s.gemini_api_key is None and s.gemini_key_configured is False
 
 
 def test_secrets_never_appear_in_repr_or_safe_url() -> None:
@@ -123,13 +159,12 @@ def test_secrets_never_appear_in_repr_or_safe_url() -> None:
         postgres_db="d",
         postgres_user="u",
         postgres_password=PASSWORD,
-        groq_api_key=API_KEY,
-        cohere_api_key=COHERE_KEY,
+        gemini_api_key=API_KEY,
     )
     for rendered in (repr(s), str(s), s.model_dump_json(), s.database_url_for_logs()):
         assert PASSWORD not in rendered
-        assert API_KEY not in rendered and COHERE_KEY not in rendered
-    assert s.groq_key_configured is True and s.cohere_key_configured is True
+        assert API_KEY not in rendered
+    assert s.gemini_key_configured is True
 
 
 def test_secrets_never_appear_in_startup_logs(caplog: pytest.LogCaptureFixture, capsys) -> None:
@@ -138,8 +173,7 @@ def test_secrets_never_appear_in_startup_logs(caplog: pytest.LogCaptureFixture, 
         postgres_user="u",
         postgres_password=PASSWORD,
         postgres_port=1,
-        groq_api_key=API_KEY,
-        cohere_api_key=COHERE_KEY,
+        gemini_api_key=API_KEY,
         app_env="test",
     )
     with caplog.at_level(logging.INFO), TestClient(create_app(s)) as c:
@@ -148,7 +182,7 @@ def test_secrets_never_appear_in_startup_logs(caplog: pytest.LogCaptureFixture, 
     assert "starting biki-academic-ai" in caplog.text
     for text in (caplog.text, out):
         assert PASSWORD not in text
-        assert API_KEY not in text and COHERE_KEY not in text
+        assert API_KEY not in text
 
 
 def test_ready_timeout_default_and_environment(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -170,23 +204,21 @@ def test_ready_timeout_rejects_non_positive(monkeypatch: pytest.MonkeyPatch) -> 
     "kwargs",
     [
         # model-level validator (database not configured): pydantic would echo the whole input dict
-        {"groq_api_key": API_KEY, "cohere_api_key": COHERE_KEY, "postgres_password": PASSWORD},
+        {"gemini_api_key": API_KEY, "postgres_password": PASSWORD},
         # field-level validators
         {
-            "groq_api_key": API_KEY,
-            "cohere_api_key": COHERE_KEY,
+            "gemini_api_key": API_KEY,
             "postgres_password": PASSWORD,
             "postgres_db": "d",
             "postgres_user": "u",
-            "cohere_embedding_dimensions": 5,
+            "embedding_dimensions": 5,
         },
         {
-            "groq_api_key": API_KEY,
-            "cohere_api_key": COHERE_KEY,
+            "gemini_api_key": API_KEY,
             "postgres_password": PASSWORD,
             "postgres_db": "d",
             "postgres_user": "u",
-            "groq_generation_model": "  ",
+            "gemini_model": "  ",
         },
     ],
     ids=["missing-db", "bad-dimensions", "blank-model"],
@@ -197,5 +229,5 @@ def test_validation_errors_never_echo_secrets(kwargs: dict[str, object]) -> None
     # str/repr are what tracebacks and logs print. Structured forms (.errors()/.json()) still
     # carry raw inputs by pydantic design, so any code rendering them must pass include_input=False.
     rendered = " | ".join((str(exc.value), repr(exc.value), exc.value.json(include_input=False)))
-    assert API_KEY not in rendered and COHERE_KEY not in rendered
+    assert API_KEY not in rendered
     assert PASSWORD not in rendered

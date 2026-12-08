@@ -1,7 +1,7 @@
 /**
  * The one Axios client for the BIKI backend. Every endpoint used by the UI is here; each exists in
  * backend/app/api/ (students.py, sessions.py, health.py, sources.py). No provider keys ever pass
- * through the browser: the backend calls Groq/Cohere itself.
+ * through the browser: the backend calls Gemini itself.
  */
 import axios, { AxiosError } from "axios";
 import type {

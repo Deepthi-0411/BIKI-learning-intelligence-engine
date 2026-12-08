@@ -1,15 +1,34 @@
-"""Primary/fallback routing around provider clients with the shared JSON generation contract."""
+"""Primary/fallback routing over Gemini models with the shared JSON generation contract.
+
+``GEMINI_MODEL`` is the primary; ``GEMINI_FALLBACK_MODEL`` (optional) is a second Gemini model
+with its own per-model quota and capacity. One logical generation:
+
+1. goes to the primary, unless the primary's breaker is open (repeated availability or rate-limit
+   failures), in which case it goes straight to the fallback;
+2. if the primary fails with a transient kind (``FALLBACK_KINDS``) and the deadline allows another
+   attempt, it is sent once to the fallback.
+
+The breaker (``GEMINI_MODEL_BREAKER_*``) is what makes an *extended* outage cheap: measured on
+2026-12-08, ``gemini-3.5-flash-lite`` returned 503 on every request for long stretches; without the
+breaker each turn would spend its retries on the primary before reaching the fallback. Malformed
+requests and auth errors never trip the breaker or switch models.
+
+Results and errors carry ``model_requested`` (the model the call was sent to), so the tutor can
+pin a format repair to the model that produced the output and try the other model once after a
+failed repair (``alternate_model``).
+"""
 
 from __future__ import annotations
 
 import logging
 import time
-from collections.abc import Mapping
+from collections.abc import Sequence
 from typing import Any, Protocol
 
 from app.core.config import Settings
+from app.services.circuit_breaker import CircuitBreaker
 from app.services.deadline import Deadline
-from app.services.groq_client import GenerationResult
+from app.services.generation_types import GenerationResult
 from app.services.provider_http import ProviderError
 
 logger = logging.getLogger(__name__)
@@ -17,6 +36,8 @@ logger = logging.getLogger(__name__)
 FALLBACK_KINDS = frozenset(
     {"rate_limited", "quota_exhausted", "unavailable", "server_error", "timeout", "not_configured"}
 )
+# Failures that say the model is unavailable to us right now (they count towards its breaker).
+BREAKER_KINDS = frozenset({"rate_limited", "quota_exhausted", "unavailable", "server_error", "timeout"})
 
 
 class GenerationProvider(Protocol):
@@ -32,32 +53,46 @@ class GenerationProvider(Protocol):
         schema_name: str = "response",
         max_attempts: int | None = None,
         max_completion_tokens: int | None = None,
+        thinking_level: str | None = None,
     ) -> GenerationResult: ...
 
 
 class GenerationRouter:
-    """Route each logical generation through the primary, then its configured fallback."""
+    """Route each logical generation through the primary Gemini model, then the fallback model."""
 
-    def __init__(self, settings: Settings, providers: Mapping[str, GenerationProvider]) -> None:
+    provider = "gemini"
+
+    def __init__(self, settings: Settings, clients: Sequence[GenerationProvider]) -> None:
+        if not clients:
+            raise ValueError("at least one generation client is required")
         self.settings = settings
-        self.primary_provider = settings.primary_generation_provider
-        self.fallback_provider = (
-            settings.generation_fallback_provider
-            if settings.openai_enabled or settings.generation_fallback_provider != "openai"
-            else None
-        )
-        self.providers = dict(providers)
-        self.model = settings.generation_model_for(self.primary_provider)
+        self.clients = {c.model: c for c in clients}
+        self.primary_model = clients[0].model
+        self.fallback_model = clients[1].model if len(clients) > 1 else None
+        self.model = self.primary_model
+        self.breakers = {
+            m: CircuitBreaker(
+                f"gemini:{m}",
+                settings.gemini_model_breaker_failure_threshold,
+                settings.gemini_model_breaker_reset_s,
+            )
+            for m in self.clients
+        }
+
+    # Kept for TutorService's diagnostics (provider label and whether a fallback exists).
+    @property
+    def primary_provider(self) -> str:
+        return self.provider
 
     @property
     def fallback_configured(self) -> bool:
-        return self.fallback_provider is not None and self.fallback_provider in self.providers
+        return self.fallback_model is not None
 
-    def alternate_provider(self, provider: str) -> str | None:
-        if provider == self.primary_provider:
-            return self.fallback_provider
-        if provider == self.fallback_provider:
-            return self.primary_provider
+    def alternate_model(self, model: str | None) -> str | None:
+        if model == self.primary_model:
+            return self.fallback_model
+        if model == self.fallback_model:
+            return self.primary_model
         return None
 
     def generate_json(
@@ -70,9 +105,10 @@ class GenerationRouter:
         schema_name: str = "response",
         max_attempts: int | None = None,
         max_completion_tokens: int | None = None,
-        provider_override: str | None = None,
+        thinking_level: str | None = None,
+        model_override: str | None = None,
     ) -> GenerationResult:
-        arguments = {
+        arguments: dict[str, Any] = {
             "system_instruction": system_instruction,
             "contents": contents,
             "response_json_schema": response_json_schema,
@@ -80,66 +116,77 @@ class GenerationRouter:
             "schema_name": schema_name,
             "max_attempts": max_attempts,
             "max_completion_tokens": max_completion_tokens,
+            "thinking_level": thinking_level,
         }
-        if provider_override is not None:
-            return self.generate_json_on(provider_override, **arguments)
+        if model_override is not None:
+            return self.generate_json_on(model_override, **arguments)
 
         started = time.perf_counter()
+        first, second = self.primary_model, self.fallback_model
+        skipped_reason: str | None = None
+        if second is not None and not self.breakers[first].allow():
+            # Primary is in an outage window: go straight to the fallback, keep the primary as backup.
+            first, second = second, first
+            skipped_reason = "primary_breaker_open"
         try:
-            return self.generate_json_on(self.primary_provider, **arguments)
-        except ProviderError as primary_error:
-            primary_error.provider = getattr(primary_error, "provider", self.primary_provider)
-            fallback = self.fallback_provider
-            if primary_error.kind not in FALLBACK_KINDS or fallback is None:
-                primary_error.provider_fallback_reason = (
-                    "not_configured" if fallback is not None and fallback not in self.providers else None
-                )
+            result = self.generate_json_on(first, **arguments)
+            if skipped_reason:
+                result.provider_fallback_reason = skipped_reason
+            return result
+        except ProviderError as first_error:
+            if skipped_reason and first_error.provider_fallback_reason is None:
+                first_error.provider_fallback_reason = skipped_reason
+            if second is None or first_error.kind not in FALLBACK_KINDS:
                 raise
-            if not self._deadline_allows_fallback(deadline):
-                primary_error.provider_fallback_reason = "deadline_exceeded"
+            if deadline is not None and not deadline.can_start_attempt():
+                first_error.provider_fallback_reason = "deadline_exceeded"
                 raise
+            if second == self.primary_model and not self.breakers[second].allow():
+                raise  # both models are in an outage window
             try:
-                result = self.generate_json_on(fallback, **arguments)
-            except ProviderError as fallback_error:
-                fallback_error.provider = fallback
-                fallback_error.provider_fallback_reason = primary_error.kind
-                fallback_error.attempts = [*primary_error.attempts, *fallback_error.attempts]
-                fallback_error.model_requested = self.model
-                fallback_error.primary_error_kind = primary_error.kind
-                raise fallback_error from primary_error
-
-            result.provider = fallback
-            result.provider_fallback_reason = primary_error.kind
-            result.model_requested = self.model
-            result.attempts = [*primary_error.attempts, *result.attempts]
+                result = self.generate_json_on(second, **arguments)
+            except ProviderError as second_error:
+                second_error.provider_fallback_reason = first_error.kind
+                second_error.attempts = [*first_error.attempts, *second_error.attempts]
+                second_error.primary_error_kind = first_error.kind
+                raise second_error from first_error
+            result.provider_fallback_reason = first_error.kind
+            result.attempts = [*first_error.attempts, *result.attempts]
             result.latency_ms = (time.perf_counter() - started) * 1000
             logger.info(
-                "generation provider fallback",
+                "generation model fallback",
                 extra={
-                    "event": "generation_provider_fallback",
-                    "from_provider": self.primary_provider,
-                    "to_provider": fallback,
-                    "reason": primary_error.kind,
+                    "event": "generation_model_fallback",
+                    "from_model": first,
+                    "to_model": second,
+                    "reason": first_error.kind,
                 },
             )
             return result
 
-    def generate_json_on(self, provider: str, **arguments: Any) -> GenerationResult:
-        client = self.providers.get(provider)
+    def generate_json_on(self, model: str, **arguments: Any) -> GenerationResult:
+        client = self.clients.get(model)
         if client is None:
-            error = ProviderError("not_configured", f"{provider} generation provider is not configured")
-            error.provider = provider
-            error.model_requested = self.settings.generation_model_for(provider)
+            error = ProviderError("not_configured", f"Gemini model {model} is not configured")
+            error.provider = self.provider
+            error.model_requested = model
             raise error
+        breaker = self.breakers[model]
         try:
             result = client.generate_json(**arguments)
         except ProviderError as error:
-            error.provider = provider
-            error.model_requested = self.settings.generation_model_for(provider)
+            error.provider = self.provider
+            error.model_requested = model
+            # A local refusal (cooldown or RPM budget) sent nothing: it says nothing new about the model.
+            if error.kind in BREAKER_KINDS and error.attempts:
+                breaker.record_failure()
+            else:
+                breaker.release()
             raise
-        result.provider = provider
+        breaker.record_success()
+        result.provider = self.provider
+        result.model_requested = model
         return result
 
-    @staticmethod
-    def _deadline_allows_fallback(deadline: Deadline | None) -> bool:
-        return deadline is None or deadline.can_start_attempt()
+    def breaker_states(self) -> dict[str, str]:
+        return {model: breaker.state for model, breaker in self.breakers.items()}

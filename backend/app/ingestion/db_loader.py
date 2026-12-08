@@ -21,7 +21,7 @@ from sqlalchemy.orm import Session
 
 from app.ingestion.acquire import Acquisition
 from app.ingestion.chunker import Chunk
-from app.ingestion.embedder import CohereEmbedder
+from app.ingestion.embedder import GeminiEmbedder
 from app.ingestion.manifest import SourceSpec
 from app.models import ChunkEmbedding, KnowledgeChunk, Source
 
@@ -107,7 +107,7 @@ def load_chunks(
     spec: SourceSpec,
     acq: Acquisition,
     chunks: list[Chunk],
-    embedder: CohereEmbedder,
+    embedder: GeminiEmbedder,
     parsed_title: str | None = None,
 ) -> LoadResult:
     result = LoadResult(source_id=spec.source_id)

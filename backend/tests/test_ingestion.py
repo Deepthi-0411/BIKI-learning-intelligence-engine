@@ -17,12 +17,20 @@ from app.core.config import Settings
 from app.ingestion.acquire import AcquisitionError, acquire, read_log
 from app.ingestion.chunker import ChunkConfig, chunk_units
 from app.ingestion.cleaner import clean_text
-from app.ingestion.embedder import CohereEmbedder, EmbeddingError, document_text
+from app.ingestion.embedder import EmbeddingError, GeminiEmbedder, document_text, query_text
 from app.ingestion.html_parser import parse_html_page
 from app.ingestion.manifest import SourceSpec, load_manifest
 from app.ingestion.pdf_parser import parse_ncert_chapter
 from app.ingestion.units import Unit
-from tests.fakes import TEST_KEY, HttpError, MockCohere
+from tests.fakes import (
+    EMBED_MODEL,
+    TEST_KEY,
+    HttpError,
+    MockGemini,
+    daily_quota_exhausted,
+    rate_limited,
+    unavailable,
+)
 
 # --------------------------------------------------------------------------- manifest
 
@@ -224,73 +232,75 @@ def test_changing_text_changes_only_that_chunks_hash() -> None:
 # --------------------------------------------------------------------------- embedder
 
 
-def _embedder(api: MockCohere | None = None, cache: Path | None = None) -> CohereEmbedder:
-    return CohereEmbedder(
-        Settings(app_env="test", cohere_api_key=TEST_KEY),
-        transport=(api or MockCohere()).transport,
+def _embedder(api: MockGemini | None = None, cache: Path | None = None) -> GeminiEmbedder:
+    return GeminiEmbedder(
+        Settings(app_env="test", gemini_api_key=TEST_KEY, gemini_embedding_retry_initial_delay_s=0),
+        client=api or MockGemini(),
         cache_path=cache,
         sleep=lambda _s: None,
     )
 
 
-def test_embedder_uses_document_and_query_input_types_in_batches_of_96(tmp_path: Path) -> None:
-    api = MockCohere()
+def test_embedder_prefixes_documents_and_queries_in_batches_of_16(tmp_path: Path) -> None:
+    api = MockGemini()
     e = _embedder(api, tmp_path / "cache.jsonl")
-    vectors = e.embed_documents([(f"T{i}", f"text {i}") for i in range(100)])
-    assert len(vectors) == 100 and all(len(v) == 768 for v in vectors)
-    bodies = api.embed_bodies()
-    assert [len(b["texts"]) for b in bodies] == [96, 4]  # Cohere's documented maximum per request
-    first = bodies[0]
-    assert first["model"] == "embed-v5.0-fast" and first["input_type"] == "search_document"
-    assert first["output_dimension"] == 768 and first["embedding_types"] == ["float"]
-    assert first["truncate"] == "NONE"
-    assert first["texts"][0] == document_text("T0", "text 0")
-    assert api.requests[0].url == "https://api.cohere.com/v2/embed"
-    assert api.requests[0].headers["authorization"] == f"Bearer {TEST_KEY}"
+    vectors = e.embed_documents([(f"T{i}", f"text {i}") for i in range(20)])
+    assert len(vectors) == 20 and all(len(v) == 768 for v in vectors)
+    assert [len(t) for t in api.calls()] == [16, 4]  # one Content per text, BATCH_SIZE per request
+    first = api.embed_requests[0]
+    assert first["model"] == EMBED_MODEL and first["dims"] == 768
+    assert first["texts"][0] == document_text("T0", "text 0") == "title: T0 | text: text 0"
+    assert first["timeout_s"] == Settings().gemini_embedding_timeout_s
     assert abs(sum(x * x for x in vectors[0]) - 1.0) < 1e-9  # L2-normalised
 
     e.embed_query("why do rockets work in space?")
-    last = api.embed_bodies()[-1]
-    assert last["input_type"] == "search_query" and last["texts"] == ["why do rockets work in space?"]
+    assert api.calls()[-1] == [query_text("why do rockets work in space?")]
+    assert api.calls()[-1][0].startswith("task: search result | query: ")
     e.embed_queries(["rocket thrust", "ISRO example"])
-    assert api.embed_bodies()[-1]["texts"] == ["rocket thrust", "ISRO example"]  # one request
+    assert api.calls()[-1] == [query_text("rocket thrust"), query_text("ISRO example")]  # one request
 
 
-def test_embedder_cache_separates_input_types_and_avoids_repeat_calls(tmp_path: Path) -> None:
+def test_embedder_cache_separates_documents_and_queries_and_avoids_repeat_calls(tmp_path: Path) -> None:
     cache = tmp_path / "cache.jsonl"
     first = _embedder(cache=cache)
     v1 = first.embed_documents([("T", "inertia")])
-    api = MockCohere()
+    api = MockGemini()
     second = _embedder(api, cache)
     assert second.embed_documents([("T", "inertia")]) == v1
-    assert api.requests == [] and second.api_calls == 0
-    # The same text as a query is a different input type: not served from the document cache.
-    second.embed(["title: T | text: inertia"], "search_query")
-    assert len(api.requests) == 1 and second.last_call.cache_hit is False
+    assert api.embed_requests == [] and second.api_calls == 0 and second.last_call.cache_hit
+    # The same words as a query have a different prefix: not served from the document cache.
+    second.embed_query("inertia")
+    assert len(api.embed_requests) == 1 and second.last_call.cache_hit is False
+    # embed_uncached always asks the API and never writes the cache.
+    second.embed_uncached([document_text("T", "inertia")])
+    assert len(api.embed_requests) == 2 and len(cache.read_text(encoding="utf-8").splitlines()) == 2
 
 
 def test_embedder_retries_transient_errors_only() -> None:
-    e = _embedder(MockCohere(HttpError(429), HttpError(503)))
+    e = _embedder(MockGemini(embed_failures=[rate_limited(), unavailable()]))
     assert len(e.embed_query("force")) == 768
     assert e.api_calls == 1 and e.last_call.attempts == 3
 
     with pytest.raises(EmbeddingError, match="400"):
-        _embedder(MockCohere(HttpError(400))).embed_query("force")
+        _embedder(MockGemini(embed_failures=[HttpError(400, "INVALID_ARGUMENT")])).embed_query("force")
     with pytest.raises(EmbeddingError) as err:
-        _embedder(MockCohere(*[HttpError(429)] * 4)).embed_query("force")
+        _embedder(MockGemini(embed_failures=[rate_limited()] * 4)).embed_query("force")
     assert err.value.kind == "rate_limited" and err.value.attempts == 4
+    with pytest.raises(EmbeddingError) as err:
+        _embedder(MockGemini(embed_failures=[daily_quota_exhausted()])).embed_query("force")
+    assert err.value.kind == "quota_exhausted" and err.value.attempts == 1  # a daily quota is not retried
 
 
 def test_embedder_rejects_wrong_count_or_dimension() -> None:
     with pytest.raises(EmbeddingError, match="received 1"):
-        _embedder(MockCohere(drop_one=True)).embed(["a", "b"], "search_document")
+        _embedder(MockGemini(drop_one=True)).embed(["a", "b"])
     with pytest.raises(EmbeddingError, match="dimensions"):
-        _embedder(MockCohere(dim=1024)).embed(["a"], "search_document")
+        _embedder(MockGemini(dim=1024)).embed(["a"])
 
 
 def test_embedder_needs_a_key() -> None:
     with pytest.raises(EmbeddingError) as err:
-        CohereEmbedder(Settings(app_env="test", cohere_api_key=None))
+        GeminiEmbedder(Settings(app_env="test", gemini_api_key=None))
     assert err.value.kind == "not_configured"
 
 

@@ -1,9 +1,9 @@
-"""Tutor pipeline over the real Groq client and a scripted HTTP endpoint (no network).
+"""Tutor pipeline over the real Gemini client and a scripted SDK client (no network).
 
-Generation requests go through ``GroqClient``, its retry policy and its attempt log; only the
-transport is replaced (``tests.fakes.MockGroq``); embeddings use ``tests.fakes.MockCohere``. These
-are mocked tests: they verify the application's handling of API responses, not the behaviour of a
-real model (see tests/live/).
+Generation requests go through ``GeminiClient``, its retry policy and its attempt log; only the
+SDK client is replaced (``tests.fakes.MockGemini``), which also serves bag-of-words embeddings to
+the real ``GeminiEmbedder``. These are mocked tests: they verify the application's handling of
+API responses, not the behaviour of a real model (see tests/live/).
 
 Retrieval is replaced by a fixed result for the unit tests; one test runs the real
 retriever against the test database to show citations resolve to stored chunks.
@@ -19,32 +19,35 @@ from typing import Any
 import httpx
 import pytest
 from fastapi.testclient import TestClient
-from pydantic import SecretStr, ValidationError
+from pydantic import ValidationError
 from sqlalchemy.engine import URL
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.config import Settings
-from app.ingestion.embedder import CohereEmbedder
+from app.ingestion.embedder import GeminiEmbedder
 from app.main import create_app
 from app.retrieval import retriever
 from app.retrieval.retriever import RetrievalResult, RetrievedChunk
+from app.services.gemini_provider import GeminiClient
 from app.services.generation_router import GenerationRouter
-from app.services.groq_client import GroqClient
-from app.services.model_check import ModelCheck, check_embedding, check_generation
-from app.services.openai_client import OpenAIClient
+from app.services.model_check import ModelCheck, check_models
 from app.services.prompt_builder import Turn, build_prompt, prompt_version
 from app.services.tutor_service import TutorService
 from tests.conftest import settings_for
 from tests.fakes import (
+    EMBED_MODEL,
+    FALLBACK_MODEL,
+    GEN_MODEL,
     TEST_KEY,
     GenResponse,
     HttpError,
-    MockCohere,
-    MockGroq,
+    MockGemini,
     contents_of,
+    daily_quota_exhausted,
+    mock_gemini,
     rate_limited,
-    schema_rejected,
     system_of,
+    unavailable,
 )
 from tests.test_knowledge_store import SRC_NCERT, _load_all, store  # noqa: F401  (fixture)
 
@@ -83,28 +86,27 @@ def _llm_json(**overrides: Any) -> str:
     return json.dumps({**data, **overrides})
 
 
-# Dummy keys (requests never leave the process) and zero backoff so retries run instantly.
+# A dummy key (requests never leave the process), zero backoff so retries run instantly and no
+# local RPM pacing (the limiter has its own tests).
 SETTINGS = Settings(
     app_env="test",
     provider_startup_check=False,
-    groq_api_key=TEST_KEY,
-    cohere_api_key=TEST_KEY,
-    groq_retry_initial_delay_s=0,
-    groq_retry_max_delay_s=0,
-    groq_retry_jitter_s=0,
-    cohere_retry_initial_delay_s=0,
-    cohere_retry_max_delay_s=0,
+    gemini_api_key=TEST_KEY,
+    gemini_retry_initial_delay_s=0,
+    gemini_retry_max_delay_s=0,
+    gemini_retry_jitter_s=0,
+    gemini_embedding_retry_initial_delay_s=0,
+    gemini_embedding_retry_max_delay_s=0,
+    gemini_requests_per_minute=0,
     retrieval_min_score=0.67,  # fixed here: the tests check the tau logic, not the configured value
-    # Off here: these scripts expect exactly their own Groq requests. The concept query is tested
-    # on purpose in test_hybrid_retrieval.py.
+    # Off here: these scripts expect exactly their own generation requests. The concept query is
+    # tested on purpose in test_hybrid_retrieval.py.
     retrieval_expansion=False,
 )
-MODEL = "openai/gpt-oss-120b"
 
 
-def embedder_for(settings: Settings = SETTINGS, api: MockCohere | None = None) -> CohereEmbedder:
-    api = api or MockCohere()
-    return CohereEmbedder(settings, transport=api.transport, cache_path=None, sleep=lambda _s: None)
+def embedder_for(settings: Settings = SETTINGS, api: MockGemini | None = None) -> GeminiEmbedder:
+    return GeminiEmbedder(settings, client=api or MockGemini(), cache_path=None, sleep=lambda _s: None)
 
 
 @pytest.fixture
@@ -126,10 +128,21 @@ def fake_retrieval(monkeypatch: pytest.MonkeyPatch, found: list[RetrievedChunk])
     monkeypatch.setattr(retriever, "fts_search", lambda db, query, **kw: [])
 
 
-def _service(*script: Any, settings: Settings = SETTINGS) -> tuple[TutorService, MockGroq]:
-    api = MockGroq(*script)
-    llm = GroqClient(settings, transport=api.transport, sleep=api.sleeps.append)
+def _service(*script: Any, settings: Settings = SETTINGS) -> tuple[TutorService, MockGemini]:
+    """One Gemini model, no router (the router has its own tests below and in test_generation_router)."""
+    api = mock_gemini(*script)
+    llm = GeminiClient(settings, client=api, sleep=api.sleeps.append)
     return TutorService(settings, embedder_for(settings), llm), api
+
+
+def _routed(script: dict[str, list[Any]], settings: Settings = SETTINGS) -> tuple[TutorService, MockGemini]:
+    """Primary GEN_MODEL and fallback FALLBACK_MODEL behind the real router, one script per model."""
+    settings = settings.model_copy(update={"gemini_fallback_model": FALLBACK_MODEL})
+    api = MockGemini(script=script)
+    clients = [
+        GeminiClient(settings, m, client=api, sleep=api.sleeps.append) for m in settings.generation_models
+    ]
+    return TutorService(settings, embedder_for(settings), GenerationRouter(settings, clients)), api
 
 
 _system, _contents = system_of, contents_of
@@ -153,109 +166,81 @@ def test_grounded_answer_resolves_citations_and_reports_measured_diagnostics(chu
     d = a.diagnostics
     assert d.retrieval.kept == 2 and d.retrieval.candidates == 3 and d.retrieval.grounded
     assert d.retrieval.best_score == 0.8 and d.retrieval.threshold == 0.67
-    assert d.model_requested == d.model_used == MODEL
-    assert d.model_version == "fp_test" and d.response_id == "chatcmpl-1" and d.request_id == "req_1"
+    assert d.model_requested == d.model_used == GEN_MODEL and d.provider == "gemini"
+    assert d.model_version == GEN_MODEL and d.response_id == "resp-1" and d.request_id == "req-1"
     assert d.http_status == 200 and d.attempts == 1 and d.error_category is None
     assert (d.tokens.input, d.tokens.output, d.tokens.thoughts) == (100, 50, 20)
     assert d.latency_ms["generation"] is not None and d.latency_ms["total"] is not None
     assert d.prompt_version == prompt_version() and d.warnings == [] and d.retries == 0
+    assert d.embedding_model == EMBED_MODEL
 
-    assert api.models_sent() == [MODEL]
+    assert api.models_sent() == [GEN_MODEL]
     body = api.bodies()[0]
-    fmt = body["response_format"]
-    assert fmt["type"] == "json_schema" and fmt["json_schema"]["strict"] is True
-    assert fmt["json_schema"]["name"] == "tutor_output"
-    schema = fmt["json_schema"]["schema"]
+    schema = body["schema"]
     assert schema["required"][0] == "status" and schema["additionalProperties"] is False
     assert schema["properties"]["citations"]["items"]["additionalProperties"] is False
-    assert body["max_completion_tokens"] == 2048 and body["reasoning_effort"] == "low"
-    assert [m["role"] for m in body["messages"]] == ["system", "user"]
+    assert body["max_output_tokens"] == 2048 and body["thinking_level"] == "LOW"
+    assert body["timeout_s"] is not None and body["timeout_s"] <= SETTINGS.gemini_timeout_s
     assert "Mode: Learn" in _system(body)
     assert _contents(body).count("<evidence ") == 2
-    assert api.completions()[0].headers["authorization"] == f"Bearer {TEST_KEY}"
 
 
 def test_transient_error_is_retried_then_answers(chunks: list) -> None:
-    service, api = _service(HttpError(503), GenResponse(_llm_json()))
+    service, api = _service(unavailable(), GenResponse(_llm_json()))
     a = _ask(service)
     assert a.status == "answered" and a.diagnostics.retries == 1 and a.diagnostics.attempts == 2
     assert [x["status"] for x in a.diagnostics.attempt_log] == [503, 200]
     assert len(api.requests) == 2
 
 
-def test_answer_uses_openai_after_groq_limit_and_reports_real_provider(chunks: list) -> None:
-    settings = SETTINGS.model_copy(update={"openai_api_key": SecretStr(TEST_KEY), "openai_enabled": True})
-    groq = MockGroq(rate_limited(30))
-    openai_requests: list[httpx.Request] = []
-
-    def openai_handler(request: httpx.Request) -> httpx.Response:
-        openai_requests.append(request)
-        return httpx.Response(
-            200,
-            json={
-                "id": "chatcmpl-openai-tutor",
-                "model": settings.openai_generation_model,
-                "system_fingerprint": "fp_openai_tutor",
-                "choices": [
-                    {"message": {"role": "assistant", "content": _llm_json()}, "finish_reason": "stop"}
-                ],
-                "usage": {"prompt_tokens": 120, "completion_tokens": 60},
-            },
-        )
-
-    providers = {
-        "groq": GroqClient(settings, transport=groq.transport, sleep=lambda _s: None),
-        "openai": OpenAIClient(
-            settings, transport=httpx.MockTransport(openai_handler), sleep=lambda _s: None
-        ),
-    }
-    router = GenerationRouter(settings, providers)
-    service = TutorService(settings, embedder_for(settings), router)
-
-    answer = _ask(service)
-
-    assert answer.status == "answered" and len(groq.requests) == len(openai_requests) == 1
-    diagnostics = answer.diagnostics
-    assert diagnostics.provider == "openai" and diagnostics.provider_fallback == "used"
-    assert diagnostics.provider_fallback_reason == "rate_limited"
-    assert diagnostics.model_requested == settings.groq_generation_model
-    assert diagnostics.model_used == settings.openai_generation_model
-    assert diagnostics.attempts == 2 and diagnostics.tokens.input == 120
+def test_answer_uses_fallback_model_after_primary_rate_limit(chunks: list) -> None:
+    service, api = _routed({GEN_MODEL: [rate_limited(30)], FALLBACK_MODEL: [GenResponse(_llm_json())]})
+    a = _ask(service)
+    assert a.status == "answered" and api.models_sent() == [GEN_MODEL, FALLBACK_MODEL]
+    d = a.diagnostics
+    assert d.provider == "gemini" and d.provider_fallback == "used"
+    assert d.provider_fallback_reason == "rate_limited"
+    assert d.model_requested == GEN_MODEL and d.model_used == FALLBACK_MODEL
+    assert d.attempts == 2 and [x["status"] for x in d.attempt_log] == [429, 200]
 
 
-def test_answer_tries_openai_after_one_groq_schema_repair_fails(chunks: list) -> None:
-    settings = SETTINGS.model_copy(update={"openai_api_key": SecretStr(TEST_KEY), "openai_enabled": True})
-    groq = MockGroq(schema_rejected(), schema_rejected())
+def test_answer_uses_fallback_model_while_primary_is_unavailable(chunks: list) -> None:
+    service, api = _routed({GEN_MODEL: [unavailable()] * 2, FALLBACK_MODEL: [GenResponse(_llm_json())]})
+    a = _ask(service)
+    assert a.status == "answered" and api.models_sent() == [GEN_MODEL, GEN_MODEL, FALLBACK_MODEL]
+    assert a.diagnostics.provider_fallback_reason == "unavailable" and a.diagnostics.attempts == 3
 
-    def openai_handler(_request: httpx.Request) -> httpx.Response:
-        return httpx.Response(
-            200,
-            json={
-                "id": "chatcmpl-openai-repair",
-                "model": settings.openai_generation_model,
-                "choices": [
-                    {"message": {"role": "assistant", "content": _llm_json()}, "finish_reason": "stop"}
-                ],
-                "usage": {"prompt_tokens": 100, "completion_tokens": 50},
-            },
-        )
 
-    router = GenerationRouter(
-        settings,
+def test_fallback_is_reported_not_used_when_primary_answers(chunks: list) -> None:
+    service, _ = _routed({GEN_MODEL: [GenResponse(_llm_json())]})
+    d = _ask(service).diagnostics
+    assert d.provider_fallback == "not_used" and d.provider_fallback_reason is None
+
+
+def test_answer_tries_fallback_model_after_one_format_repair_fails(chunks: list) -> None:
+    bad_schema = json.dumps({"status": "maybe", "answer_markdown": "x"})
+    service, api = _routed(
         {
-            "groq": GroqClient(settings, transport=groq.transport, sleep=lambda _s: None),
-            "openai": OpenAIClient(
-                settings, transport=httpx.MockTransport(openai_handler), sleep=lambda _s: None
-            ),
-        },
+            GEN_MODEL: [GenResponse("not json"), GenResponse(bad_schema)],
+            FALLBACK_MODEL: [GenResponse(_llm_json())],
+        }
     )
-    answer = _ask(TutorService(settings, embedder_for(settings), router))
+    a = _ask(service)
+    assert a.status == "answered" and api.models_sent() == [GEN_MODEL, GEN_MODEL, FALLBACK_MODEL]
+    assert a.diagnostics.provider_fallback == "used"
+    assert a.diagnostics.provider_fallback_reason == "repair_failed"
+    assert a.diagnostics.attempts == 3 and a.diagnostics.repair_attempted
 
-    assert answer.status == "answered" and len(groq.requests) == 2
-    assert answer.diagnostics.provider == "openai"
-    assert answer.diagnostics.provider_fallback == "used"
-    assert answer.diagnostics.provider_fallback_reason == "repair_failed"
-    assert answer.diagnostics.attempts == 3
+
+def test_rate_limit_cooldown_refuses_the_next_turn_without_a_request(chunks: list) -> None:
+    # Gemini asked for 30 s (> GEMINI_RATE_LIMIT_MAX_WAIT_S): the next turn is refused locally.
+    service, api = _service(rate_limited(30))
+    first = _ask(service)
+    assert first.diagnostics.error_category == "rate_limited" and first.diagnostics.retry_after_s == 30
+    second = _ask(service)
+    assert second.status == "provider_error" and len(api.requests) == 1
+    assert not second.diagnostics.generation_sent
+    assert "generation_not_sent: rate_limit_cooldown" in second.diagnostics.warnings
 
 
 # --------------------------------------------------------------------------- failure paths
@@ -264,16 +249,16 @@ def test_answer_tries_openai_after_one_groq_schema_repair_fails(chunks: list) ->
 @pytest.mark.parametrize(
     ("script", "kind", "retries"),
     [
-        ([httpx.ReadTimeout("slow")] * 3, "timeout", 2),
-        ([HttpError(504)] * 3, "timeout", 2),
-        ([HttpError(503)] * 3, "unavailable", 2),
-        ([HttpError(500)] * 3, "server_error", 2),
-        ([HttpError(498)] * 3, "unavailable", 2),
+        ([httpx.ReadTimeout("slow")] * 2, "timeout", 1),
+        ([HttpError(504, "DEADLINE_EXCEEDED")] * 2, "timeout", 1),
+        ([unavailable()] * 2, "unavailable", 1),
+        ([HttpError(500, "INTERNAL")] * 2, "server_error", 1),
         ([rate_limited(30)], "rate_limited", 0),
-        ([HttpError(400)], "bad_request", 0),
-        ([HttpError(401)], "auth", 0),
-        ([HttpError(404)], "model_not_found", 0),
-        ([GenResponse("", finish_reason="content_filter")], "blocked", 0),
+        ([daily_quota_exhausted()], "quota_exhausted", 0),
+        ([HttpError(400, "INVALID_ARGUMENT")], "bad_request", 0),
+        ([HttpError(403, "PERMISSION_DENIED")], "auth", 0),
+        ([HttpError(404, "NOT_FOUND")], "model_not_found", 0),
+        ([GenResponse("", finish_reason="SAFETY")], "blocked", 0),
         ([GenResponse("   ")], "empty", 0),
     ],
 )
@@ -326,8 +311,8 @@ def test_unknown_citations_are_stripped_with_a_warning(chunks: list) -> None:
     assert set(a.diagnostics.warnings) == {"unknown_citation_removed:E7", "unknown_citation_removed:E9"}
 
 
-def test_gpt_oss_citation_marker_variants_are_normalised_and_checked(chunks: list) -> None:
-    # Seen live on openai/gpt-oss-120b (2026-12-07): lenticular and doubled-bracket markers.
+def test_lenticular_and_doubled_citation_markers_are_normalised_and_checked(chunks: list) -> None:
+    # Seen live on an earlier generation model (2026-12-07): lenticular and doubled-bracket markers.
     out = _llm_json(
         answer_markdown=(
             "Inertia resists change 【E1】. Friction opposes motion [[E2]]. "
@@ -406,7 +391,7 @@ def test_empty_retrieval_triggers_a_scope_check() -> None:
 
 def test_embedding_failure_is_a_provider_error(chunks: list) -> None:
     service, api = _service()
-    service.embedder = embedder_for(SETTINGS, MockCohere(*[HttpError(503)] * 4))
+    service.embedder = embedder_for(SETTINGS, MockGemini(embed_failures=[unavailable()] * 4))
     a = _ask(service)
     assert a.status == "provider_error" and api.requests == []
     assert "embedding_failed" in a.diagnostics.warnings
@@ -462,33 +447,28 @@ def test_inertia_is_taught_as_a_property_not_a_force() -> None:
 
 
 def test_model_checks_report_listed_models_and_failures() -> None:
-    groq = MockGroq(model_ids=(MODEL, "openai/gpt-oss-20b"))
-    gen = check_generation(SETTINGS, httpx.Client(transport=groq.transport))
-    assert gen.ok and gen.resolved_name == MODEL and gen.error is None
-    missing = check_generation(
-        SETTINGS.model_copy(update={"groq_generation_model": "no/such-model"}),
-        httpx.Client(transport=groq.transport),
+    checks = {c.role: c for c in check_models(SETTINGS, MockGemini())}
+    assert set(checks) == {"generation", "generation_fallback", "embedding"}
+    assert all(c.ok and c.provider == "gemini" for c in checks.values())
+    assert (
+        checks["generation"].resolved_name == GEN_MODEL and checks["embedding"].resolved_name == EMBED_MODEL
     )
-    assert not missing.ok and "not listed" in (missing.error or "")
+    assert "generateContent" in checks["generation"].supported_actions
 
-    cohere = MockCohere()
-    emb = check_embedding(SETTINGS, httpx.Client(transport=cohere.transport))
-    assert emb.ok and emb.resolved_name == "embed-v5.0-fast" and emb.supported_actions == ["embed"]
-    unknown = check_embedding(
-        SETTINGS.model_copy(update={"cohere_embedding_model": "embed-v0"}),
-        httpx.Client(transport=cohere.transport),
-    )
-    assert not unknown.ok and (unknown.error or "").startswith("model_not_found")
-    no_keys = SETTINGS.model_copy(update={"groq_api_key": None, "cohere_api_key": None})
-    assert check_generation(no_keys).error == "GROQ_API_KEY is not set"
-    assert check_embedding(no_keys).error == "COHERE_API_KEY is not set"
+    missing = check_models(SETTINGS.model_copy(update={"gemini_model": "no-such-model"}), MockGemini())
+    gen = next(c for c in missing if c.role == "generation")
+    assert not gen.ok and "not listed" in (gen.error or "")
+    no_fallback = check_models(SETTINGS.model_copy(update={"gemini_fallback_model": None}), MockGemini())
+    assert [c.role for c in no_fallback] == ["generation", "embedding"]
+    no_key = check_models(SETTINGS.model_copy(update={"gemini_api_key": None}))
+    assert all(not c.ok and c.error == "GEMINI_API_KEY is not set" for c in no_key)
 
 
 def test_provider_timeouts_must_be_positive_and_bounded() -> None:
     with pytest.raises(ValidationError):
-        Settings(app_env="test", groq_timeout_s=1)
+        Settings(app_env="test", gemini_timeout_s=1)
     with pytest.raises(ValidationError):
-        Settings(app_env="test", cohere_timeout_s=0)
+        Settings(app_env="test", gemini_embedding_timeout_s=0)
 
 
 def test_startup_model_check_is_exposed(monkeypatch: pytest.MonkeyPatch, migrated_db: URL) -> None:
@@ -498,8 +478,8 @@ def test_startup_model_check_is_exposed(monkeypatch: pytest.MonkeyPatch, migrate
         main,
         "check_models",
         lambda s: [
-            ModelCheck(MODEL, "generation", True, MODEL, ["chat.completions"]),
-            ModelCheck("embed-v5.0-fast", "embedding", True, "embed-v5.0-fast", ["embed"]),
+            ModelCheck(GEN_MODEL, "generation", True, GEN_MODEL, ["generateContent"]),
+            ModelCheck(EMBED_MODEL, "embedding", True, EMBED_MODEL, ["embedContent"]),
         ],
     )
     with TestClient(create_app(settings_for(migrated_db, provider_startup_check=True))) as c:
@@ -509,7 +489,7 @@ def test_startup_model_check_is_exposed(monkeypatch: pytest.MonkeyPatch, migrate
                 break
             time.sleep(0.02)
     assert body["status"] == "ok"
-    assert [m["resolved_name"] for m in body["models"]] == [MODEL, "embed-v5.0-fast"]
+    assert [m["resolved_name"] for m in body["models"]] == [GEN_MODEL, EMBED_MODEL]
 
 
 def test_model_check_disabled_in_tests(client: TestClient) -> None:
@@ -561,7 +541,7 @@ def test_challenge_guiding_question_needs_no_citation(chunks: list) -> None:
 
 # --------------------------------------------------------------------------- claim annotations
 
-NNBSP = "\u202f"  # the narrow no-break space GPT-OSS puts before a marker
+NNBSP = "\u202f"  # the narrow no-break space seen before a marker in live output
 
 
 @pytest.mark.parametrize(

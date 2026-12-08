@@ -100,7 +100,7 @@ def test_migration_round_trip(migrated_db: URL) -> None:
 @pytest.mark.parametrize(
     ("table", "index"),
     [
-        ("chunk_embeddings", "ix_chunk_embeddings_embedding_hnsw"),  # searched (Cohere)
+        ("chunk_embeddings", "ix_chunk_embeddings_embedding_hnsw"),  # searched (per-model vector table)
         ("knowledge_chunks", "ix_knowledge_chunks_embedding_hnsw"),  # legacy Gemini vectors, kept
     ],
 )

@@ -262,14 +262,16 @@ class TutorDiagnostics(BaseModel):
         description="For provider_error: whether resending the same client_message_id can succeed "
         "(transient errors: rate limit, timeout, unavailable); false for configuration errors",
     )
-    provider: str = Field(default="groq", description="Provider that served the answer, when generated")
+    provider: str = Field(default="gemini", description="Provider that served the answer, when generated")
     provider_fallback: Literal["not_configured", "not_used", "used"] = Field(
         default="not_configured",
-        description="Whether a backup generation provider was configured and used. "
+        description="Whether a fallback Gemini model was configured and used. "
         "Not the same as rewrite.method = fallback (the retrieval query's fallback)",
     )
     provider_fallback_reason: str | None = Field(
-        default=None, description="Primary provider error that caused generation to use the fallback"
+        default=None,
+        description="Why the fallback model answered: the primary model's error kind, "
+        "primary_breaker_open or repair_failed",
     )
     generation_sent: bool = Field(
         default=False,

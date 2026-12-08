@@ -33,7 +33,7 @@ class Settings(BaseSettings):
         extra="ignore",  # the root .env is shared with docker compose
         case_sensitive=False,
         # Validation errors must not echo inputs: a model-level error would otherwise print
-        # the whole input dict, including GROQ_API_KEY, COHERE_API_KEY and POSTGRES_PASSWORD.
+        # the whole input dict, including GEMINI_API_KEY and POSTGRES_PASSWORD.
         hide_input_in_errors=True,
     )
 
@@ -61,83 +61,56 @@ class Settings(BaseSettings):
         "libpq clamps that to >= 2 s, so an abandoned attempt ends in the background.",
     )
 
-    # --- Generation providers ---
-    groq_api_key: SecretStr | None = None
-    # openai/gpt-oss-120b: listed as a production model in Groq's catalogue (checked 2026-12-07)
-    # and supports strict json_schema output. Model IDs live only in configuration.
-    groq_generation_model: str = "openai/gpt-oss-120b"
-    # Per HTTP attempt; cut to what is left of the request deadline.
-    groq_timeout_s: int = Field(default=30, ge=5, le=300)
-    # Conservative ceiling for a Class 9 tutoring response; raise only if diagnostics show
-    # legitimate truncation. Smaller caps reduce worst-case token use on limited tiers.
-    groq_max_completion_tokens: int = Field(default=2048, ge=256, le=65536)
-    # Low is sufficient for routine tutoring and avoids spending the limited budget on long
-    # internal reasoning. Can be raised for evaluation if answer quality requires it.
-    groq_reasoning_effort: Literal["low", "medium", "high"] | None = "low"
-    # Unset: the API default is used.
-    groq_temperature: float | None = Field(default=None, ge=0, le=2)
-    # Bounded retries for timeouts, connection errors, 5xx, 498 (capacity) and 429.
-    # Attempts include the first request. Delay = min(max, initial * 2^(n-1)) + uniform(0, jitter).
-    groq_max_attempts: int = Field(default=3, ge=1, le=5)
-    groq_retry_initial_delay_s: float = Field(default=1.0, ge=0, le=30)
-    groq_retry_max_delay_s: float = Field(default=8.0, ge=0, le=60)
-    groq_retry_jitter_s: float = Field(default=1.0, ge=0, le=10)
-    # 429: waited for max(backoff, retry-after) only when retry-after is at most this; a longer
-    # retry-after ends the call at once with the time to wait and starts a cooldown on the client:
-    # later calls wait for its end only if that is at most this long, else fail without a request.
-    groq_rate_limit_max_wait_s: float = Field(default=10.0, ge=0, le=60)
-
-    # OpenAI uses the same structured Chat Completions contract and shared httpx retry layer.
-    openai_api_key: SecretStr | None = None
-    openai_enabled: bool = True
-    openai_generation_model: str = "gpt-6-luna"
-    openai_timeout_s: int = Field(default=30, ge=5, le=300)
-    openai_max_completion_tokens: int = Field(default=2048, ge=256, le=128000)
-    openai_reasoning_effort: Literal["none", "low", "medium", "high"] | None = "low"
-    openai_max_attempts: int = Field(default=2, ge=1, le=5)
-    openai_retry_initial_delay_s: float = Field(default=1.0, ge=0, le=30)
-    openai_retry_max_delay_s: float = Field(default=4.0, ge=0, le=60)
-    openai_retry_jitter_s: float = Field(default=0.5, ge=0, le=10)
-    openai_rate_limit_max_wait_s: float = Field(default=10.0, ge=0, le=60)
-
-    # Gemini uses Google's official google-genai SDK. The SDK retry loop is disabled so the
-    # bounded retry policy below remains the only retry layer.
+    # --- Gemini (generation and embeddings, one API key) ---
     gemini_api_key: SecretStr | None = None
+    # Primary generation model. Model IDs live only in configuration; the startup check
+    # (GET /health/models) confirms them against models.list for this key.
     gemini_model: str = "gemini-3.5-flash-lite"
+    # Optional second Gemini model with its own per-model quota and capacity. Used when the primary
+    # fails transiently (503, timeout, 429, daily quota) or while the primary's breaker is open.
+    # gemini-3.5-flash answered live on 2026-12-08 while gemini-3.5-flash-lite returned 503.
+    # Blank disables model fallback.
+    gemini_fallback_model: str | None = "gemini-3.5-flash"
+    # Per HTTP attempt; cut to what is left of the request deadline.
     gemini_timeout_s: int = Field(default=30, ge=5, le=300)
+    # Output cap per answer (thinking tokens count towards it).
     gemini_max_output_tokens: int = Field(default=2048, ge=256, le=65536)
+    # Hidden reasoning cap: minimal | low | medium | high, blank = model default (not sent).
+    # Answers use GEMINI_THINKING_LEVEL; the query rewrite and concept query use the helper level.
+    gemini_thinking_level: Literal["minimal", "low", "medium", "high"] | None = "low"
+    gemini_helper_thinking_level: Literal["minimal", "low", "medium", "high"] | None = "minimal"
+    # Bounded retries per model for timeouts, connection errors, 5xx and per-minute 429s.
+    # Attempts include the first. Delay = min(max, initial * 2^(n-1)) + uniform(0, jitter).
     gemini_max_attempts: int = Field(default=2, ge=1, le=5)
     gemini_retry_initial_delay_s: float = Field(default=1.0, ge=0, le=30)
     gemini_retry_max_delay_s: float = Field(default=4.0, ge=0, le=60)
     gemini_retry_jitter_s: float = Field(default=0.5, ge=0, le=10)
+    # 429: waited for max(backoff, retryDelay) only when the delay is at most this; a longer delay
+    # ends the call at once and starts a cooldown on that model's client.
     gemini_rate_limit_max_wait_s: float = Field(default=10.0, ge=0, le=60)
+    # Client-side pacing per model (sliding 60 s window), so requests queue or are refused locally
+    # instead of hitting 429. Set it at or below the key's per-model RPM limit (AI Studio quota
+    # page). 0 disables pacing.
+    gemini_requests_per_minute: int = Field(default=10, ge=0, le=10000)
+    # Per-model circuit breaker in the generation router: after this many consecutive availability
+    # or rate-limit failures, the model is skipped (the fallback is tried first) for RESET_S seconds.
+    gemini_model_breaker_failure_threshold: int = Field(default=2, ge=1, le=20)
+    gemini_model_breaker_reset_s: float = Field(default=120.0, ge=5, le=3600)
 
-    # LLM_PROVIDER is the current primary-provider setting. The older
-    # GENERATION_PRIMARY_PROVIDER remains supported for existing local configurations.
-    llm_provider: Literal["gemini", "groq", "openai"] | None = None
-    generation_primary_provider: Literal["gemini", "groq", "openai"] = "groq"
-    generation_fallback_provider: Literal["gemini", "groq", "openai"] | None = "openai"
-
-    # --- Embeddings: Cohere ---
-    cohere_api_key: SecretStr | None = None
-    # embed-v5.0-fast: in Cohere's model list, supports output_dimension 768 (checked 2026-12-07).
-    cohere_embedding_model: str = "embed-v5.0-fast"
-    # Must equal the vector(768) column; Cohere returns exactly this many dimensions.
-    cohere_embedding_dimensions: int = SCHEMA_EMBEDDING_DIMENSIONS
-    cohere_timeout_s: int = Field(default=30, ge=5, le=300)
-    # Attempts include the first. Retried: timeouts, connection errors, 5xx and 429 (Cohere
-    # documents no retry-after header, so the backoff applies). Never retried: invalid key,
-    # unknown model, malformed request.
-    cohere_max_attempts: int = Field(default=4, ge=1, le=6)
-    cohere_retry_initial_delay_s: float = Field(default=2.0, ge=0, le=30)
-    cohere_retry_max_delay_s: float = Field(default=8.0, ge=0, le=60)
-    cohere_rate_limit_max_wait_s: float = Field(default=10.0, ge=0, le=60)
-    # Circuit breaker: after this many consecutive failed embedding calls (each after its retries),
+    # Embeddings: gemini-embedding-2, 768 dims, text prefixes instead of task_type (see embedder).
+    gemini_embedding_model: str = "gemini-embedding-2"
+    # Must equal the vector(768) column. Changing it requires a new migration and re-embedding.
+    embedding_dimensions: int = SCHEMA_EMBEDDING_DIMENSIONS
+    gemini_embedding_timeout_s: int = Field(default=20, ge=5, le=300)
+    gemini_embedding_max_attempts: int = Field(default=4, ge=1, le=6)
+    gemini_embedding_retry_initial_delay_s: float = Field(default=2.0, ge=0, le=30)
+    gemini_embedding_retry_max_delay_s: float = Field(default=8.0, ge=0, le=60)
+    # Circuit breaker: after N consecutive failed embedding calls (each after its retries),
     # refuse calls for EMBEDDING_BREAKER_RESET_S seconds, then allow one trial call.
     embedding_breaker_failure_threshold: int = Field(default=3, ge=1, le=20)
     embedding_breaker_reset_s: float = Field(default=30.0, ge=1, le=600)
 
-    # Confirm the configured model IDs at API startup (Groq GET /models, Cohere GET /v1/models/{id}).
+    # Confirm the configured model IDs at API startup (Gemini models.list, one request).
     provider_startup_check: bool = True
 
     # --- Tutor request ---
@@ -158,14 +131,14 @@ class Settings(BaseSettings):
     # --- Retrieval (values from scripts.validate_retrieval, 2026-12-07; see docs/RETRIEVAL_EVALUATION.md) ---
     retrieval_top_k: int = Field(default=5, ge=1, le=20)
     retrieval_min_score: float = Field(
-        default=0.30,
+        default=0.65,
         ge=-1.0,
         le=1.0,
         description="tau: a chunk must score at least this cosine similarity to become evidence. "
-        "0.30 for embed-v5.0-fast (768d), from scripts.validate_retrieval on 2026-12-07 "
-        "(retrieval_database_20261207T190233Z.json): no answerable probe refused (lowest top score "
-        "0.307), one off-topic probe admitted (Ohm's law, 0.308). The two groups are not separable "
-        "with this model. Re-derive it after changing the embedding model or chunking.",
+        "0.65 for gemini-embedding-2 (768d), from scripts.validate_retrieval on 2026-12-08 "
+        "(retrieval_database_20261208T143413Z.json, 36 probes): midpoint between the off-topic probes "
+        "(max 0.612, Ohm's law) and the answerable ones (min 0.691, the bus-inertia probe P28). "
+        "Re-derive it after changing the embedding model, the prefixes or the chunking.",
     )
 
     # Hybrid retrieval: each query variant is searched by cosine similarity and by PostgreSQL
@@ -181,10 +154,13 @@ class Settings(BaseSettings):
     retrieval_vector_weight: float = Field(default=1.0, ge=0, le=5)
     retrieval_fts_weight: float = Field(default=0.3, ge=0, le=5)
     # Concept query (app.services.query_expander): when the student's own words score below this
-    # best cosine and no conversation rewrite formed the query, one small Groq call names the
-    # textbook concepts behind an everyday-language question; that query is searched too.
+    # best cosine and no conversation rewrite formed the query, one small Gemini call names the
+    # textbook concepts behind an everyday-language question; that query is searched too. 0.68 sits
+    # in the gap between off-topic (max 0.612) and answerable probes (min 0.691) on gemini-embedding-2,
+    # so ordinary questions cost no extra call; off-topic ones get the in_scope judgement
+    # (out_of_scope vs insufficient_evidence).
     retrieval_expansion: bool = True
-    retrieval_expansion_below: float = Field(default=0.45, ge=-1.0, le=1.0)
+    retrieval_expansion_below: float = Field(default=0.68, ge=-1.0, le=1.0)
     # The concept query also runs when the student's own words leave fewer than this many chunks
     # past tau, however well the best one scores (2026-12-08: "How does a seat belt protect
     # passengers?" scored 0.478 on one airbag chunk and nothing else passed, so the inertia /
@@ -209,24 +185,23 @@ class Settings(BaseSettings):
         return v.upper() if isinstance(v, str) else v
 
     @field_validator(
-        "groq_api_key",
-        "openai_api_key",
         "gemini_api_key",
-        "cohere_api_key",
         "database_url",
-        "groq_reasoning_effort",
-        "openai_reasoning_effort",
-        "llm_provider",
-        "generation_fallback_provider",
+        "gemini_fallback_model",
+        "gemini_thinking_level",
+        "gemini_helper_thinking_level",
         mode="before",
     )
     @classmethod
     def _blank_is_none(cls, v: object) -> object:
         return None if isinstance(v, str) and not v.strip() else v
 
-    @field_validator(
-        "groq_generation_model", "openai_generation_model", "gemini_model", "cohere_embedding_model"
-    )
+    @field_validator("gemini_thinking_level", "gemini_helper_thinking_level", mode="before")
+    @classmethod
+    def _lower_level(cls, v: object) -> object:
+        return v.strip().lower() if isinstance(v, str) else v
+
+    @field_validator("gemini_model", "gemini_embedding_model")
     @classmethod
     def _model_id_not_blank(cls, v: str) -> str:
         if not v.strip():
@@ -234,20 +209,21 @@ class Settings(BaseSettings):
         return v.strip()
 
     @model_validator(mode="after")
-    def _fallback_provider_must_differ(self) -> Settings:
-        primary = self.llm_provider or self.generation_primary_provider
-        if self.generation_fallback_provider == primary:
-            raise ValueError("GENERATION_FALLBACK_PROVIDER must differ from the primary LLM provider")
+    def _fallback_model_must_differ(self) -> Settings:
+        if self.gemini_fallback_model is not None:
+            self.gemini_fallback_model = self.gemini_fallback_model.strip()
+            if self.gemini_fallback_model == self.gemini_model:
+                raise ValueError("GEMINI_FALLBACK_MODEL must differ from GEMINI_MODEL")
         return self
 
-    @field_validator("cohere_embedding_dimensions")
+    @field_validator("embedding_dimensions")
     @classmethod
     def _dimensions_match_schema(cls, v: int) -> int:
         if v != SCHEMA_EMBEDDING_DIMENSIONS:
             raise ValueError(
-                f"COHERE_EMBEDDING_DIMENSIONS={v} does not match the database column "
+                f"EMBEDDING_DIMENSIONS={v} does not match the database column "
                 f"vector({SCHEMA_EMBEDDING_DIMENSIONS}). Changing it requires a new "
-                "migration and re-ingestion of all knowledge chunks."
+                "migration and re-embedding of all knowledge chunks."
             )
         return v
 
@@ -294,35 +270,13 @@ class Settings(BaseSettings):
         return self.sqlalchemy_url.render_as_string(hide_password=True)
 
     @property
-    def groq_key_configured(self) -> bool:
-        return self.groq_api_key is not None
-
-    @property
-    def openai_key_configured(self) -> bool:
-        return self.openai_enabled and self.openai_api_key is not None
-
-    @property
     def gemini_key_configured(self) -> bool:
         return self.gemini_api_key is not None
 
     @property
-    def primary_generation_provider(self) -> str:
-        return self.llm_provider or self.generation_primary_provider
-
-    @property
-    def generation_provider_configured(self) -> bool:
-        return self.groq_api_key is not None or self.openai_key_configured or self.gemini_key_configured
-
-    def generation_model_for(self, provider: str) -> str:
-        return {
-            "gemini": self.gemini_model,
-            "openai": self.openai_generation_model,
-            "groq": self.groq_generation_model,
-        }.get(provider, self.groq_generation_model)
-
-    @property
-    def cohere_key_configured(self) -> bool:
-        return self.cohere_api_key is not None
+    def generation_models(self) -> list[str]:
+        """Primary first, then the fallback when configured."""
+        return [self.gemini_model, *([self.gemini_fallback_model] if self.gemini_fallback_model else [])]
 
 
 @lru_cache

@@ -5,7 +5,7 @@ Runs the real SQL (pgvector and to_tsvector) on the isolated test database with 
 that mirrors the real problem: the passage that explains "passengers lurch forward when the bus
 stops" talks about inertia and Newton's first law and shares no content word with the question,
 while an acceleration example does mention a bus. Providers are MOCKED (``tests.fakes``):
-bag-of-words query vectors and scripted Groq replies, so the concept query here is scripted, not
+bag-of-words query vectors and scripted Gemini replies, so the concept query here is scripted, not
 model output. Live results are in docs/RETRIEVAL_EVALUATION.md.
 """
 
@@ -28,9 +28,9 @@ from app.models import KnowledgeChunk, Source
 from app.retrieval import retriever
 from app.retrieval.retriever import FusionConfig, hybrid_search, rrf, select_evidence
 from app.schemas.tutor import RewriteDiagnostics
-from app.services.groq_client import GroqClient
+from app.services.gemini_provider import GeminiClient
 from app.services.tutor_service import TutorService
-from tests.fakes import GenResponse, HttpError, MockCohere, MockGroq, contents_of
+from tests.fakes import GenResponse, MockGemini, contents_of, mock_gemini, unavailable
 from tests.test_tutor import SETTINGS, _llm_json, embedder_for
 
 NCERT, NASA, ISRO = "TEST-HYB-NCERT", "TEST-HYB-NASA", "TEST-HYB-ISRO"
@@ -175,18 +175,19 @@ def _select(db: Session, *texts: str, config: FusionConfig | None = None, min_sc
     return select_evidence(
         db,
         [(t, _vector(t)) for t in texts],
-        embedding_model=HYB_SETTINGS.cohere_embedding_model,
-        embedding_dim=HYB_SETTINGS.cohere_embedding_dimensions,
+        embedding_model=HYB_SETTINGS.gemini_embedding_model,
+        embedding_dim=HYB_SETTINGS.embedding_dimensions,
         config=config or FusionConfig(),
         min_score=min_score,
         top_k=5,
     )
 
 
-def _service(*script: Any, settings=HYB_SETTINGS) -> tuple[TutorService, MockGroq, MockCohere]:
-    groq, cohere = MockGroq(*script), MockCohere()
-    llm = GroqClient(settings, transport=groq.transport, sleep=groq.sleeps.append)
-    return TutorService(settings, embedder_for(settings, cohere), llm), groq, cohere
+def _service(*script: Any, settings=HYB_SETTINGS) -> tuple[TutorService, MockGemini, MockGemini]:
+    """(service, generation API, embedding API): one MockGemini serves both, as one SDK client does."""
+    api = mock_gemini(*script)
+    llm = GeminiClient(settings, client=api, sleep=api.sleeps.append)
+    return TutorService(settings, embedder_for(settings, api), llm), api, api
 
 
 def _concept(query: str, in_scope: bool = True) -> GenResponse:
@@ -212,8 +213,8 @@ def _hybrid(db: Session, q: str, config: FusionConfig | None = None) -> retrieve
         db,
         q,
         _vector(q),
-        embedding_model=HYB_SETTINGS.cohere_embedding_model,
-        embedding_dim=HYB_SETTINGS.cohere_embedding_dimensions,
+        embedding_model=HYB_SETTINGS.gemini_embedding_model,
+        embedding_dim=HYB_SETTINGS.embedding_dimensions,
         config=config or FusionConfig(),
     )
 
@@ -291,9 +292,7 @@ def _ask(service: TutorService, db: Session, question: str, **kw: Any):
 def test_everyday_bus_question_reaches_inertia_through_the_concept_query(
     corpus: sessionmaker[Session],
 ) -> None:
-    service, groq, cohere = _service(
-        _concept(CONCEPT), _answer(answer_markdown="Inertia [E1].", citations=[])
-    )
+    service, gen, emb = _service(_concept(CONCEPT), _answer(answer_markdown="Inertia [E1].", citations=[]))
     with corpus() as db:
         a = _ask(service, db, BUS_QUESTION)
     r = a.diagnostics.retrieval
@@ -305,12 +304,13 @@ def test_everyday_bus_question_reaches_inertia_through_the_concept_query(
     assert r.expansion.best_score_before is not None and r.expansion.best_score_before < 0.3
     assert r.queries == [BUS_QUESTION, CONCEPT] and r.method == "hybrid"
     assert r.chunks[0]["query"] == 1 and r.chunks[0]["cosine"] >= 0.3
-    expansion_body, answer_body = groq.bodies()
-    assert expansion_body["response_format"]["json_schema"]["name"] == "concept_query"
+    expansion_body, answer_body = gen.bodies()
+    assert set(expansion_body["schema"]["properties"]) == {"in_scope", "query"}
+    assert expansion_body["thinking_level"] == "MINIMAL"  # GEMINI_HELPER_THINKING_LEVEL
     assert BUS_QUESTION in contents_of(expansion_body)
     assert BUS_QUESTION in contents_of(answer_body)  # the answer is still to the student's words
     assert "tendency of objects to resist a change" in contents_of(answer_body)
-    assert len(cohere.embed_bodies()) == 2  # the student's words, then the concept query
+    assert len(emb.calls()) == 2  # the student's words, then the concept query
     assert a.diagnostics.embedding is not None and a.diagnostics.embedding.attempts == 2
     assert [c.chunk_id for c in a.citations] == [a.evidence[0].chunk_id]
 
@@ -324,7 +324,7 @@ def test_without_the_concept_query_the_bus_question_is_refused_at_the_same_tau(
     corpus: sessionmaker[Session],
 ) -> None:
     settings = HYB_SETTINGS.model_copy(update={"retrieval_expansion": False})
-    service, groq, _ = _service(
+    service, gen, _ = _service(
         _answer(answer_markdown="Because of inertia [E1].", citations=[{"evidence_id": "E1", "claim": "x"}]),
         settings=settings,
     )
@@ -332,38 +332,41 @@ def test_without_the_concept_query_the_bus_question_is_refused_at_the_same_tau(
         a = _ask(service, db, BUS_QUESTION)
     r = a.diagnostics.retrieval
     assert a.status == "insufficient_evidence" and a.evidence == [] and a.citations == []
-    assert r.expansion is None and len(groq.requests) == 1
-    assert r.fts_candidates > 0 and r.gated_out > 0  # "bus" matched the acceleration example: not admitted
-    assert "Evidence for this question: NONE" in contents_of(groq.bodies()[0])
+    assert r.expansion is None and r.fts_candidates > 0 and r.gated_out > 0  # "bus" matched: not admitted
+    # Nothing passed tau, so no answer request was sent (GENERATE_WITHOUT_EVIDENCE=false).
+    assert (
+        gen.requests == []
+        and "generation_skipped: no evidence passed the threshold" in a.diagnostics.warnings
+    )
 
 
 def test_textbook_wording_of_newtons_third_law_needs_no_concept_query(corpus: sessionmaker[Session]) -> None:
-    service, groq, _ = _service(_answer())
+    service, gen, _ = _service(_answer())
     with corpus() as db:
         a = _ask(service, db, THIRD_LAW_Q)
-    assert a.status == "answered" and len(groq.requests) == 1  # no expansion call
+    assert a.status == "answered" and len(gen.requests) == 1  # no expansion call
     assert a.diagnostics.retrieval.expansion is None
     assert a.evidence[0].chunk_id in {c.chunk_id for c in _chunks(NCERT) if c.section == "6.6"}
 
 
 def test_rocket_thrust_in_vacuum_retrieves_the_nasa_passage(corpus: sessionmaker[Session]) -> None:
-    service, groq, _ = _service(_answer())
+    service, gen, _ = _service(_answer())
     with corpus() as db:
         a = _ask(service, db, ROCKET_Q)
-    assert a.status == "answered" and len(groq.requests) == 1
+    assert a.status == "answered" and len(gen.requests) == 1
     assert (a.evidence[0].source_id, a.evidence[0].category) == (NASA, "supplementary_nasa")
     detail = a.diagnostics.retrieval.chunks[0]
     assert detail["vector_rank"] == 1 and detail["fts_rank"] == 1
 
 
 def test_a_vague_isro_request_reaches_the_isro_passage(corpus: sessionmaker[Session]) -> None:
-    service, groq, _ = _service(_concept("ISRO PSLV launch vehicle stages"), _answer())
+    service, gen, _ = _service(_concept("ISRO PSLV launch vehicle stages"), _answer())
     with corpus() as db:
         a = _ask(service, db, ISRO_Q)
     r = a.diagnostics.retrieval
     assert r.expansion is not None and r.expansion.method == "expanded"
     assert [e.source_id for e in a.evidence] == [ISRO] and a.evidence[0].category == "supplementary_isro"
-    assert len(groq.requests) == 2
+    assert len(gen.requests) == 2
 
 
 def test_everyday_paraphrase_and_textbook_wording_reach_the_same_passage(
@@ -381,7 +384,7 @@ def test_everyday_paraphrase_and_textbook_wording_reach_the_same_passage(
 
 
 def test_ohms_law_is_refused_and_not_stretched_into_mechanics(corpus: sessionmaker[Session]) -> None:
-    service, groq, cohere = _service(
+    service, gen, emb = _service(
         _concept("", in_scope=False),
         _answer(status="insufficient_evidence", answer_markdown="Not in my sources.", citations=[]),
     )
@@ -390,15 +393,15 @@ def test_ohms_law_is_refused_and_not_stretched_into_mechanics(corpus: sessionmak
     r = a.diagnostics.retrieval
     assert a.status == "out_of_scope" and a.evidence == [] and a.citations == []
     assert r.expansion is not None and r.expansion.method == "out_of_scope" and r.expansion.query is None
-    assert r.queries == [OHM_Q] and len(cohere.embed_bodies()) == 1  # nothing else searched
+    assert r.queries == [OHM_Q] and len(emb.calls()) == 1  # nothing else searched
     assert r.fts_candidates >= 2 and r.gated_out >= 2  # 'law' matched Newton passages; the gate held
-    assert len(groq.requests) == 1  # no answer generation without evidence
-    assert groq.bodies()[0]["max_completion_tokens"] == 512
+    assert len(gen.requests) == 1  # no answer generation without evidence
+    assert gen.bodies()[0]["max_output_tokens"] == 512
 
 
 def test_a_failed_concept_query_falls_back_to_the_students_words(corpus: sessionmaker[Session]) -> None:
-    service, groq, _ = _service(
-        HttpError(503),
+    service, gen, _ = _service(
+        unavailable(),
         _answer(status="insufficient_evidence", answer_markdown="Not in my sources.", citations=[]),
     )
     with corpus() as db:
@@ -407,7 +410,7 @@ def test_a_failed_concept_query_falls_back_to_the_students_words(corpus: session
     assert r.expansion is not None and r.expansion.method == "failed"
     assert r.expansion.reason == "provider_error: unavailable" and r.expansion.attempts == 1  # no retry
     assert "expansion_failed: provider_error: unavailable" in a.diagnostics.warnings
-    assert a.status == "insufficient_evidence" and len(groq.requests) == 2
+    assert a.status == "insufficient_evidence" and len(gen.requests) == 1  # the failed concept query only
 
 
 @pytest.mark.parametrize(
@@ -420,16 +423,16 @@ def test_a_failed_concept_query_falls_back_to_the_students_words(corpus: session
     ],
 )
 def test_invalid_concept_output_is_not_used(corpus: sessionmaker[Session], reply: str, reason: str) -> None:
-    service, _, cohere = _service(GenResponse(reply), _answer(status="insufficient_evidence", citations=[]))
+    service, _, emb = _service(GenResponse(reply), _answer(status="insufficient_evidence", citations=[]))
     with corpus() as db:
         a = _ask(service, db, BUS_QUESTION)
     assert a.diagnostics.retrieval.expansion.reason == reason  # type: ignore[union-attr]
-    assert len(cohere.embed_bodies()) == 1 and a.evidence == []
+    assert len(emb.calls()) == 1 and a.evidence == []
 
 
 def test_a_rewritten_follow_up_gets_no_concept_query(corpus: sessionmaker[Session]) -> None:
-    service, groq, _ = _service(_answer(status="insufficient_evidence", citations=[]))
+    service, gen, _ = _service(_answer(status="insufficient_evidence", citations=[]))
     rewrite = RewriteDiagnostics(method="rewritten", original="And the bus?", query=BUS_QUESTION)
     with corpus() as db:
         a = _ask(service, db, "And the bus?", retrieval_query=BUS_QUESTION, rewrite=rewrite)
-    assert a.diagnostics.retrieval.expansion is None and len(groq.requests) == 1
+    assert a.diagnostics.retrieval.expansion is None and len(gen.requests) == 1

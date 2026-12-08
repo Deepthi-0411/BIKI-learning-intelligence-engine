@@ -29,7 +29,7 @@ from app.database.session import build_engine, build_session_factory
 from app.ingestion.acquire import read_log
 from app.ingestion.chunker import DEFAULT_OVERLAP_TOKENS, DEFAULT_TARGET_TOKENS, ChunkConfig
 from app.ingestion.db_loader import load_chunks
-from app.ingestion.embedder import CohereEmbedder, EmbeddingError
+from app.ingestion.embedder import EmbeddingError, GeminiEmbedder
 from app.ingestion.manifest import load_manifest
 from app.ingestion.pipeline import MissingSourceFile, build_chunks
 
@@ -81,7 +81,7 @@ def main(argv: list[str] | None = None, out: Callable[[str], None] = print) -> i
 
     settings = Settings()
     try:
-        embedder = CohereEmbedder(settings)
+        embedder = GeminiEmbedder(settings)
     except EmbeddingError as exc:
         out(f"CONFIG ERROR: {exc}")
         return 2

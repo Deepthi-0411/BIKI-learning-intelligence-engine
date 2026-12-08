@@ -1,4 +1,4 @@
-"""Loader idempotency and retrieval on the isolated test database, with the mocked Cohere embedder."""
+"""Loader idempotency and retrieval on the isolated test database, with the mocked Gemini embedder."""
 
 from __future__ import annotations
 
@@ -12,12 +12,12 @@ from app.core.config import Settings
 from app.ingestion.acquire import Acquisition
 from app.ingestion.chunker import Chunk, ChunkConfig, chunk_units
 from app.ingestion.db_loader import load_chunks
-from app.ingestion.embedder import CohereEmbedder
+from app.ingestion.embedder import GeminiEmbedder
 from app.ingestion.manifest import SourceSpec
 from app.ingestion.units import Unit
 from app.models import ChunkEmbedding, KnowledgeChunk, Source
 from app.retrieval.retriever import EmbeddingConfigMismatch, search
-from tests.fakes import TEST_KEY, MockCohere
+from tests.fakes import EMBED_MODEL, TEST_KEY, MockGemini
 
 SRC_NCERT, SRC_NASA = "TEST-NCERT-CH6", "TEST-NASA-ROCKETS"
 TEXTS = {
@@ -93,13 +93,13 @@ def _chunks(source_id: str, texts: list[tuple[str, str, str]] | None = None) -> 
     return chunk_units(source_id, units, ChunkConfig(target_tokens=400, overlap_tokens=0))
 
 
-def fake_embedder() -> CohereEmbedder:
-    settings = Settings(app_env="test", cohere_api_key=TEST_KEY)
-    return CohereEmbedder(settings, transport=MockCohere().transport, cache_path=None)
+def fake_embedder() -> GeminiEmbedder:
+    settings = Settings(app_env="test", gemini_api_key=TEST_KEY)
+    return GeminiEmbedder(settings, client=MockGemini(), cache_path=None)
 
 
 @pytest.fixture
-def embedder() -> CohereEmbedder:
+def embedder() -> GeminiEmbedder:
     return fake_embedder()
 
 
@@ -118,14 +118,14 @@ def store(db_factory: sessionmaker[Session]) -> Iterator[sessionmaker[Session]]:
         wipe()
 
 
-def _load_all(store: sessionmaker[Session], embedder: CohereEmbedder) -> None:
+def _load_all(store: sessionmaker[Session], embedder: GeminiEmbedder) -> None:
     for sid in (SRC_NCERT, SRC_NASA):
         with store() as db:
             load_chunks(db, _spec(sid), _acq(sid), _chunks(sid), embedder)
 
 
 def test_loader_is_idempotent_and_removes_stale_chunks(
-    store: sessionmaker[Session], embedder: CohereEmbedder
+    store: sessionmaker[Session], embedder: GeminiEmbedder
 ) -> None:
     spec, acq = _spec(SRC_NCERT), _acq(SRC_NCERT)
     chunks = _chunks(SRC_NCERT)
@@ -160,7 +160,7 @@ def test_loader_is_idempotent_and_removes_stale_chunks(
             select(ChunkEmbedding).where(ChunkEmbedding.chunk_id.in_([r.chunk_id for r in rows]))
         ).all()
         assert sorted(v.chunk_id for v in vectors) == sorted(r.chunk_id for r in rows)
-        assert all(v.embedding_model == "embed-v5.0-fast" and v.embedding_dim == 768 for v in vectors)
+        assert all(v.embedding_model == EMBED_MODEL and v.embedding_dim == 768 for v in vectors)
         assert {v.chunk_id: v.content_hash for v in vectors} == {r.chunk_id: r.content_hash for r in rows}
         # Stale chunks took their vectors with them (ON DELETE CASCADE).
         assert db.scalar(select(func.count()).select_from(ChunkEmbedding)) == db.scalar(
@@ -171,7 +171,7 @@ def test_loader_is_idempotent_and_removes_stale_chunks(
 
 
 def test_search_ranks_relevant_chunk_first_with_citation_fields(
-    store: sessionmaker[Session], embedder: CohereEmbedder
+    store: sessionmaker[Session], embedder: GeminiEmbedder
 ) -> None:
     _load_all(store, embedder)
     q = embedder.embed_query("what is the tendency of a body to resist a change in its state of rest")
@@ -185,7 +185,7 @@ def test_search_ranks_relevant_chunk_first_with_citation_fields(
     assert diag["kept"] == len(result.chunks) and diag["chunks"][0]["chunk_id"] == top.chunk_id
 
 
-def test_search_filters_and_threshold(store: sessionmaker[Session], embedder: CohereEmbedder) -> None:
+def test_search_filters_and_threshold(store: sessionmaker[Session], embedder: GeminiEmbedder) -> None:
     _load_all(store, embedder)
     q = embedder.embed_query("rocket exhaust thrust in vacuum")
     with store() as db:
@@ -198,7 +198,7 @@ def test_search_filters_and_threshold(store: sessionmaker[Session], embedder: Co
 
 
 def test_search_refuses_missing_wrong_or_incomplete_vectors(
-    store: sessionmaker[Session], embedder: CohereEmbedder
+    store: sessionmaker[Session], embedder: GeminiEmbedder
 ) -> None:
     _load_all(store, embedder)
     q = embedder.embed_query("force")
@@ -216,7 +216,7 @@ def test_search_refuses_missing_wrong_or_incomplete_vectors(
 
 
 def test_legacy_gemini_vectors_are_never_searched(
-    store: sessionmaker[Session], embedder: CohereEmbedder
+    store: sessionmaker[Session], embedder: GeminiEmbedder
 ) -> None:
     """A chunk's old knowledge_chunks.embedding (another model's space) has no effect on ranking."""
     _load_all(store, embedder)

@@ -1,4 +1,4 @@
-"""Ask the tutor one question through the configured generation provider and Cohere retrieval.
+"""Ask the tutor one question through Gemini (generation + embeddings) and the stored knowledge base.
 
 Usage (from backend/):
     uv run python -m scripts.ask "Why does a rocket move forward?"
@@ -21,13 +21,11 @@ if __package__ in (None, ""):
 
 from app.core.config import Settings
 from app.database.session import build_engine, build_session_factory
-from app.ingestion.embedder import CohereEmbedder, EmbeddingError
+from app.ingestion.embedder import EmbeddingError
 from app.retrieval.retriever import EmbeddingConfigMismatch
 from app.schemas.tutor import TutorAnswer
-from app.services.gemini_provider import GeminiClient
-from app.services.generation_router import GenerationProvider, GenerationRouter
-from app.services.groq_client import GroqClient
-from app.services.openai_client import OpenAIClient
+from app.services.gemini_factory import build_embedder, build_generation_router
+from app.services.gemini_provider import build_sdk_client
 from app.services.provider_http import ProviderError
 from app.services.tutor_service import TutorService
 
@@ -85,14 +83,10 @@ def main(argv: list[str] | None = None, out: Callable[[str], None] = print) -> i
 
     settings = Settings()
     try:
-        providers: dict[str, GenerationProvider] = {}
-        if settings.groq_api_key is not None:
-            providers["groq"] = GroqClient(settings)
-        if settings.openai_key_configured:
-            providers["openai"] = OpenAIClient(settings)
-        if settings.gemini_key_configured:
-            providers["gemini"] = GeminiClient(settings)
-        service = TutorService(settings, CohereEmbedder(settings), GenerationRouter(settings, providers))
+        sdk = build_sdk_client(settings)
+        service = TutorService(
+            settings, build_embedder(settings, sdk), build_generation_router(settings, sdk)
+        )
     except (EmbeddingError, ProviderError) as exc:
         out(f"CONFIG ERROR: {exc}")
         return 2

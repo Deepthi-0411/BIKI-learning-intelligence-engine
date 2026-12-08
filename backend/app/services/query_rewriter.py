@@ -1,7 +1,7 @@
 """Turn a follow-up message into a standalone retrieval query (architecture §4 step 5).
 
 "How can it work without air?" after a turn about rockets must retrieve rocket-propulsion
-evidence, not generic "air" chunks. With history, one small Groq call (JSON) returns either
+evidence, not generic "air" chunks. With history, one small Gemini call (JSON) returns either
 ``self_contained`` (use the message as it is) or a rewritten query. The answer itself is still
 generated from the student's original words.
 
@@ -65,6 +65,7 @@ class QueryRewriter:
                 schema_name="retrieval_query",
                 max_attempts=1,
                 max_completion_tokens=512,
+                thinking_level=self.settings.gemini_helper_thinking_level,
             )
         except ProviderError as exc:
             return fallback(

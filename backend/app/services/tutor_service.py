@@ -8,7 +8,8 @@ Guarantees, whatever the model returns:
 * ``answered`` is only possible when at least one chunk scored >= tau; otherwise the status is
   forced to ``insufficient_evidence`` and the model's text is not shown.
 * Citations are resolved from this request's evidence map only; anything else is removed.
-* A provider failure gives ``provider_error`` and an invalid output (after one repair attempt)
+* A provider failure (after the fallback model, when configured) gives ``provider_error`` and an
+  invalid output (after one repair attempt)
   gives ``invalid_output``. Neither shows model text.
 * One time budget (``TUTOR_REQUEST_DEADLINE_S``) covers embedding, generation and the repair.
   Each call fits its attempts into what is left; when too little is left a call is not started
@@ -27,7 +28,7 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
-from app.ingestion.embedder import CohereEmbedder, EmbedCallInfo, EmbeddingError
+from app.ingestion.embedder import EmbedCallInfo, EmbeddingError, GeminiEmbedder
 from app.retrieval.retriever import EvidenceSelection, FusionConfig, RetrievedChunk, select_evidence
 from app.schemas.tutor import (
     LLM_OUTPUT_JSON_SCHEMA,
@@ -45,7 +46,7 @@ from app.schemas.tutor import (
 from app.services.citation_validator import validate_citations
 from app.services.deadline import Deadline
 from app.services.generation_router import GenerationProvider
-from app.services.groq_client import GenerationResult, Usage
+from app.services.generation_types import GenerationResult, Usage
 from app.services.prompt_builder import Turn, build_prompt, build_repair_prompt, prompt_version
 from app.services.provider_http import ProviderError
 from app.services.query_expander import QueryExpander
@@ -66,7 +67,7 @@ MESSAGES = {
 
 
 class TutorService:
-    def __init__(self, settings: Settings, embedder: CohereEmbedder, llm: GenerationProvider) -> None:
+    def __init__(self, settings: Settings, embedder: GeminiEmbedder, llm: GenerationProvider) -> None:
         self.settings = settings
         self.embedder = embedder
         self.llm = llm
@@ -91,29 +92,28 @@ class TutorService:
             min_primary=self.settings.retrieval_min_primary,
         )
 
-    def _generate_on(self, provider: str | None = None, **arguments: object) -> GenerationResult:
-        """Pin repairs to the provider that produced the output when using the router."""
+    def _generate_on(self, model: str | None = None, **arguments: object) -> GenerationResult:
+        """Pin a repair to the model that produced the output when the router is used."""
         direct = getattr(self.llm, "generate_json_on", None)
-        if provider is not None and callable(direct):
-            return direct(provider, **arguments)
+        if model is not None and callable(direct):
+            return direct(model, **arguments)
         return self.llm.generate_json(**arguments)  # type: ignore[arg-type]
 
     def _alternate_after_repair(
-        self, failed_provider: str, *, request_deadline: Deadline, **arguments: object
+        self, failed_model: str | None, *, request_deadline: Deadline, **arguments: object
     ) -> tuple[GenerationResult | None, ProviderError | None]:
-        """After one failed repair, try the other configured provider once, within the deadline."""
-        alternate = getattr(self.llm, "alternate_provider", None)
+        """After one failed repair, try the other configured Gemini model once, within the deadline."""
+        alternate = getattr(self.llm, "alternate_model", None)
         direct = getattr(self.llm, "generate_json_on", None)
-        provider = alternate(failed_provider) if callable(alternate) else None
-        if not provider or not callable(direct) or not request_deadline.can_start_attempt():
+        model = alternate(failed_model) if callable(alternate) else None
+        if not model or not callable(direct) or not request_deadline.can_start_attempt():
             return None, None
         try:
-            result = direct(provider, **arguments)
+            result = direct(model, **arguments)
         except ProviderError as error:
             error.provider_fallback_reason = "repair_failed"
             return None, error
         result.provider_fallback_reason = "repair_failed"
-        result.model_requested = self.llm.model
         return result, None
 
     def _should_expand(
@@ -123,8 +123,10 @@ class TutorService:
         score, or too few chunks past tau to explain anything (``retrieval_expansion_min_kept``)."""
         # An empty candidate set is also weak evidence: let the scope check distinguish an
         # unsupported topic from an in-scope question whose wording needs a concept query.
-        weak = own_best is None or own_best < self.settings.retrieval_expansion_below or (
-            own_kept is not None and own_kept < self.settings.retrieval_expansion_min_kept
+        weak = (
+            own_best is None
+            or own_best < self.settings.retrieval_expansion_below
+            or (own_kept is not None and own_kept < self.settings.retrieval_expansion_min_kept)
         )
         return (
             self.settings.retrieval_expansion
@@ -198,7 +200,7 @@ class TutorService:
                 if status == "answered" and not citations and not guiding_question:
                     warnings.append("answer_without_valid_citations")
             cited = {c.evidence_id for c in citations}
-            # In order: rejected calls (repaired), successful calls, the call that failed last.
+            # In order: failed repair calls, successful calls, the call that failed last.
             prior_failures = [f for f in failed if f is not error]
             attempts = (
                 [a for f in prior_failures for a in f.attempts]
@@ -208,7 +210,7 @@ class TutorService:
             logical_calls = len(prior_failures) + len(calls) + (1 if error and error.attempts else 0)
             coded = error or (prior_failures[-1] if prior_failures else None)
             last = calls[-1] if calls else None
-            primary_provider = getattr(self.llm, "primary_provider", "groq")
+            primary_provider = getattr(self.llm, "primary_provider", "gemini")
             fallback_configured = bool(getattr(self.llm, "fallback_configured", False))
             provider = (
                 getattr(error, "provider", None)
@@ -256,7 +258,7 @@ class TutorService:
                     for eid, c in evidence.items()
                 ],
                 diagnostics=TutorDiagnostics(
-                    model_requested=self.llm.model,
+                    model_requested=self.llm.model,  # the configured primary; model_used shows who answered
                     model_used=(error.model_used if error else None) or (last.model_used if last else None),
                     model_version=last.model_version if last else None,
                     response_id=last.response_id if last and not error else None,
@@ -407,165 +409,58 @@ class TutorService:
             judged_out = retrieval.expansion is not None and retrieval.expansion.method == "out_of_scope"
             warnings.append("generation_skipped: no evidence passed the threshold")
             return finish("out_of_scope" if judged_out else "insufficient_evidence", evidence={})
-        rejected: list[ProviderError] = []  # a structured-output rejection that was repaired
         repair_errors: list[ProviderError] = []
         repair_attempted = False
+        schema = {
+            "response_json_schema": LLM_OUTPUT_JSON_SCHEMA,
+            "deadline": deadline,
+            "schema_name": "tutor_output",
+        }
         try:
             gen = self.llm.generate_json(
-                system_instruction=prompt.system_instruction,
-                contents=prompt.contents,
-                response_json_schema=LLM_OUTPUT_JSON_SCHEMA,
-                deadline=deadline,
-                schema_name="tutor_output",
+                system_instruction=prompt.system_instruction, contents=prompt.contents, **schema
             )
         except ProviderError as exc:
-            if not is_schema_rejection(exc):
-                failed_stage.append("generation")
-                if exc.kind == "rate_limited" and not exc.attempts:
-                    warnings.append("generation_not_sent: rate_limit_cooldown")
-                return finish("provider_error", evidence=prompt.evidence, error=exc)
-            # Groq rejected the model's own output (HTTP 400 json_validate_failed): the request
-            # was fine, the generation did not match the schema. One controlled repair, below.
-            warnings.append(f"generation_rejected: {exc.error_code} ({exc.status_code})")
-            rejected.append(exc)
-            latency["generation"] = round(sum(a.latency_ms or 0 for a in exc.attempts), 1)
-        if rejected:
-            exc = rejected[0]
-            if not deadline.can_start_attempt():
-                warnings.append("repair_skipped: request deadline")
-                return finish("invalid_output", evidence=prompt.evidence, failed=rejected)
-            repair_attempted = True
-            if exc.failed_generation:
-                warnings.append("schema_repair: failed_generation")
-                system, contents = build_repair_prompt(
-                    exc.failed_generation,
-                    f"{exc.error_code}: {exc.error_message or 'schema validation failed'}",
-                )
-            else:  # Groq returned no failed output to repair: generate once more
-                warnings.append("schema_repair: regenerate")
-                system, contents = prompt.system_instruction, prompt.contents
-            repair_provider = getattr(exc, "provider", None)
-            try:
-                gen = self._generate_on(
-                    repair_provider,
-                    system_instruction=system,
-                    contents=contents,
-                    response_json_schema=LLM_OUTPUT_JSON_SCHEMA,
-                    deadline=deadline,
-                    schema_name="tutor_output",
-                )
-            except ProviderError as exc2:
-                failed_stage.append("generation")
-                repair_errors.append(exc2)
-                fallback_gen, fallback_error = self._alternate_after_repair(
-                    getattr(exc2, "provider", None) or repair_provider or "groq",
-                    request_deadline=deadline,
-                    system_instruction=system,
-                    contents=contents,
-                    response_json_schema=LLM_OUTPUT_JSON_SCHEMA,
-                    deadline=deadline,
-                    schema_name="tutor_output",
-                )
-                if fallback_gen is None:
-                    error = fallback_error or exc2
-                    status = "invalid_output" if is_schema_rejection(error) else "provider_error"
-                    return finish(
-                        status,
-                        evidence=prompt.evidence,
-                        error=error,
-                        failed=[*rejected, *repair_errors],
-                        repair_attempted=True,
-                    )
-                gen = fallback_gen
-            latency["repair"] = round(gen.latency_ms, 1)
-        else:
-            latency["generation"] = round(gen.latency_ms, 1)
+            failed_stage.append("generation")
+            if exc.kind in ("rate_limited", "quota_exhausted") and not exc.attempts:
+                default = "quota_cooldown" if exc.kind == "quota_exhausted" else "rate_limit_cooldown"
+                warnings.append(f"generation_not_sent: {exc.error_code or default}")
+            return finish("provider_error", evidence=prompt.evidence, error=exc)
+        latency["generation"] = round(gen.latency_ms, 1)
         usage = usage.add(gen.usage)
 
-        # 3. Validate, with one format repair (not a second one after a schema repair)
+        # 3. Validate, with one format repair on the model that produced the output; if the repair
+        # itself fails, the other configured Gemini model gets one attempt (deadline permitting).
         parsed = parse_output(gen.text)
         repaired: GenerationResult | None = None
         repair_calls: list[GenerationResult] = []
         if parsed.output is None:
             warnings.append(f"format_repair: {parsed.error}")
-            if repair_attempted:
-                warnings.append("repair_failed: output still invalid after the schema repair")
-                if gen.provider_fallback_reason != "repair_failed":
-                    fallback_system, fallback_contents = build_repair_prompt(gen.text, parsed.error or "")
-                    fallback_gen, fallback_error = self._alternate_after_repair(
-                        gen.provider,
-                        request_deadline=deadline,
-                        system_instruction=fallback_system,
-                        contents=fallback_contents,
-                        response_json_schema=LLM_OUTPUT_JSON_SCHEMA,
-                        deadline=deadline,
-                        schema_name="tutor_output",
-                    )
-                    if fallback_gen is not None:
-                        usage = usage.add(fallback_gen.usage)
-                        repaired = fallback_gen
-                        repair_calls.append(fallback_gen)
-                        parsed = parse_output(repaired.text)
-                        if parsed.output is None:
-                            return finish(
-                                "invalid_output",
-                                evidence=prompt.evidence,
-                                calls=[gen, *repair_calls],
-                                failed=[*rejected, *repair_errors],
-                                repair_attempted=True,
-                            )
-                    elif fallback_error is not None:
-                        return finish(
-                            "provider_error",
-                            evidence=prompt.evidence,
-                            calls=[gen],
-                            error=fallback_error,
-                            failed=[*rejected, *repair_errors],
-                            repair_attempted=True,
-                        )
-                if parsed.output is None:
-                    return finish(
-                        "invalid_output",
-                        evidence=prompt.evidence,
-                        calls=[gen],
-                        failed=[*rejected, *repair_errors],
-                        repair_attempted=True,
-                    )
             if not deadline.can_start_attempt():
                 warnings.append("repair_skipped: request deadline")
                 return finish("invalid_output", evidence=prompt.evidence, calls=[gen])
             repair_attempted = True
             system, contents = build_repair_prompt(gen.text, parsed.error or "")
-            repair_provider = gen.provider
             try:
                 repaired = self._generate_on(
-                    repair_provider,
-                    system_instruction=system,
-                    contents=contents,
-                    response_json_schema=LLM_OUTPUT_JSON_SCHEMA,
-                    deadline=deadline,
-                    schema_name="tutor_output",
+                    gen.model_requested, system_instruction=system, contents=contents, **schema
                 )
             except ProviderError as exc:
                 failed_stage.append("generation")
                 repair_errors.append(exc)
                 repaired, fallback_error = self._alternate_after_repair(
-                    getattr(exc, "provider", None) or repair_provider,
+                    exc.model_requested or gen.model_requested,
                     request_deadline=deadline,
                     system_instruction=system,
                     contents=contents,
-                    response_json_schema=LLM_OUTPUT_JSON_SCHEMA,
-                    deadline=deadline,
-                    schema_name="tutor_output",
+                    **schema,
                 )
                 if repaired is None:
-                    error = fallback_error or exc
-                    status = "invalid_output" if is_schema_rejection(error) else "provider_error"
                     return finish(
-                        status,
+                        "provider_error",
                         evidence=prompt.evidence,
                         calls=[gen],
-                        error=error,
+                        error=fallback_error or exc,
                         failed=repair_errors,
                         repair_attempted=True,
                     )
@@ -580,19 +475,17 @@ class TutorService:
                         repaired.text, parsed.error or ""
                     )
                     fallback_gen, fallback_error = self._alternate_after_repair(
-                        repaired.provider,
+                        repaired.model_requested,
                         request_deadline=deadline,
                         system_instruction=fallback_system,
                         contents=fallback_contents,
-                        response_json_schema=LLM_OUTPUT_JSON_SCHEMA,
-                        deadline=deadline,
-                        schema_name="tutor_output",
+                        **schema,
                     )
                     if fallback_gen is not None:
                         repaired = fallback_gen
                         repair_calls.append(fallback_gen)
-                        usage = usage.add(repaired.usage)
-                        parsed = parse_output(repaired.text)
+                        usage = usage.add(fallback_gen.usage)
+                        parsed = parse_output(fallback_gen.text)
                     elif fallback_error is not None:
                         return finish(
                             "provider_error",
@@ -622,7 +515,7 @@ class TutorService:
             output=output,
             evidence=prompt.evidence,
             calls=calls,
-            failed=[*rejected, *repair_errors],
+            failed=repair_errors,
             repair_attempted=repair_attempted,
         )
 
@@ -631,12 +524,3 @@ class TutorService:
 TRANSIENT_ERRORS = frozenset(
     {"timeout", "unavailable", "server_error", "rate_limited", "deadline_exceeded", "circuit_open", "empty"}
 )
-
-# Groq answers HTTP 400 with this code when the model's output does not match the requested JSON
-# schema (structured outputs). The request itself was valid, so one repair is reasonable; every
-# other 400 is a malformed request and is never retried.
-SCHEMA_REJECTION_CODES = frozenset({"json_validate_failed"})
-
-
-def is_schema_rejection(error: ProviderError) -> bool:
-    return error.status_code == 400 and error.error_code in SCHEMA_REJECTION_CODES

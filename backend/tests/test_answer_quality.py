@@ -95,10 +95,10 @@ def test_should_expand_on_too_few_kept_chunks_even_with_a_good_best_score() -> N
 
 def test_a_single_kept_chunk_triggers_the_concept_query(corpus: sessionmaker[Session]) -> None:  # noqa: F811
     settings = HYB_SETTINGS.model_copy(update={"retrieval_expansion_min_kept": 2})
-    service, groq, _ = _service(_concept("Newton's third law action reaction"), _answer(), settings=settings)
+    service, gen, _ = _service(_concept("Newton's third law action reaction"), _answer(), settings=settings)
     with corpus() as db:
         a = _ask(service, db, THIRD_LAW_Q)
     r = a.diagnostics.retrieval
     assert r.expansion is not None and r.expansion.method == "expanded"
-    assert len(groq.requests) == 2  # concept query + answer
+    assert len(gen.requests) == 2  # concept query + answer
     assert a.status == "answered" and any(e.source_id == NCERT for e in a.evidence)
