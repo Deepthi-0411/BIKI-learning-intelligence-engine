@@ -1,0 +1,96 @@
+import { createContext, useContext, useMemo, type ComponentProps, type MouseEvent } from "react";
+import ReactMarkdown, { type Components, type Options } from "react-markdown";
+import remarkGfm from "remark-gfm";
+import remarkMath from "remark-math";
+import rehypeKatex from "rehype-katex";
+import "katex/dist/katex.min.css";
+
+/** The model writes LaTeX as \( … \) and \[ … \]; remark-math reads $ … $ and $$ … $$. */
+function normaliseMath(text: string): string {
+  return text
+    .replace(/\\\[([\s\S]+?)\\\]/g, (_, m: string) => `\n$$\n${m.trim()}\n$$\n`)
+    .replace(/\\\(([\s\S]+?)\\\)/g, (_, m: string) => `$${m.trim()}$`);
+}
+
+/** Inline evidence markers ("[E2]", "[E1, E3]", as kept by the backend's citation check) → links. */
+const MARKER = /\[(E\d{1,2}(?:\s*,\s*E\d{1,2})*)\](?!\()/g;
+const CITE_PREFIX = "#cite-";
+
+function linkMarkers(text: string): string {
+  return text.replace(MARKER, (_, ids: string) =>
+    ids
+      .split(",")
+      .map((id) => `[${id.trim()}](${CITE_PREFIX}${id.trim()})`)
+      .join(""),
+  );
+}
+
+export interface AnswerMarkdownProps {
+  text: string;
+  /** Element-id prefix of this message's reference list items (`${anchorPrefix}-E1`). */
+  anchorPrefix?: string;
+  /** Evidence ids that have a resolved citation; other markers are shown without a link. */
+  citedIds?: ReadonlySet<string>;
+  className?: string;
+}
+
+interface CiteTarget {
+  anchorPrefix?: string;
+  citedIds?: ReadonlySet<string>;
+}
+
+const CiteContext = createContext<CiteTarget>({});
+
+/** Scroll to and briefly highlight this message's reference-list entry. */
+function jump(e: MouseEvent<HTMLAnchorElement>, targetId: string) {
+  const el = document.getElementById(targetId);
+  if (!el) return;
+  e.preventDefault();
+  el.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  el.classList.add("cite-flash");
+  window.setTimeout(() => el.classList.remove("cite-flash"), 1200);
+}
+
+/** `[E2](#cite-E2)` → a chip linking to the reference; any other link opens in a new tab. */
+function AnswerLink({ href, children }: ComponentProps<"a">) {
+  const { anchorPrefix, citedIds } = useContext(CiteContext);
+  if (href?.startsWith(CITE_PREFIX)) {
+    const id = href.slice(CITE_PREFIX.length);
+    const targetId = anchorPrefix ? `${anchorPrefix}-${id}` : null;
+    if (!targetId || (citedIds && !citedIds.has(id))) {
+      return <span className="cite-chip cite-chip-plain">{id}</span>;
+    }
+    return (
+      <a
+        href={`#${targetId}`}
+        className="cite-chip"
+        aria-label={`Source ${id}`}
+        onClick={(e) => jump(e, targetId)}
+      >
+        {id}
+      </a>
+    );
+  }
+  return (
+    <a href={href} target="_blank" rel="noopener noreferrer">
+      {children}
+    </a>
+  );
+}
+
+const COMPONENTS: Components = { a: AnswerLink };
+const REMARK: Options["remarkPlugins"] = [remarkGfm, [remarkMath, { singleDollarTextMath: true }]];
+const REHYPE: Options["rehypePlugins"] = [[rehypeKatex, { throwOnError: false, strict: "ignore" }]];
+
+export default function AnswerMarkdown({ text, anchorPrefix, citedIds, className }: AnswerMarkdownProps) {
+  const cite = useMemo(() => ({ anchorPrefix, citedIds }), [anchorPrefix, citedIds]);
+  return (
+    <CiteContext.Provider value={cite}>
+      <div className={className ?? "prose-answer break-words text-[15px] leading-relaxed text-ink"}>
+        <ReactMarkdown remarkPlugins={REMARK} rehypePlugins={REHYPE} components={COMPONENTS}>
+          {linkMarkers(normaliseMath(text))}
+        </ReactMarkdown>
+      </div>
+    </CiteContext.Provider>
+  );
+}

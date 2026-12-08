@@ -1,0 +1,162 @@
+@import "tailwindcss";
+
+/* BIKI theme: light grey-blue page, white panels, blue-grey borders, dark navy primary. */
+@theme {
+  --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Mono", "Consolas", ui-monospace, monospace;
+
+  --color-page: #f1f4f9;
+  --color-panel: #ffffff;
+  --color-line: #d6deea;
+  --color-line-soft: #e6ebf3;
+  --color-navy: #1f3a63;
+  --color-navy-hover: #182f52;
+  --color-ink: #17243b;
+  --color-muted: #5a6a82;
+  --color-faint: #8593a8;
+  --color-bubble: #e5ecf8;
+  --color-accent: #2b55b0;
+  --color-accent-soft: #e4ecfb;
+  --color-ok: #1d7a4f;
+  --color-ok-soft: #e3f3ea;
+  --color-warn: #8a5a00;
+  --color-warn-soft: #fbf1db;
+  --color-danger: #a8322d;
+  --color-danger-soft: #fbe8e6;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    min-height: 100%;
+  }
+  body {
+    @apply bg-page text-ink font-sans antialiased;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+}
+
+/* Compact typography for model answers (rendered markdown, no raw HTML). */
+.prose-answer > * + * {
+  margin-top: 0.75rem;
+}
+.prose-answer h1 + *,
+.prose-answer h2 + *,
+.prose-answer h3 + *,
+.prose-answer h4 + * {
+  margin-top: 0.35rem;
+}
+.prose-answer > h1:not(:first-child),
+.prose-answer > h2:not(:first-child),
+.prose-answer > h3:not(:first-child),
+.prose-answer > h4:not(:first-child) {
+  margin-top: 1.1rem;
+}
+.prose-answer h3,
+.prose-answer h4 {
+  font-size: 1rem;
+}
+.prose-answer li > p + p,
+.prose-answer li > ul,
+.prose-answer li > ol {
+  margin-top: 0.25rem;
+}
+.prose-answer blockquote {
+  border-left: 3px solid var(--color-line);
+  padding-left: 0.75rem;
+  color: var(--color-muted);
+}
+/* Inline premise / connection text: markdown without block spacing. */
+.prose-inline,
+.prose-inline > p {
+  display: inline;
+}
+/* Inline evidence markers [E1] as small clickable chips. */
+.cite-chip {
+  display: inline-block;
+  margin: 0 0.1rem;
+  padding: 0 0.3rem;
+  border-radius: 0.3rem;
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+  font-size: 0.72em;
+  font-weight: 600;
+  line-height: 1.5;
+  vertical-align: 0.15em;
+  text-decoration: none !important;
+}
+a.cite-chip:hover {
+  background: #d3e0f8;
+}
+.cite-chip-plain {
+  background: var(--color-page);
+  color: var(--color-muted);
+}
+.cite-flash {
+  background: var(--color-accent-soft);
+}
+.prose-answer ul {
+  list-style: disc;
+  padding-left: 1.25rem;
+}
+.prose-answer ol {
+  list-style: decimal;
+  padding-left: 1.25rem;
+}
+.prose-answer li + li {
+  margin-top: 0.2rem;
+}
+.prose-answer hr {
+  border-color: var(--color-line-soft);
+}
+.prose-answer h1,
+.prose-answer h2,
+.prose-answer h3,
+.prose-answer h4 {
+  font-weight: 600;
+  color: var(--color-ink);
+}
+.prose-answer h1,
+.prose-answer h2 {
+  font-size: 1.05rem;
+}
+.prose-answer .katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.25rem 0;
+}
+.prose-answer strong {
+  font-weight: 600;
+}
+.prose-answer code {
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+  background: var(--color-page);
+  border-radius: 4px;
+  padding: 0 0.25rem;
+}
+.prose-answer a {
+  color: var(--color-accent);
+  text-decoration: underline;
+}
+.prose-answer table {
+  font-size: 0.875rem;
+  border-collapse: collapse;
+}
+.prose-answer th,
+.prose-answer td {
+  border: 1px solid var(--color-line);
+  padding: 0.25rem 0.5rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
