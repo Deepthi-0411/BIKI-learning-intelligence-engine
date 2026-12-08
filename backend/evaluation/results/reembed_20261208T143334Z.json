@@ -1,0 +1,25 @@
+{
+  "generated_at": "20261208T143334Z",
+  "exit_code": 0,
+  "model": "gemini-embedding-2",
+  "dimensions": 768,
+  "from_legacy": true,
+  "reused_legacy": 118,
+  "legacy_spot_check": {
+    "ISRO-CE20-VACUUM-IGNITION-sintro-001": 1.0,
+    "NCERT-9SCI-2026-CH04-s4.1.2-003": 1.0,
+    "NCERT-9SCI-2026-CH06-s6.2-002": 1.0
+  },
+  "embedded": 0,
+  "api_calls": 1,
+  "input_tokens": 1085,
+  "embed_seconds": 1.69,
+  "verification": {
+    "chunks": 118,
+    "stored_vectors": 118,
+    "wrong_dimension": 0,
+    "stale_content_hash": 0,
+    "stored_vector_dims": 768,
+    "ok": true
+  }
+}

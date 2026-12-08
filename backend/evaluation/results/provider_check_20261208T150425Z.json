@@ -1,0 +1,47 @@
+{
+  "generated_at": "20261208T150425Z",
+  "checks": {
+    "generation_model_listed": {
+      "ok": true,
+      "model": "gemini-3.5-flash-lite",
+      "error": null
+    },
+    "generation_fallback_model_listed": {
+      "ok": true,
+      "model": "gemini-3.5-flash",
+      "error": null
+    },
+    "embedding_model_listed": {
+      "ok": true,
+      "model": "gemini-embedding-2",
+      "error": null
+    },
+    "generation_structured_json": {
+      "ok": true,
+      "model": "gemini-3.5-flash-lite",
+      "model_used": "gemini-3.5-flash-lite",
+      "latency_ms": 19373.5,
+      "attempts": 1,
+      "tokens": {
+        "input_tokens": 20,
+        "output_tokens": 36,
+        "thoughts_tokens": null
+      }
+    },
+    "generation_fallback_structured_json": {
+      "ok": false,
+      "model": "gemini-3.5-flash",
+      "error": "unavailable: Gemini is temporarily unavailable"
+    },
+    "embedding": {
+      "ok": true,
+      "model": "gemini-embedding-2",
+      "dims": [
+        768,
+        768
+      ],
+      "expected_dims": 768,
+      "api_calls": 1
+    }
+  }
+}

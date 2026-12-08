@@ -1,0 +1,2978 @@
+{
+  "generated_at": "20261208T143656Z",
+  "embedding_model": "gemini-embedding-2",
+  "embedding_dim": 768,
+  "top_k": 5,
+  "default_chunk_config": {
+    "target_tokens": 400,
+    "overlap_tokens": 60
+  },
+  "overlap_tokens": 60,
+  "results": {
+    "evidence": {
+      "mode": "evidence",
+      "answerable_probes": 28,
+      "off_topic_probes": 8,
+      "recall_at_5": 1.0,
+      "hit_at_1": 0.9643,
+      "mrr_at_5": 0.9821,
+      "precision_at_5": 0.6214,
+      "refused": [],
+      "misses": [],
+      "off_topic_admitted": [],
+      "expanded": [],
+      "probes": [
+        {
+          "id": "P01",
+          "off_topic": false,
+          "first_relevant_rank": 2,
+          "own_best": 0.7302,
+          "evidence": [
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.1-001",
+              "cosine": 0.713,
+              "query": 0,
+              "vector_rank": 2,
+              "fts_rank": 2,
+              "rrf": 0.02097
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.1-002",
+              "cosine": 0.7302,
+              "query": 0,
+              "vector_rank": 1,
+              "fts_rank": 7,
+              "rrf": 0.02087
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.1-001",
+              "cosine": 0.6992,
+              "query": 0,
+              "vector_rank": 3,
+              "fts_rank": 1,
+              "rrf": 0.02079
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.2-001",
+              "cosine": 0.6809,
+              "query": 0,
+              "vector_rank": 5,
+              "fts_rank": 18,
+              "rrf": 0.01923
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4-at-a-glance-001",
+              "cosine": 0.6623,
+              "query": 0,
+              "vector_rank": 9,
+              "fts_rank": 17,
+              "rrf": 0.01839
+            }
+          ],
+          "fts_candidates": 20,
+          "gated_out": 20
+        },
+        {
+          "id": "P02",
+          "off_topic": false,
+          "first_relevant_rank": 1,
+          "own_best": 0.777,
+          "evidence": [
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.2-003",
+              "cosine": 0.7279,
+              "query": 0,
+              "vector_rank": 3,
+              "fts_rank": 3,
+              "rrf": 0.02063
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.2-002",
+              "cosine": 0.7367,
+              "query": 0,
+              "vector_rank": 2,
+              "fts_rank": 9,
+              "rrf": 0.02048
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.2-001",
+              "cosine": 0.777,
+              "query": 0,
+              "vector_rank": 1,
+              "fts_rank": 14,
+              "rrf": 0.02045
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.1-001",
+              "cosine": 0.707,
+              "query": 0,
+              "vector_rank": 6,
+              "fts_rank": 1,
+              "rrf": 0.02007
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.1-002",
+              "cosine": 0.7111,
+              "query": 0,
+              "vector_rank": 4,
+              "fts_rank": 11,
+              "rrf": 0.01985
+            }
+          ],
+          "fts_candidates": 20,
+          "gated_out": 5
+        },
+        {
+          "id": "P03",
+          "off_topic": false,
+          "first_relevant_rank": 1,
+          "own_best": 0.7545,
+          "evidence": [
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.3-004",
+              "cosine": 0.7545,
+              "query": 0,
+              "vector_rank": 1,
+              "fts_rank": 1,
+              "rrf": 0.02131
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.3-003",
+              "cosine": 0.7026,
+              "query": 0,
+              "vector_rank": 3,
+              "fts_rank": 4,
+              "rrf": 0.02056
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.3-001",
+              "cosine": 0.7001,
+              "query": 0,
+              "vector_rank": 4,
+              "fts_rank": 5,
+              "rrf": 0.02024
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.3-002",
+              "cosine": 0.713,
+              "query": 0,
+              "vector_rank": 2,
+              "fts_rank": 13,
+              "rrf": 0.02024
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.4-001",
+              "cosine": 0.6955,
+              "query": 0,
+              "vector_rank": 5,
+              "fts_rank": 20,
+              "rrf": 0.01913
+            }
+          ],
+          "fts_candidates": 20,
+          "gated_out": 8
+        },
+        {
+          "id": "P04",
+          "off_topic": false,
+          "first_relevant_rank": 1,
+          "own_best": 0.7823,
+          "evidence": [
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.4-001",
+              "cosine": 0.7823,
+              "query": 0,
+              "vector_rank": 1,
+              "fts_rank": 1,
+              "rrf": 0.02131
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.3-003",
+              "cosine": 0.7196,
+              "query": 0,
+              "vector_rank": 2,
+              "fts_rank": 5,
+              "rrf": 0.02074
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.3-004",
+              "cosine": 0.6987,
+              "query": 0,
+              "vector_rank": 3,
+              "fts_rank": 3,
+              "rrf": 0.02063
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4-at-a-glance-001",
+              "cosine": 0.6958,
+              "query": 0,
+              "vector_rank": 4,
+              "fts_rank": 10,
+              "rrf": 0.01991
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.2.2-002",
+              "cosine": 0.6925,
+              "query": 0,
+              "vector_rank": 6,
+              "fts_rank": 14,
+              "rrf": 0.01921
+            }
+          ],
+          "fts_candidates": 20,
+          "gated_out": 6
+        },
+        {
+          "id": "P05",
+          "off_topic": false,
+          "first_relevant_rank": 1,
+          "own_best": 0.7654,
+          "evidence": [
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.2.2-001",
+              "cosine": 0.7612,
+              "query": 0,
+              "vector_rank": 2,
+              "fts_rank": 2,
+              "rrf": 0.02097
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.2.2-002",
+              "cosine": 0.7654,
+              "query": 0,
+              "vector_rank": 1,
+              "fts_rank": 10,
+              "rrf": 0.02068
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.2.2-003",
+              "cosine": 0.7556,
+              "query": 0,
+              "vector_rank": 3,
+              "fts_rank": 5,
+              "rrf": 0.02049
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.1-001",
+              "cosine": 0.7075,
+              "query": 0,
+              "vector_rank": 5,
+              "fts_rank": 3,
+              "rrf": 0.02015
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.1-002",
+              "cosine": 0.7168,
+              "query": 0,
+              "vector_rank": 4,
+              "fts_rank": 7,
+              "rrf": 0.0201
+            }
+          ],
+          "fts_candidates": 20,
+          "gated_out": 5
+        },
+        {
+          "id": "P06",
+          "off_topic": false,
+          "first_relevant_rank": 1,
+          "own_best": 0.8074,
+          "evidence": [
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.2.3-004",
+              "cosine": 0.8074,
+              "query": 0,
+              "vector_rank": 1,
+              "fts_rank": 3,
+              "rrf": 0.02116
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.2.3-003",
+              "cosine": 0.7975,
+              "query": 0,
+              "vector_rank": 2,
+              "fts_rank": 2,
+              "rrf": 0.02097
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.2.2-001",
+              "cosine": 0.6931,
+              "query": 0,
+              "vector_rank": 4,
+              "fts_rank": 7,
+              "rrf": 0.0201
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.2.3-002",
+              "cosine": 0.6893,
+              "query": 0,
+              "vector_rank": 6,
+              "fts_rank": 1,
+              "rrf": 0.02007
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.2.2-002",
+              "cosine": 0.7206,
+              "query": 0,
+              "vector_rank": 3,
+              "fts_rank": 13,
+              "rrf": 0.01998
+            }
+          ],
+          "fts_candidates": 20,
+          "gated_out": 9
+        },
+        {
+          "id": "P07",
+          "off_topic": false,
+          "first_relevant_rank": 1,
+          "own_best": 0.7641,
+          "evidence": [
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.3-001",
+              "cosine": 0.7641,
+              "query": 0,
+              "vector_rank": 1,
+              "fts_rank": 5,
+              "rrf": 0.02101
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4-at-a-glance-001",
+              "cosine": 0.7194,
+              "query": 0,
+              "vector_rank": 4,
+              "fts_rank": 3,
+              "rrf": 0.02039
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.4-001",
+              "cosine": 0.6847,
+              "query": 0,
+              "vector_rank": 6,
+              "fts_rank": 1,
+              "rrf": 0.02007
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.2.3-002",
+              "cosine": 0.678,
+              "query": 0,
+              "vector_rank": 8,
+              "fts_rank": 2,
+              "rrf": 0.01954
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.2.3-004",
+              "cosine": 0.6705,
+              "query": 0,
+              "vector_rank": 9,
+              "fts_rank": 15,
+              "rrf": 0.01849
+            }
+          ],
+          "fts_candidates": 20,
+          "gated_out": 6
+        },
+        {
+          "id": "P08",
+          "off_topic": false,
+          "first_relevant_rank": 1,
+          "own_best": 0.7411,
+          "evidence": [
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.4-002",
+              "cosine": 0.7157,
+              "query": 0,
+              "vector_rank": 2,
+              "fts_rank": 1,
+              "rrf": 0.02105
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.4-004",
+              "cosine": 0.7411,
+              "query": 0,
+              "vector_rank": 1,
+              "fts_rank": 11,
+              "rrf": 0.02062
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.4-001",
+              "cosine": 0.7014,
+              "query": 0,
+              "vector_rank": 3,
+              "fts_rank": 15,
+              "rrf": 0.01987
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.4-001",
+              "cosine": 0.6807,
+              "query": 0,
+              "vector_rank": 7,
+              "fts_rank": 3,
+              "rrf": 0.01969
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.4-003",
+              "cosine": 0.6885,
+              "query": 0,
+              "vector_rank": 5,
+              "fts_rank": 16,
+              "rrf": 0.01933
+            }
+          ],
+          "fts_candidates": 20,
+          "gated_out": 9
+        },
+        {
+          "id": "P09",
+          "off_topic": false,
+          "first_relevant_rank": 1,
+          "own_best": 0.7474,
+          "evidence": [
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.1-001",
+              "cosine": 0.7474,
+              "query": 0,
+              "vector_rank": 1,
+              "fts_rank": 12,
+              "rrf": 0.02056
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.5-001",
+              "cosine": 0.7257,
+              "query": 0,
+              "vector_rank": 3,
+              "fts_rank": 6,
+              "rrf": 0.02042
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-sintro-001",
+              "cosine": 0.7306,
+              "query": 0,
+              "vector_rank": 2,
+              "fts_rank": 11,
+              "rrf": 0.02035
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6-at-a-glance-001",
+              "cosine": 0.7086,
+              "query": 0,
+              "vector_rank": 7,
+              "fts_rank": 1,
+              "rrf": 0.01984
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.2-001",
+              "cosine": 0.7178,
+              "query": 0,
+              "vector_rank": 5,
+              "fts_rank": 10,
+              "rrf": 0.01967
+            }
+          ],
+          "fts_candidates": 20,
+          "gated_out": 3
+        },
+        {
+          "id": "P10",
+          "off_topic": false,
+          "first_relevant_rank": 1,
+          "own_best": 0.8091,
+          "evidence": [
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.1.1-001",
+              "cosine": 0.8091,
+              "query": 0,
+              "vector_rank": 1,
+              "fts_rank": 1,
+              "rrf": 0.02131
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.3-006",
+              "cosine": 0.7201,
+              "query": 0,
+              "vector_rank": 2,
+              "fts_rank": 4,
+              "rrf": 0.02082
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-003",
+              "cosine": 0.703,
+              "query": 0,
+              "vector_rank": 3,
+              "fts_rank": 6,
+              "rrf": 0.02042
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.3-005",
+              "cosine": 0.6928,
+              "query": 0,
+              "vector_rank": 4,
+              "fts_rank": 9,
+              "rrf": 0.01997
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.1-001",
+              "cosine": 0.6783,
+              "query": 0,
+              "vector_rank": 5,
+              "fts_rank": 7,
+              "rrf": 0.01986
+            }
+          ],
+          "fts_candidates": 20,
+          "gated_out": 22
+        },
+        {
+          "id": "P11",
+          "off_topic": false,
+          "first_relevant_rank": 1,
+          "own_best": 0.753,
+          "evidence": [
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.2-001",
+              "cosine": 0.753,
+              "query": 0,
+              "vector_rank": 1,
+              "fts_rank": 4,
+              "rrf": 0.02108
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.4-002",
+              "cosine": 0.7348,
+              "query": 0,
+              "vector_rank": 2,
+              "fts_rank": 5,
+              "rrf": 0.02074
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.3-001",
+              "cosine": 0.7145,
+              "query": 0,
+              "vector_rank": 3,
+              "fts_rank": 12,
+              "rrf": 0.02004
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.2-002",
+              "cosine": 0.7027,
+              "query": 0,
+              "vector_rank": 6,
+              "fts_rank": 2,
+              "rrf": 0.01999
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-001",
+              "cosine": 0.7065,
+              "query": 0,
+              "vector_rank": 5,
+              "fts_rank": 10,
+              "rrf": 0.01967
+            }
+          ],
+          "fts_candidates": 20,
+          "gated_out": 5
+        },
+        {
+          "id": "P12",
+          "off_topic": false,
+          "first_relevant_rank": 1,
+          "own_best": 0.7427,
+          "evidence": [
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.3-002",
+              "cosine": 0.7427,
+              "query": 0,
+              "vector_rank": 1,
+              "fts_rank": 1,
+              "rrf": 0.02131
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-002",
+              "cosine": 0.7215,
+              "query": 0,
+              "vector_rank": 2,
+              "fts_rank": 16,
+              "rrf": 0.02008
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-001",
+              "cosine": 0.6704,
+              "query": 0,
+              "vector_rank": 6,
+              "fts_rank": 2,
+              "rrf": 0.01999
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.3-007",
+              "cosine": 0.6923,
+              "query": 0,
+              "vector_rank": 3,
+              "fts_rank": 13,
+              "rrf": 0.01998
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.3-004",
+              "cosine": 0.6532,
+              "query": 0,
+              "vector_rank": 10,
+              "fts_rank": 17,
+              "rrf": 0.01818
+            }
+          ],
+          "fts_candidates": 20,
+          "gated_out": 21
+        },
+        {
+          "id": "P13",
+          "off_topic": false,
+          "first_relevant_rank": 1,
+          "own_best": 0.768,
+          "evidence": [
+            {
+              "chunk_id": "NASA-GRC-NEWTONS-LAWS-san-object-at-rest-remains-at-res-001",
+              "cosine": 0.768,
+              "query": 0,
+              "vector_rank": 1,
+              "fts_rank": 4,
+              "rrf": 0.02108
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.4-003",
+              "cosine": 0.7523,
+              "query": 0,
+              "vector_rank": 3,
+              "fts_rank": 2,
+              "rrf": 0.02071
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.4-001",
+              "cosine": 0.7542,
+              "query": 0,
+              "vector_rank": 2,
+              "fts_rank": 11,
+              "rrf": 0.02035
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6-at-a-glance-001",
+              "cosine": 0.7172,
+              "query": 0,
+              "vector_rank": 5,
+              "fts_rank": 1,
+              "rrf": 0.0203
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.4-002",
+              "cosine": 0.7506,
+              "query": 0,
+              "vector_rank": 4,
+              "fts_rank": 10,
+              "rrf": 0.01991
+            }
+          ],
+          "fts_candidates": 20,
+          "gated_out": 1
+        },
+        {
+          "id": "P14",
+          "off_topic": false,
+          "first_relevant_rank": 1,
+          "own_best": 0.7744,
+          "evidence": [
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.5-004",
+              "cosine": 0.7744,
+              "query": 0,
+              "vector_rank": 1,
+              "fts_rank": 1,
+              "rrf": 0.02131
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6-at-a-glance-001",
+              "cosine": 0.7575,
+              "query": 0,
+              "vector_rank": 4,
+              "fts_rank": 2,
+              "rrf": 0.02046
+            },
+            {
+              "chunk_id": "NASA-GRC-NEWTONS-LAWS-sexamples-of-inertia-involving-ae-002",
+              "cosine": 0.7659,
+              "query": 0,
+              "vector_rank": 2,
+              "fts_rank": 10,
+              "rrf": 0.02041
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.5-001",
+              "cosine": 0.7655,
+              "query": 0,
+              "vector_rank": 3,
+              "fts_rank": 9,
+              "rrf": 0.02022
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.5-005",
+              "cosine": 0.7401,
+              "query": 0,
+              "vector_rank": 6,
+              "fts_rank": 8,
+              "rrf": 0.01956
+            }
+          ],
+          "fts_candidates": 20,
+          "gated_out": 1
+        },
+        {
+          "id": "P15",
+          "off_topic": false,
+          "first_relevant_rank": 1,
+          "own_best": 0.7588,
+          "evidence": [
+            {
+              "chunk_id": "NASA-GRC-NEWTONS-LAWS-sexamples-of-inertia-involving-ae-003",
+              "cosine": 0.7356,
+              "query": 0,
+              "vector_rank": 2,
+              "fts_rank": 8,
+              "rrf": 0.02054
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.1-001",
+              "cosine": 0.6934,
+              "query": 0,
+              "vector_rank": 6,
+              "fts_rank": 5,
+              "rrf": 0.01977
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.5-001",
+              "cosine": 0.6954,
+              "query": 0,
+              "vector_rank": 5,
+              "fts_rank": 16,
+              "rrf": 0.01933
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6-at-a-glance-001",
+              "cosine": 0.6827,
+              "query": 0,
+              "vector_rank": 9,
+              "fts_rank": 7,
+              "rrf": 0.01897
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.7-001",
+              "cosine": 0.6658,
+              "query": 0,
+              "vector_rank": 16,
+              "fts_rank": 3,
+              "rrf": 0.01792
+            }
+          ],
+          "fts_candidates": 20,
+          "gated_out": 12
+        },
+        {
+          "id": "P16",
+          "off_topic": false,
+          "first_relevant_rank": 1,
+          "own_best": 0.7923,
+          "evidence": [
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-002",
+              "cosine": 0.7923,
+              "query": 0,
+              "vector_rank": 1,
+              "fts_rank": 1,
+              "rrf": 0.02131
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-001",
+              "cosine": 0.7189,
+              "query": 0,
+              "vector_rank": 2,
+              "fts_rank": 3,
+              "rrf": 0.02089
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.3-001",
+              "cosine": 0.7061,
+              "query": 0,
+              "vector_rank": 3,
+              "fts_rank": 12,
+              "rrf": 0.02004
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-004",
+              "cosine": 0.6789,
+              "query": 0,
+              "vector_rank": 6,
+              "fts_rank": 2,
+              "rrf": 0.01999
+            },
+            {
+              "chunk_id": "NASA-WHAT-IS-A-ROCKET-sintro-002",
+              "cosine": 0.6789,
+              "query": 0,
+              "vector_rank": 7,
+              "fts_rank": 5,
+              "rrf": 0.01954
+            }
+          ],
+          "fts_candidates": 20,
+          "gated_out": 10
+        },
+        {
+          "id": "P17",
+          "off_topic": false,
+          "first_relevant_rank": 1,
+          "own_best": 0.7753,
+          "evidence": [
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.7-001",
+              "cosine": 0.7753,
+              "query": 0,
+              "vector_rank": 1,
+              "fts_rank": 1,
+              "rrf": 0.02131
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.2-001",
+              "cosine": 0.6969,
+              "query": 0,
+              "vector_rank": 3,
+              "fts_rank": 2,
+              "rrf": 0.02071
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.3-001",
+              "cosine": 0.6705,
+              "query": 0,
+              "vector_rank": 5,
+              "fts_rank": 3,
+              "rrf": 0.02015
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-003",
+              "cosine": 0.6626,
+              "query": 0,
+              "vector_rank": 7,
+              "fts_rank": 10,
+              "rrf": 0.01921
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.2-002",
+              "cosine": 0.6538,
+              "query": 0,
+              "vector_rank": 11,
+              "fts_rank": 5,
+              "rrf": 0.0187
+            }
+          ],
+          "fts_candidates": 20,
+          "gated_out": 15
+        },
+        {
+          "id": "P18",
+          "off_topic": false,
+          "first_relevant_rank": 1,
+          "own_best": 0.8169,
+          "evidence": [
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-006",
+              "cosine": 0.8005,
+              "query": 0,
+              "vector_rank": 2,
+              "fts_rank": 5,
+              "rrf": 0.02074
+            },
+            {
+              "chunk_id": "NASA-WHAT-IS-A-ROCKET-sintro-002",
+              "cosine": 0.7842,
+              "query": 0,
+              "vector_rank": 3,
+              "fts_rank": 2,
+              "rrf": 0.02071
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-005",
+              "cosine": 0.8169,
+              "query": 0,
+              "vector_rank": 1,
+              "fts_rank": 11,
+              "rrf": 0.02062
+            },
+            {
+              "chunk_id": "NASA-GRC-ROCKET-THRUST-srocket-engine-001",
+              "cosine": 0.7565,
+              "query": 0,
+              "vector_rank": 4,
+              "fts_rank": 15,
+              "rrf": 0.01963
+            },
+            {
+              "chunk_id": "NASA-WHAT-IS-A-ROCKET-sintro-001",
+              "cosine": 0.7389,
+              "query": 0,
+              "vector_rank": 8,
+              "fts_rank": 3,
+              "rrf": 0.01947
+            }
+          ],
+          "fts_candidates": 20,
+          "gated_out": 5
+        },
+        {
+          "id": "P19",
+          "off_topic": false,
+          "first_relevant_rank": 1,
+          "own_best": 0.7968,
+          "evidence": [
+            {
+              "chunk_id": "NASA-WHAT-IS-A-ROCKET-sintro-002",
+              "cosine": 0.7968,
+              "query": 0,
+              "vector_rank": 1,
+              "fts_rank": 2,
+              "rrf": 0.02123
+            },
+            {
+              "chunk_id": "NASA-WHAT-IS-A-ROCKET-sintro-001",
+              "cosine": 0.7838,
+              "query": 0,
+              "vector_rank": 2,
+              "fts_rank": 1,
+              "rrf": 0.02105
+            },
+            {
+              "chunk_id": "NASA-GRC-ROCKET-THRUST-sthrust-equation-001",
+              "cosine": 0.7563,
+              "query": 0,
+              "vector_rank": 5,
+              "fts_rank": 4,
+              "rrf": 0.02007
+            },
+            {
+              "chunk_id": "NASA-GRC-ROCKET-THRUST-srocket-engine-001",
+              "cosine": 0.7583,
+              "query": 0,
+              "vector_rank": 3,
+              "fts_rank": 12,
+              "rrf": 0.02004
+            },
+            {
+              "chunk_id": "NASA-GRC-ROCKET-THRUST-EQ-sexit-pressure-001",
+              "cosine": 0.756,
+              "query": 0,
+              "vector_rank": 6,
+              "fts_rank": 5,
+              "rrf": 0.01977
+            }
+          ],
+          "fts_candidates": 20,
+          "gated_out": 9
+        },
+        {
+          "id": "P20",
+          "off_topic": false,
+          "first_relevant_rank": 1,
+          "own_best": 0.7521,
+          "evidence": [
+            {
+              "chunk_id": "ISRO-CHANDRAYAAN3-sintro-004",
+              "cosine": 0.7521,
+              "query": 0,
+              "vector_rank": 1,
+              "fts_rank": 4,
+              "rrf": 0.02108
+            },
+            {
+              "chunk_id": "ISRO-CHANDRAYAAN3-sintro-002",
+              "cosine": 0.7391,
+              "query": 0,
+              "vector_rank": 3,
+              "fts_rank": 2,
+              "rrf": 0.02071
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-006",
+              "cosine": 0.7519,
+              "query": 0,
+              "vector_rank": 2,
+              "fts_rank": 6,
+              "rrf": 0.02067
+            },
+            {
+              "chunk_id": "ISRO-CHANDRAYAAN3-sintro-001",
+              "cosine": 0.7254,
+              "query": 0,
+              "vector_rank": 4,
+              "fts_rank": 3,
+              "rrf": 0.02039
+            },
+            {
+              "chunk_id": "ISRO-CHANDRAYAAN3-sintro-005",
+              "cosine": 0.6948,
+              "query": 0,
+              "vector_rank": 6,
+              "fts_rank": 1,
+              "rrf": 0.02007
+            }
+          ],
+          "fts_candidates": 20,
+          "gated_out": 23
+        },
+        {
+          "id": "P21",
+          "off_topic": false,
+          "first_relevant_rank": 1,
+          "own_best": 0.8062,
+          "evidence": [
+            {
+              "chunk_id": "NASA-GRC-WHAT-IS-THRUST-sphysics-001",
+              "cosine": 0.8062,
+              "query": 0,
+              "vector_rank": 1,
+              "fts_rank": 6,
+              "rrf": 0.02094
+            },
+            {
+              "chunk_id": "NASA-GRC-NEWTONS-LAWS-sexample-of-force-involving-aerod-001",
+              "cosine": 0.746,
+              "query": 0,
+              "vector_rank": 3,
+              "fts_rank": 1,
+              "rrf": 0.02079
+            },
+            {
+              "chunk_id": "NASA-GRC-WHAT-IS-THRUST-sthrust-001",
+              "cosine": 0.7906,
+              "query": 0,
+              "vector_rank": 2,
+              "fts_rank": 5,
+              "rrf": 0.02074
+            },
+            {
+              "chunk_id": "NASA-WHAT-IS-A-ROCKET-sintro-001",
+              "cosine": 0.7193,
+              "query": 0,
+              "vector_rank": 4,
+              "fts_rank": 4,
+              "rrf": 0.02031
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-002",
+              "cosine": 0.6685,
+              "query": 0,
+              "vector_rank": 15,
+              "fts_rank": 11,
+              "rrf": 0.01756
+            }
+          ],
+          "fts_candidates": 20,
+          "gated_out": 16
+        },
+        {
+          "id": "P22",
+          "off_topic": false,
+          "first_relevant_rank": 1,
+          "own_best": 0.8315,
+          "evidence": [
+            {
+              "chunk_id": "NASA-GRC-ROCKET-THRUST-EQ-srocket-engine-001",
+              "cosine": 0.8315,
+              "query": 0,
+              "vector_rank": 1,
+              "fts_rank": 5,
+              "rrf": 0.02101
+            },
+            {
+              "chunk_id": "NASA-GRC-ROCKET-THRUST-srocket-engine-001",
+              "cosine": 0.8226,
+              "query": 0,
+              "vector_rank": 2,
+              "fts_rank": 3,
+              "rrf": 0.02089
+            },
+            {
+              "chunk_id": "NASA-GRC-ROCKET-THRUST-sthrust-equation-001",
+              "cosine": 0.7972,
+              "query": 0,
+              "vector_rank": 3,
+              "fts_rank": 4,
+              "rrf": 0.02056
+            },
+            {
+              "chunk_id": "NASA-GRC-WHAT-IS-THRUST-sthrust-001",
+              "cosine": 0.7568,
+              "query": 0,
+              "vector_rank": 5,
+              "fts_rank": 2,
+              "rrf": 0.02022
+            },
+            {
+              "chunk_id": "NASA-GRC-ROCKET-THRUST-EQ-sexit-pressure-001",
+              "cosine": 0.7927,
+              "query": 0,
+              "vector_rank": 4,
+              "fts_rank": 6,
+              "rrf": 0.02017
+            }
+          ],
+          "fts_candidates": 20,
+          "gated_out": 3
+        },
+        {
+          "id": "P23",
+          "off_topic": false,
+          "first_relevant_rank": 1,
+          "own_best": 0.7969,
+          "evidence": [
+            {
+              "chunk_id": "ISRO-LVM3-sabout-the-launch-vehicle-001",
+              "cosine": 0.7969,
+              "query": 0,
+              "vector_rank": 1,
+              "fts_rank": 2,
+              "rrf": 0.02123
+            },
+            {
+              "chunk_id": "ISRO-GSLV-sabout-the-launch-vehicle-001",
+              "cosine": 0.7793,
+              "query": 0,
+              "vector_rank": 3,
+              "fts_rank": 1,
+              "rrf": 0.02079
+            },
+            {
+              "chunk_id": "ISRO-LVM3-svehicle-specifications-001",
+              "cosine": 0.7853,
+              "query": 0,
+              "vector_rank": 2,
+              "fts_rank": 6,
+              "rrf": 0.02067
+            },
+            {
+              "chunk_id": "ISRO-LVM3-sabout-the-launch-vehicle-002",
+              "cosine": 0.7709,
+              "query": 0,
+              "vector_rank": 4,
+              "fts_rank": 5,
+              "rrf": 0.02024
+            },
+            {
+              "chunk_id": "ISRO-PSLV-ssecond-stage-ps2-001",
+              "cosine": 0.7656,
+              "query": 0,
+              "vector_rank": 6,
+              "fts_rank": 4,
+              "rrf": 0.01984
+            }
+          ],
+          "fts_candidates": 20,
+          "gated_out": 8
+        },
+        {
+          "id": "P24",
+          "off_topic": false,
+          "first_relevant_rank": 1,
+          "own_best": 0.8288,
+          "evidence": [
+            {
+              "chunk_id": "ISRO-PSLV-sps4-s-001",
+              "cosine": 0.8288,
+              "query": 0,
+              "vector_rank": 1,
+              "fts_rank": 1,
+              "rrf": 0.02131
+            },
+            {
+              "chunk_id": "ISRO-PSLV-ssecond-stage-ps2-001",
+              "cosine": 0.8055,
+              "query": 0,
+              "vector_rank": 2,
+              "fts_rank": 6,
+              "rrf": 0.02067
+            },
+            {
+              "chunk_id": "ISRO-PSLV-spayload-to-sub-gto-1-425-kg-001",
+              "cosine": 0.7864,
+              "query": 0,
+              "vector_rank": 3,
+              "fts_rank": 3,
+              "rrf": 0.02063
+            },
+            {
+              "chunk_id": "ISRO-PSLV-sstrap-on-boosters-001",
+              "cosine": 0.7521,
+              "query": 0,
+              "vector_rank": 4,
+              "fts_rank": 9,
+              "rrf": 0.01997
+            },
+            {
+              "chunk_id": "ISRO-LVM3-sabout-the-launch-vehicle-001",
+              "cosine": 0.7203,
+              "query": 0,
+              "vector_rank": 6,
+              "fts_rank": 4,
+              "rrf": 0.01984
+            }
+          ],
+          "fts_candidates": 20,
+          "gated_out": 13
+        },
+        {
+          "id": "P25",
+          "off_topic": false,
+          "first_relevant_rank": 1,
+          "own_best": 0.7914,
+          "evidence": [
+            {
+              "chunk_id": "ISRO-CE20-VACUUM-IGNITION-sintro-001",
+              "cosine": 0.7914,
+              "query": 0,
+              "vector_rank": 1,
+              "fts_rank": 1,
+              "rrf": 0.02131
+            },
+            {
+              "chunk_id": "NASA-GRC-ROCKET-THRUST-sthrust-equation-001",
+              "cosine": 0.6957,
+              "query": 0,
+              "vector_rank": 2,
+              "fts_rank": 9,
+              "rrf": 0.02048
+            },
+            {
+              "chunk_id": "NASA-GRC-ROCKET-THRUST-EQ-sexit-pressure-001",
+              "cosine": 0.6915,
+              "query": 0,
+              "vector_rank": 3,
+              "fts_rank": 12,
+              "rrf": 0.02004
+            },
+            {
+              "chunk_id": "NASA-GRC-ROCKET-THRUST-srocket-engine-001",
+              "cosine": 0.6816,
+              "query": 0,
+              "vector_rank": 4,
+              "fts_rank": 8,
+              "rrf": 0.02004
+            },
+            {
+              "chunk_id": "NASA-GRC-ROCKET-THRUST-EQ-srocket-engine-001",
+              "cosine": 0.6694,
+              "query": 0,
+              "vector_rank": 5,
+              "fts_rank": 10,
+              "rrf": 0.01967
+            }
+          ],
+          "fts_candidates": 20,
+          "gated_out": 13
+        },
+        {
+          "id": "P26",
+          "off_topic": false,
+          "first_relevant_rank": 1,
+          "own_best": 0.7825,
+          "evidence": [
+            {
+              "chunk_id": "NASA-GRC-NEWTONS-LAWS-sintro-001",
+              "cosine": 0.7546,
+              "query": 0,
+              "vector_rank": 4,
+              "fts_rank": 2,
+              "rrf": 0.02046
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6-at-a-glance-001",
+              "cosine": 0.7545,
+              "query": 0,
+              "vector_rank": 5,
+              "fts_rank": 3,
+              "rrf": 0.02015
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-003",
+              "cosine": 0.7825,
+              "query": 0,
+              "vector_rank": 1,
+              "fts_rank": 20,
+              "rrf": 0.02014
+            },
+            {
+              "chunk_id": "NASA-GRC-NEWTONS-LAWS-sreview-newton-s-laws-of-motion-001",
+              "cosine": 0.7471,
+              "query": 0,
+              "vector_rank": 7,
+              "fts_rank": 1,
+              "rrf": 0.01984
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-007",
+              "cosine": 0.7474,
+              "query": 0,
+              "vector_rank": 6,
+              "fts_rank": 11,
+              "rrf": 0.01938
+            }
+          ],
+          "fts_candidates": 20,
+          "gated_out": 6
+        },
+        {
+          "id": "P27",
+          "off_topic": false,
+          "first_relevant_rank": 1,
+          "own_best": 0.702,
+          "evidence": [
+            {
+              "chunk_id": "ISRO-CE20-VACUUM-IGNITION-sintro-001",
+              "cosine": 0.702,
+              "query": 0,
+              "vector_rank": 1,
+              "fts_rank": 1,
+              "rrf": 0.02131
+            },
+            {
+              "chunk_id": "ISRO-LVM3-sabout-the-launch-vehicle-002",
+              "cosine": 0.6824,
+              "query": 0,
+              "vector_rank": 3,
+              "fts_rank": 4,
+              "rrf": 0.02056
+            },
+            {
+              "chunk_id": "ISRO-PSLV-sstrap-on-boosters-001",
+              "cosine": 0.6971,
+              "query": 0,
+              "vector_rank": 2,
+              "fts_rank": 14,
+              "rrf": 0.02018
+            },
+            {
+              "chunk_id": "ISRO-GSLV-sabout-the-launch-vehicle-001",
+              "cosine": 0.6807,
+              "query": 0,
+              "vector_rank": 4,
+              "fts_rank": null,
+              "rrf": 0.01562
+            },
+            {
+              "chunk_id": "ISRO-PSLV-ssecond-stage-ps2-001",
+              "cosine": 0.6756,
+              "query": 0,
+              "vector_rank": 5,
+              "fts_rank": null,
+              "rrf": 0.01538
+            }
+          ],
+          "fts_candidates": 20,
+          "gated_out": 23
+        },
+        {
+          "id": "P28",
+          "off_topic": false,
+          "first_relevant_rank": 1,
+          "own_best": 0.6906,
+          "evidence": [
+            {
+              "chunk_id": "NASA-GRC-NEWTONS-LAWS-sexamples-of-inertia-involving-ae-003",
+              "cosine": 0.6751,
+              "query": 0,
+              "vector_rank": 2,
+              "fts_rank": 18,
+              "rrf": 0.01998
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.4-003",
+              "cosine": 0.6556,
+              "query": 0,
+              "vector_rank": 10,
+              "fts_rank": 4,
+              "rrf": 0.01897
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-002",
+              "cosine": 0.6641,
+              "query": 0,
+              "vector_rank": 9,
+              "fts_rank": 11,
+              "rrf": 0.01872
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-sintro-001",
+              "cosine": 0.6547,
+              "query": 0,
+              "vector_rank": 12,
+              "fts_rank": 3,
+              "rrf": 0.01865
+            },
+            {
+              "chunk_id": "NASA-GRC-NEWTONS-LAWS-san-object-at-rest-remains-at-res-001",
+              "cosine": 0.6906,
+              "query": 0,
+              "vector_rank": 1,
+              "fts_rank": null,
+              "rrf": 0.01639
+            }
+          ],
+          "fts_candidates": 20,
+          "gated_out": 18
+        },
+        {
+          "id": "O01",
+          "off_topic": true,
+          "first_relevant_rank": null,
+          "own_best": 0.5847,
+          "expansion": {
+            "method": "out_of_scope",
+            "query": null,
+            "reason": null,
+            "latency_ms": 8327.0,
+            "input_tokens": 427,
+            "output_tokens": 11
+          },
+          "evidence": [],
+          "fts_candidates": 20,
+          "gated_out": 36
+        },
+        {
+          "id": "O02",
+          "off_topic": true,
+          "first_relevant_rank": null,
+          "own_best": 0.5913,
+          "expansion": {
+            "method": "out_of_scope",
+            "query": null,
+            "reason": null,
+            "latency_ms": 1435.1,
+            "input_tokens": 427,
+            "output_tokens": 11
+          },
+          "evidence": [],
+          "fts_candidates": 14,
+          "gated_out": 29
+        },
+        {
+          "id": "O03",
+          "off_topic": true,
+          "first_relevant_rank": null,
+          "own_best": 0.5657,
+          "expansion": {
+            "method": "out_of_scope",
+            "query": null,
+            "reason": null,
+            "latency_ms": 11336.1,
+            "input_tokens": 433,
+            "output_tokens": 18
+          },
+          "evidence": [],
+          "fts_candidates": 20,
+          "gated_out": 35
+        },
+        {
+          "id": "O04",
+          "off_topic": true,
+          "first_relevant_rank": null,
+          "own_best": 0.5731,
+          "expansion": {
+            "method": "out_of_scope",
+            "query": null,
+            "reason": null,
+            "latency_ms": 866.5,
+            "input_tokens": 426,
+            "output_tokens": 11
+          },
+          "evidence": [],
+          "fts_candidates": 4,
+          "gated_out": 23
+        },
+        {
+          "id": "O05",
+          "off_topic": true,
+          "first_relevant_rank": null,
+          "own_best": 0.6122,
+          "expansion": {
+            "method": "out_of_scope",
+            "query": null,
+            "reason": null,
+            "latency_ms": 13463.8,
+            "input_tokens": 426,
+            "output_tokens": 11
+          },
+          "evidence": [],
+          "fts_candidates": 20,
+          "gated_out": 33
+        },
+        {
+          "id": "O06",
+          "off_topic": true,
+          "first_relevant_rank": null,
+          "own_best": 0.5929,
+          "expansion": {
+            "method": "out_of_scope",
+            "query": null,
+            "reason": null,
+            "latency_ms": 1076.1,
+            "input_tokens": 428,
+            "output_tokens": 11
+          },
+          "evidence": [],
+          "fts_candidates": 20,
+          "gated_out": 37
+        },
+        {
+          "id": "O07",
+          "off_topic": true,
+          "first_relevant_rank": null,
+          "own_best": 0.5069,
+          "expansion": {
+            "method": "out_of_scope",
+            "query": null,
+            "reason": null,
+            "latency_ms": 1480.2,
+            "input_tokens": 425,
+            "output_tokens": 11
+          },
+          "evidence": [],
+          "fts_candidates": 5,
+          "gated_out": 24
+        },
+        {
+          "id": "O08",
+          "off_topic": true,
+          "first_relevant_rank": null,
+          "own_best": 0.5585,
+          "expansion": {
+            "method": "out_of_scope",
+            "query": null,
+            "reason": null,
+            "latency_ms": 5759.2,
+            "input_tokens": 430,
+            "output_tokens": 18
+          },
+          "evidence": [],
+          "fts_candidates": 14,
+          "gated_out": 30
+        }
+      ]
+    },
+    "evidence_baseline_probes": {
+      "mode": "evidence",
+      "answerable_probes": 25,
+      "off_topic_probes": 8,
+      "recall_at_5": 1.0,
+      "hit_at_1": 0.96,
+      "mrr_at_5": 0.98,
+      "precision_at_5": 0.608,
+      "refused": [],
+      "misses": [],
+      "off_topic_admitted": [],
+      "expanded": [],
+      "probes": [
+        {
+          "id": "P01",
+          "off_topic": false,
+          "first_relevant_rank": 2,
+          "own_best": 0.7302,
+          "evidence": [
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.1-001",
+              "cosine": 0.713,
+              "query": 0,
+              "vector_rank": 2,
+              "fts_rank": 2,
+              "rrf": 0.02097
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.1-002",
+              "cosine": 0.7302,
+              "query": 0,
+              "vector_rank": 1,
+              "fts_rank": 7,
+              "rrf": 0.02087
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.1-001",
+              "cosine": 0.6992,
+              "query": 0,
+              "vector_rank": 3,
+              "fts_rank": 1,
+              "rrf": 0.02079
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.2-001",
+              "cosine": 0.6809,
+              "query": 0,
+              "vector_rank": 5,
+              "fts_rank": 18,
+              "rrf": 0.01923
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4-at-a-glance-001",
+              "cosine": 0.6623,
+              "query": 0,
+              "vector_rank": 9,
+              "fts_rank": 17,
+              "rrf": 0.01839
+            }
+          ],
+          "fts_candidates": 20,
+          "gated_out": 20
+        },
+        {
+          "id": "P02",
+          "off_topic": false,
+          "first_relevant_rank": 1,
+          "own_best": 0.777,
+          "evidence": [
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.2-003",
+              "cosine": 0.7279,
+              "query": 0,
+              "vector_rank": 3,
+              "fts_rank": 3,
+              "rrf": 0.02063
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.2-002",
+              "cosine": 0.7367,
+              "query": 0,
+              "vector_rank": 2,
+              "fts_rank": 9,
+              "rrf": 0.02048
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.2-001",
+              "cosine": 0.777,
+              "query": 0,
+              "vector_rank": 1,
+              "fts_rank": 14,
+              "rrf": 0.02045
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.1-001",
+              "cosine": 0.707,
+              "query": 0,
+              "vector_rank": 6,
+              "fts_rank": 1,
+              "rrf": 0.02007
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.1-002",
+              "cosine": 0.7111,
+              "query": 0,
+              "vector_rank": 4,
+              "fts_rank": 11,
+              "rrf": 0.01985
+            }
+          ],
+          "fts_candidates": 20,
+          "gated_out": 5
+        },
+        {
+          "id": "P03",
+          "off_topic": false,
+          "first_relevant_rank": 1,
+          "own_best": 0.7545,
+          "evidence": [
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.3-004",
+              "cosine": 0.7545,
+              "query": 0,
+              "vector_rank": 1,
+              "fts_rank": 1,
+              "rrf": 0.02131
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.3-003",
+              "cosine": 0.7026,
+              "query": 0,
+              "vector_rank": 3,
+              "fts_rank": 4,
+              "rrf": 0.02056
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.3-001",
+              "cosine": 0.7001,
+              "query": 0,
+              "vector_rank": 4,
+              "fts_rank": 5,
+              "rrf": 0.02024
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.3-002",
+              "cosine": 0.713,
+              "query": 0,
+              "vector_rank": 2,
+              "fts_rank": 13,
+              "rrf": 0.02024
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.4-001",
+              "cosine": 0.6955,
+              "query": 0,
+              "vector_rank": 5,
+              "fts_rank": 20,
+              "rrf": 0.01913
+            }
+          ],
+          "fts_candidates": 20,
+          "gated_out": 8
+        },
+        {
+          "id": "P04",
+          "off_topic": false,
+          "first_relevant_rank": 1,
+          "own_best": 0.7823,
+          "evidence": [
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.4-001",
+              "cosine": 0.7823,
+              "query": 0,
+              "vector_rank": 1,
+              "fts_rank": 1,
+              "rrf": 0.02131
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.3-003",
+              "cosine": 0.7196,
+              "query": 0,
+              "vector_rank": 2,
+              "fts_rank": 5,
+              "rrf": 0.02074
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.3-004",
+              "cosine": 0.6987,
+              "query": 0,
+              "vector_rank": 3,
+              "fts_rank": 3,
+              "rrf": 0.02063
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4-at-a-glance-001",
+              "cosine": 0.6958,
+              "query": 0,
+              "vector_rank": 4,
+              "fts_rank": 10,
+              "rrf": 0.01991
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.2.2-002",
+              "cosine": 0.6925,
+              "query": 0,
+              "vector_rank": 6,
+              "fts_rank": 14,
+              "rrf": 0.01921
+            }
+          ],
+          "fts_candidates": 20,
+          "gated_out": 6
+        },
+        {
+          "id": "P05",
+          "off_topic": false,
+          "first_relevant_rank": 1,
+          "own_best": 0.7654,
+          "evidence": [
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.2.2-001",
+              "cosine": 0.7612,
+              "query": 0,
+              "vector_rank": 2,
+              "fts_rank": 2,
+              "rrf": 0.02097
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.2.2-002",
+              "cosine": 0.7654,
+              "query": 0,
+              "vector_rank": 1,
+              "fts_rank": 10,
+              "rrf": 0.02068
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.2.2-003",
+              "cosine": 0.7556,
+              "query": 0,
+              "vector_rank": 3,
+              "fts_rank": 5,
+              "rrf": 0.02049
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.1-001",
+              "cosine": 0.7075,
+              "query": 0,
+              "vector_rank": 5,
+              "fts_rank": 3,
+              "rrf": 0.02015
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.1-002",
+              "cosine": 0.7168,
+              "query": 0,
+              "vector_rank": 4,
+              "fts_rank": 7,
+              "rrf": 0.0201
+            }
+          ],
+          "fts_candidates": 20,
+          "gated_out": 5
+        },
+        {
+          "id": "P06",
+          "off_topic": false,
+          "first_relevant_rank": 1,
+          "own_best": 0.8074,
+          "evidence": [
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.2.3-004",
+              "cosine": 0.8074,
+              "query": 0,
+              "vector_rank": 1,
+              "fts_rank": 3,
+              "rrf": 0.02116
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.2.3-003",
+              "cosine": 0.7975,
+              "query": 0,
+              "vector_rank": 2,
+              "fts_rank": 2,
+              "rrf": 0.02097
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.2.2-001",
+              "cosine": 0.6931,
+              "query": 0,
+              "vector_rank": 4,
+              "fts_rank": 7,
+              "rrf": 0.0201
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.2.3-002",
+              "cosine": 0.6893,
+              "query": 0,
+              "vector_rank": 6,
+              "fts_rank": 1,
+              "rrf": 0.02007
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.2.2-002",
+              "cosine": 0.7206,
+              "query": 0,
+              "vector_rank": 3,
+              "fts_rank": 13,
+              "rrf": 0.01998
+            }
+          ],
+          "fts_candidates": 20,
+          "gated_out": 9
+        },
+        {
+          "id": "P07",
+          "off_topic": false,
+          "first_relevant_rank": 1,
+          "own_best": 0.7641,
+          "evidence": [
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.3-001",
+              "cosine": 0.7641,
+              "query": 0,
+              "vector_rank": 1,
+              "fts_rank": 5,
+              "rrf": 0.02101
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4-at-a-glance-001",
+              "cosine": 0.7194,
+              "query": 0,
+              "vector_rank": 4,
+              "fts_rank": 3,
+              "rrf": 0.02039
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.4-001",
+              "cosine": 0.6847,
+              "query": 0,
+              "vector_rank": 6,
+              "fts_rank": 1,
+              "rrf": 0.02007
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.2.3-002",
+              "cosine": 0.678,
+              "query": 0,
+              "vector_rank": 8,
+              "fts_rank": 2,
+              "rrf": 0.01954
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.2.3-004",
+              "cosine": 0.6705,
+              "query": 0,
+              "vector_rank": 9,
+              "fts_rank": 15,
+              "rrf": 0.01849
+            }
+          ],
+          "fts_candidates": 20,
+          "gated_out": 6
+        },
+        {
+          "id": "P08",
+          "off_topic": false,
+          "first_relevant_rank": 1,
+          "own_best": 0.7411,
+          "evidence": [
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.4-002",
+              "cosine": 0.7157,
+              "query": 0,
+              "vector_rank": 2,
+              "fts_rank": 1,
+              "rrf": 0.02105
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.4-004",
+              "cosine": 0.7411,
+              "query": 0,
+              "vector_rank": 1,
+              "fts_rank": 11,
+              "rrf": 0.02062
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.4-001",
+              "cosine": 0.7014,
+              "query": 0,
+              "vector_rank": 3,
+              "fts_rank": 15,
+              "rrf": 0.01987
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.4-001",
+              "cosine": 0.6807,
+              "query": 0,
+              "vector_rank": 7,
+              "fts_rank": 3,
+              "rrf": 0.01969
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.4-003",
+              "cosine": 0.6885,
+              "query": 0,
+              "vector_rank": 5,
+              "fts_rank": 16,
+              "rrf": 0.01933
+            }
+          ],
+          "fts_candidates": 20,
+          "gated_out": 9
+        },
+        {
+          "id": "P09",
+          "off_topic": false,
+          "first_relevant_rank": 1,
+          "own_best": 0.7474,
+          "evidence": [
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.1-001",
+              "cosine": 0.7474,
+              "query": 0,
+              "vector_rank": 1,
+              "fts_rank": 12,
+              "rrf": 0.02056
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.5-001",
+              "cosine": 0.7257,
+              "query": 0,
+              "vector_rank": 3,
+              "fts_rank": 6,
+              "rrf": 0.02042
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-sintro-001",
+              "cosine": 0.7306,
+              "query": 0,
+              "vector_rank": 2,
+              "fts_rank": 11,
+              "rrf": 0.02035
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6-at-a-glance-001",
+              "cosine": 0.7086,
+              "query": 0,
+              "vector_rank": 7,
+              "fts_rank": 1,
+              "rrf": 0.01984
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.2-001",
+              "cosine": 0.7178,
+              "query": 0,
+              "vector_rank": 5,
+              "fts_rank": 10,
+              "rrf": 0.01967
+            }
+          ],
+          "fts_candidates": 20,
+          "gated_out": 3
+        },
+        {
+          "id": "P10",
+          "off_topic": false,
+          "first_relevant_rank": 1,
+          "own_best": 0.8091,
+          "evidence": [
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.1.1-001",
+              "cosine": 0.8091,
+              "query": 0,
+              "vector_rank": 1,
+              "fts_rank": 1,
+              "rrf": 0.02131
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.3-006",
+              "cosine": 0.7201,
+              "query": 0,
+              "vector_rank": 2,
+              "fts_rank": 4,
+              "rrf": 0.02082
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-003",
+              "cosine": 0.703,
+              "query": 0,
+              "vector_rank": 3,
+              "fts_rank": 6,
+              "rrf": 0.02042
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.3-005",
+              "cosine": 0.6928,
+              "query": 0,
+              "vector_rank": 4,
+              "fts_rank": 9,
+              "rrf": 0.01997
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.1-001",
+              "cosine": 0.6783,
+              "query": 0,
+              "vector_rank": 5,
+              "fts_rank": 7,
+              "rrf": 0.01986
+            }
+          ],
+          "fts_candidates": 20,
+          "gated_out": 22
+        },
+        {
+          "id": "P11",
+          "off_topic": false,
+          "first_relevant_rank": 1,
+          "own_best": 0.753,
+          "evidence": [
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.2-001",
+              "cosine": 0.753,
+              "query": 0,
+              "vector_rank": 1,
+              "fts_rank": 4,
+              "rrf": 0.02108
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.4-002",
+              "cosine": 0.7348,
+              "query": 0,
+              "vector_rank": 2,
+              "fts_rank": 5,
+              "rrf": 0.02074
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.3-001",
+              "cosine": 0.7145,
+              "query": 0,
+              "vector_rank": 3,
+              "fts_rank": 12,
+              "rrf": 0.02004
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.2-002",
+              "cosine": 0.7027,
+              "query": 0,
+              "vector_rank": 6,
+              "fts_rank": 2,
+              "rrf": 0.01999
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-001",
+              "cosine": 0.7065,
+              "query": 0,
+              "vector_rank": 5,
+              "fts_rank": 10,
+              "rrf": 0.01967
+            }
+          ],
+          "fts_candidates": 20,
+          "gated_out": 5
+        },
+        {
+          "id": "P12",
+          "off_topic": false,
+          "first_relevant_rank": 1,
+          "own_best": 0.7427,
+          "evidence": [
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.3-002",
+              "cosine": 0.7427,
+              "query": 0,
+              "vector_rank": 1,
+              "fts_rank": 1,
+              "rrf": 0.02131
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-002",
+              "cosine": 0.7215,
+              "query": 0,
+              "vector_rank": 2,
+              "fts_rank": 16,
+              "rrf": 0.02008
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-001",
+              "cosine": 0.6704,
+              "query": 0,
+              "vector_rank": 6,
+              "fts_rank": 2,
+              "rrf": 0.01999
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.3-007",
+              "cosine": 0.6923,
+              "query": 0,
+              "vector_rank": 3,
+              "fts_rank": 13,
+              "rrf": 0.01998
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.3-004",
+              "cosine": 0.6532,
+              "query": 0,
+              "vector_rank": 10,
+              "fts_rank": 17,
+              "rrf": 0.01818
+            }
+          ],
+          "fts_candidates": 20,
+          "gated_out": 21
+        },
+        {
+          "id": "P13",
+          "off_topic": false,
+          "first_relevant_rank": 1,
+          "own_best": 0.768,
+          "evidence": [
+            {
+              "chunk_id": "NASA-GRC-NEWTONS-LAWS-san-object-at-rest-remains-at-res-001",
+              "cosine": 0.768,
+              "query": 0,
+              "vector_rank": 1,
+              "fts_rank": 4,
+              "rrf": 0.02108
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.4-003",
+              "cosine": 0.7523,
+              "query": 0,
+              "vector_rank": 3,
+              "fts_rank": 2,
+              "rrf": 0.02071
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.4-001",
+              "cosine": 0.7542,
+              "query": 0,
+              "vector_rank": 2,
+              "fts_rank": 11,
+              "rrf": 0.02035
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6-at-a-glance-001",
+              "cosine": 0.7172,
+              "query": 0,
+              "vector_rank": 5,
+              "fts_rank": 1,
+              "rrf": 0.0203
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.4-002",
+              "cosine": 0.7506,
+              "query": 0,
+              "vector_rank": 4,
+              "fts_rank": 10,
+              "rrf": 0.01991
+            }
+          ],
+          "fts_candidates": 20,
+          "gated_out": 1
+        },
+        {
+          "id": "P14",
+          "off_topic": false,
+          "first_relevant_rank": 1,
+          "own_best": 0.7744,
+          "evidence": [
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.5-004",
+              "cosine": 0.7744,
+              "query": 0,
+              "vector_rank": 1,
+              "fts_rank": 1,
+              "rrf": 0.02131
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6-at-a-glance-001",
+              "cosine": 0.7575,
+              "query": 0,
+              "vector_rank": 4,
+              "fts_rank": 2,
+              "rrf": 0.02046
+            },
+            {
+              "chunk_id": "NASA-GRC-NEWTONS-LAWS-sexamples-of-inertia-involving-ae-002",
+              "cosine": 0.7659,
+              "query": 0,
+              "vector_rank": 2,
+              "fts_rank": 10,
+              "rrf": 0.02041
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.5-001",
+              "cosine": 0.7655,
+              "query": 0,
+              "vector_rank": 3,
+              "fts_rank": 9,
+              "rrf": 0.02022
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.5-005",
+              "cosine": 0.7401,
+              "query": 0,
+              "vector_rank": 6,
+              "fts_rank": 8,
+              "rrf": 0.01956
+            }
+          ],
+          "fts_candidates": 20,
+          "gated_out": 1
+        },
+        {
+          "id": "P15",
+          "off_topic": false,
+          "first_relevant_rank": 1,
+          "own_best": 0.7588,
+          "evidence": [
+            {
+              "chunk_id": "NASA-GRC-NEWTONS-LAWS-sexamples-of-inertia-involving-ae-003",
+              "cosine": 0.7356,
+              "query": 0,
+              "vector_rank": 2,
+              "fts_rank": 8,
+              "rrf": 0.02054
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.1-001",
+              "cosine": 0.6934,
+              "query": 0,
+              "vector_rank": 6,
+              "fts_rank": 5,
+              "rrf": 0.01977
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.5-001",
+              "cosine": 0.6954,
+              "query": 0,
+              "vector_rank": 5,
+              "fts_rank": 16,
+              "rrf": 0.01933
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6-at-a-glance-001",
+              "cosine": 0.6827,
+              "query": 0,
+              "vector_rank": 9,
+              "fts_rank": 7,
+              "rrf": 0.01897
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.7-001",
+              "cosine": 0.6658,
+              "query": 0,
+              "vector_rank": 16,
+              "fts_rank": 3,
+              "rrf": 0.01792
+            }
+          ],
+          "fts_candidates": 20,
+          "gated_out": 12
+        },
+        {
+          "id": "P16",
+          "off_topic": false,
+          "first_relevant_rank": 1,
+          "own_best": 0.7923,
+          "evidence": [
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-002",
+              "cosine": 0.7923,
+              "query": 0,
+              "vector_rank": 1,
+              "fts_rank": 1,
+              "rrf": 0.02131
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-001",
+              "cosine": 0.7189,
+              "query": 0,
+              "vector_rank": 2,
+              "fts_rank": 3,
+              "rrf": 0.02089
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.3-001",
+              "cosine": 0.7061,
+              "query": 0,
+              "vector_rank": 3,
+              "fts_rank": 12,
+              "rrf": 0.02004
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-004",
+              "cosine": 0.6789,
+              "query": 0,
+              "vector_rank": 6,
+              "fts_rank": 2,
+              "rrf": 0.01999
+            },
+            {
+              "chunk_id": "NASA-WHAT-IS-A-ROCKET-sintro-002",
+              "cosine": 0.6789,
+              "query": 0,
+              "vector_rank": 7,
+              "fts_rank": 5,
+              "rrf": 0.01954
+            }
+          ],
+          "fts_candidates": 20,
+          "gated_out": 10
+        },
+        {
+          "id": "P17",
+          "off_topic": false,
+          "first_relevant_rank": 1,
+          "own_best": 0.7753,
+          "evidence": [
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.7-001",
+              "cosine": 0.7753,
+              "query": 0,
+              "vector_rank": 1,
+              "fts_rank": 1,
+              "rrf": 0.02131
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.2-001",
+              "cosine": 0.6969,
+              "query": 0,
+              "vector_rank": 3,
+              "fts_rank": 2,
+              "rrf": 0.02071
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.3-001",
+              "cosine": 0.6705,
+              "query": 0,
+              "vector_rank": 5,
+              "fts_rank": 3,
+              "rrf": 0.02015
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-003",
+              "cosine": 0.6626,
+              "query": 0,
+              "vector_rank": 7,
+              "fts_rank": 10,
+              "rrf": 0.01921
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.2-002",
+              "cosine": 0.6538,
+              "query": 0,
+              "vector_rank": 11,
+              "fts_rank": 5,
+              "rrf": 0.0187
+            }
+          ],
+          "fts_candidates": 20,
+          "gated_out": 15
+        },
+        {
+          "id": "P18",
+          "off_topic": false,
+          "first_relevant_rank": 1,
+          "own_best": 0.8169,
+          "evidence": [
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-006",
+              "cosine": 0.8005,
+              "query": 0,
+              "vector_rank": 2,
+              "fts_rank": 5,
+              "rrf": 0.02074
+            },
+            {
+              "chunk_id": "NASA-WHAT-IS-A-ROCKET-sintro-002",
+              "cosine": 0.7842,
+              "query": 0,
+              "vector_rank": 3,
+              "fts_rank": 2,
+              "rrf": 0.02071
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-005",
+              "cosine": 0.8169,
+              "query": 0,
+              "vector_rank": 1,
+              "fts_rank": 11,
+              "rrf": 0.02062
+            },
+            {
+              "chunk_id": "NASA-GRC-ROCKET-THRUST-srocket-engine-001",
+              "cosine": 0.7565,
+              "query": 0,
+              "vector_rank": 4,
+              "fts_rank": 15,
+              "rrf": 0.01963
+            },
+            {
+              "chunk_id": "NASA-WHAT-IS-A-ROCKET-sintro-001",
+              "cosine": 0.7389,
+              "query": 0,
+              "vector_rank": 8,
+              "fts_rank": 3,
+              "rrf": 0.01947
+            }
+          ],
+          "fts_candidates": 20,
+          "gated_out": 5
+        },
+        {
+          "id": "P19",
+          "off_topic": false,
+          "first_relevant_rank": 1,
+          "own_best": 0.7968,
+          "evidence": [
+            {
+              "chunk_id": "NASA-WHAT-IS-A-ROCKET-sintro-002",
+              "cosine": 0.7968,
+              "query": 0,
+              "vector_rank": 1,
+              "fts_rank": 2,
+              "rrf": 0.02123
+            },
+            {
+              "chunk_id": "NASA-WHAT-IS-A-ROCKET-sintro-001",
+              "cosine": 0.7838,
+              "query": 0,
+              "vector_rank": 2,
+              "fts_rank": 1,
+              "rrf": 0.02105
+            },
+            {
+              "chunk_id": "NASA-GRC-ROCKET-THRUST-sthrust-equation-001",
+              "cosine": 0.7563,
+              "query": 0,
+              "vector_rank": 5,
+              "fts_rank": 4,
+              "rrf": 0.02007
+            },
+            {
+              "chunk_id": "NASA-GRC-ROCKET-THRUST-srocket-engine-001",
+              "cosine": 0.7583,
+              "query": 0,
+              "vector_rank": 3,
+              "fts_rank": 12,
+              "rrf": 0.02004
+            },
+            {
+              "chunk_id": "NASA-GRC-ROCKET-THRUST-EQ-sexit-pressure-001",
+              "cosine": 0.756,
+              "query": 0,
+              "vector_rank": 6,
+              "fts_rank": 5,
+              "rrf": 0.01977
+            }
+          ],
+          "fts_candidates": 20,
+          "gated_out": 9
+        },
+        {
+          "id": "P20",
+          "off_topic": false,
+          "first_relevant_rank": 1,
+          "own_best": 0.7521,
+          "evidence": [
+            {
+              "chunk_id": "ISRO-CHANDRAYAAN3-sintro-004",
+              "cosine": 0.7521,
+              "query": 0,
+              "vector_rank": 1,
+              "fts_rank": 4,
+              "rrf": 0.02108
+            },
+            {
+              "chunk_id": "ISRO-CHANDRAYAAN3-sintro-002",
+              "cosine": 0.7391,
+              "query": 0,
+              "vector_rank": 3,
+              "fts_rank": 2,
+              "rrf": 0.02071
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-006",
+              "cosine": 0.7519,
+              "query": 0,
+              "vector_rank": 2,
+              "fts_rank": 6,
+              "rrf": 0.02067
+            },
+            {
+              "chunk_id": "ISRO-CHANDRAYAAN3-sintro-001",
+              "cosine": 0.7254,
+              "query": 0,
+              "vector_rank": 4,
+              "fts_rank": 3,
+              "rrf": 0.02039
+            },
+            {
+              "chunk_id": "ISRO-CHANDRAYAAN3-sintro-005",
+              "cosine": 0.6948,
+              "query": 0,
+              "vector_rank": 6,
+              "fts_rank": 1,
+              "rrf": 0.02007
+            }
+          ],
+          "fts_candidates": 20,
+          "gated_out": 23
+        },
+        {
+          "id": "P21",
+          "off_topic": false,
+          "first_relevant_rank": 1,
+          "own_best": 0.8062,
+          "evidence": [
+            {
+              "chunk_id": "NASA-GRC-WHAT-IS-THRUST-sphysics-001",
+              "cosine": 0.8062,
+              "query": 0,
+              "vector_rank": 1,
+              "fts_rank": 6,
+              "rrf": 0.02094
+            },
+            {
+              "chunk_id": "NASA-GRC-NEWTONS-LAWS-sexample-of-force-involving-aerod-001",
+              "cosine": 0.746,
+              "query": 0,
+              "vector_rank": 3,
+              "fts_rank": 1,
+              "rrf": 0.02079
+            },
+            {
+              "chunk_id": "NASA-GRC-WHAT-IS-THRUST-sthrust-001",
+              "cosine": 0.7906,
+              "query": 0,
+              "vector_rank": 2,
+              "fts_rank": 5,
+              "rrf": 0.02074
+            },
+            {
+              "chunk_id": "NASA-WHAT-IS-A-ROCKET-sintro-001",
+              "cosine": 0.7193,
+              "query": 0,
+              "vector_rank": 4,
+              "fts_rank": 4,
+              "rrf": 0.02031
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-002",
+              "cosine": 0.6685,
+              "query": 0,
+              "vector_rank": 15,
+              "fts_rank": 11,
+              "rrf": 0.01756
+            }
+          ],
+          "fts_candidates": 20,
+          "gated_out": 16
+        },
+        {
+          "id": "P22",
+          "off_topic": false,
+          "first_relevant_rank": 1,
+          "own_best": 0.8315,
+          "evidence": [
+            {
+              "chunk_id": "NASA-GRC-ROCKET-THRUST-EQ-srocket-engine-001",
+              "cosine": 0.8315,
+              "query": 0,
+              "vector_rank": 1,
+              "fts_rank": 5,
+              "rrf": 0.02101
+            },
+            {
+              "chunk_id": "NASA-GRC-ROCKET-THRUST-srocket-engine-001",
+              "cosine": 0.8226,
+              "query": 0,
+              "vector_rank": 2,
+              "fts_rank": 3,
+              "rrf": 0.02089
+            },
+            {
+              "chunk_id": "NASA-GRC-ROCKET-THRUST-sthrust-equation-001",
+              "cosine": 0.7972,
+              "query": 0,
+              "vector_rank": 3,
+              "fts_rank": 4,
+              "rrf": 0.02056
+            },
+            {
+              "chunk_id": "NASA-GRC-WHAT-IS-THRUST-sthrust-001",
+              "cosine": 0.7568,
+              "query": 0,
+              "vector_rank": 5,
+              "fts_rank": 2,
+              "rrf": 0.02022
+            },
+            {
+              "chunk_id": "NASA-GRC-ROCKET-THRUST-EQ-sexit-pressure-001",
+              "cosine": 0.7927,
+              "query": 0,
+              "vector_rank": 4,
+              "fts_rank": 6,
+              "rrf": 0.02017
+            }
+          ],
+          "fts_candidates": 20,
+          "gated_out": 3
+        },
+        {
+          "id": "P23",
+          "off_topic": false,
+          "first_relevant_rank": 1,
+          "own_best": 0.7969,
+          "evidence": [
+            {
+              "chunk_id": "ISRO-LVM3-sabout-the-launch-vehicle-001",
+              "cosine": 0.7969,
+              "query": 0,
+              "vector_rank": 1,
+              "fts_rank": 2,
+              "rrf": 0.02123
+            },
+            {
+              "chunk_id": "ISRO-GSLV-sabout-the-launch-vehicle-001",
+              "cosine": 0.7793,
+              "query": 0,
+              "vector_rank": 3,
+              "fts_rank": 1,
+              "rrf": 0.02079
+            },
+            {
+              "chunk_id": "ISRO-LVM3-svehicle-specifications-001",
+              "cosine": 0.7853,
+              "query": 0,
+              "vector_rank": 2,
+              "fts_rank": 6,
+              "rrf": 0.02067
+            },
+            {
+              "chunk_id": "ISRO-LVM3-sabout-the-launch-vehicle-002",
+              "cosine": 0.7709,
+              "query": 0,
+              "vector_rank": 4,
+              "fts_rank": 5,
+              "rrf": 0.02024
+            },
+            {
+              "chunk_id": "ISRO-PSLV-ssecond-stage-ps2-001",
+              "cosine": 0.7656,
+              "query": 0,
+              "vector_rank": 6,
+              "fts_rank": 4,
+              "rrf": 0.01984
+            }
+          ],
+          "fts_candidates": 20,
+          "gated_out": 8
+        },
+        {
+          "id": "P24",
+          "off_topic": false,
+          "first_relevant_rank": 1,
+          "own_best": 0.8288,
+          "evidence": [
+            {
+              "chunk_id": "ISRO-PSLV-sps4-s-001",
+              "cosine": 0.8288,
+              "query": 0,
+              "vector_rank": 1,
+              "fts_rank": 1,
+              "rrf": 0.02131
+            },
+            {
+              "chunk_id": "ISRO-PSLV-ssecond-stage-ps2-001",
+              "cosine": 0.8055,
+              "query": 0,
+              "vector_rank": 2,
+              "fts_rank": 6,
+              "rrf": 0.02067
+            },
+            {
+              "chunk_id": "ISRO-PSLV-spayload-to-sub-gto-1-425-kg-001",
+              "cosine": 0.7864,
+              "query": 0,
+              "vector_rank": 3,
+              "fts_rank": 3,
+              "rrf": 0.02063
+            },
+            {
+              "chunk_id": "ISRO-PSLV-sstrap-on-boosters-001",
+              "cosine": 0.7521,
+              "query": 0,
+              "vector_rank": 4,
+              "fts_rank": 9,
+              "rrf": 0.01997
+            },
+            {
+              "chunk_id": "ISRO-LVM3-sabout-the-launch-vehicle-001",
+              "cosine": 0.7203,
+              "query": 0,
+              "vector_rank": 6,
+              "fts_rank": 4,
+              "rrf": 0.01984
+            }
+          ],
+          "fts_candidates": 20,
+          "gated_out": 13
+        },
+        {
+          "id": "P25",
+          "off_topic": false,
+          "first_relevant_rank": 1,
+          "own_best": 0.7914,
+          "evidence": [
+            {
+              "chunk_id": "ISRO-CE20-VACUUM-IGNITION-sintro-001",
+              "cosine": 0.7914,
+              "query": 0,
+              "vector_rank": 1,
+              "fts_rank": 1,
+              "rrf": 0.02131
+            },
+            {
+              "chunk_id": "NASA-GRC-ROCKET-THRUST-sthrust-equation-001",
+              "cosine": 0.6957,
+              "query": 0,
+              "vector_rank": 2,
+              "fts_rank": 9,
+              "rrf": 0.02048
+            },
+            {
+              "chunk_id": "NASA-GRC-ROCKET-THRUST-EQ-sexit-pressure-001",
+              "cosine": 0.6915,
+              "query": 0,
+              "vector_rank": 3,
+              "fts_rank": 12,
+              "rrf": 0.02004
+            },
+            {
+              "chunk_id": "NASA-GRC-ROCKET-THRUST-srocket-engine-001",
+              "cosine": 0.6816,
+              "query": 0,
+              "vector_rank": 4,
+              "fts_rank": 8,
+              "rrf": 0.02004
+            },
+            {
+              "chunk_id": "NASA-GRC-ROCKET-THRUST-EQ-srocket-engine-001",
+              "cosine": 0.6694,
+              "query": 0,
+              "vector_rank": 5,
+              "fts_rank": 10,
+              "rrf": 0.01967
+            }
+          ],
+          "fts_candidates": 20,
+          "gated_out": 13
+        },
+        {
+          "id": "O01",
+          "off_topic": true,
+          "first_relevant_rank": null,
+          "own_best": 0.5847,
+          "expansion": {
+            "method": "out_of_scope",
+            "query": null,
+            "reason": null,
+            "latency_ms": 8327.0,
+            "input_tokens": 427,
+            "output_tokens": 11
+          },
+          "evidence": [],
+          "fts_candidates": 20,
+          "gated_out": 36
+        },
+        {
+          "id": "O02",
+          "off_topic": true,
+          "first_relevant_rank": null,
+          "own_best": 0.5913,
+          "expansion": {
+            "method": "out_of_scope",
+            "query": null,
+            "reason": null,
+            "latency_ms": 1435.1,
+            "input_tokens": 427,
+            "output_tokens": 11
+          },
+          "evidence": [],
+          "fts_candidates": 14,
+          "gated_out": 29
+        },
+        {
+          "id": "O03",
+          "off_topic": true,
+          "first_relevant_rank": null,
+          "own_best": 0.5657,
+          "expansion": {
+            "method": "out_of_scope",
+            "query": null,
+            "reason": null,
+            "latency_ms": 11336.1,
+            "input_tokens": 433,
+            "output_tokens": 18
+          },
+          "evidence": [],
+          "fts_candidates": 20,
+          "gated_out": 35
+        },
+        {
+          "id": "O04",
+          "off_topic": true,
+          "first_relevant_rank": null,
+          "own_best": 0.5731,
+          "expansion": {
+            "method": "out_of_scope",
+            "query": null,
+            "reason": null,
+            "latency_ms": 866.5,
+            "input_tokens": 426,
+            "output_tokens": 11
+          },
+          "evidence": [],
+          "fts_candidates": 4,
+          "gated_out": 23
+        },
+        {
+          "id": "O05",
+          "off_topic": true,
+          "first_relevant_rank": null,
+          "own_best": 0.6122,
+          "expansion": {
+            "method": "out_of_scope",
+            "query": null,
+            "reason": null,
+            "latency_ms": 13463.8,
+            "input_tokens": 426,
+            "output_tokens": 11
+          },
+          "evidence": [],
+          "fts_candidates": 20,
+          "gated_out": 33
+        },
+        {
+          "id": "O06",
+          "off_topic": true,
+          "first_relevant_rank": null,
+          "own_best": 0.5929,
+          "expansion": {
+            "method": "out_of_scope",
+            "query": null,
+            "reason": null,
+            "latency_ms": 1076.1,
+            "input_tokens": 428,
+            "output_tokens": 11
+          },
+          "evidence": [],
+          "fts_candidates": 20,
+          "gated_out": 37
+        },
+        {
+          "id": "O07",
+          "off_topic": true,
+          "first_relevant_rank": null,
+          "own_best": 0.5069,
+          "expansion": {
+            "method": "out_of_scope",
+            "query": null,
+            "reason": null,
+            "latency_ms": 1480.2,
+            "input_tokens": 425,
+            "output_tokens": 11
+          },
+          "evidence": [],
+          "fts_candidates": 5,
+          "gated_out": 24
+        },
+        {
+          "id": "O08",
+          "off_topic": true,
+          "first_relevant_rank": null,
+          "own_best": 0.5585,
+          "expansion": {
+            "method": "out_of_scope",
+            "query": null,
+            "reason": null,
+            "latency_ms": 5759.2,
+            "input_tokens": 430,
+            "output_tokens": 18
+          },
+          "evidence": [],
+          "fts_candidates": 14,
+          "gated_out": 30
+        }
+      ]
+    }
+  },
+  "retrieval_settings": {
+    "threshold": 0.65,
+    "fusion": {
+      "candidates": 20,
+      "rrf_k": 60,
+      "vector_weight": 1.0,
+      "fts_weight": 0.3,
+      "use_fts": true
+    },
+    "expansion": true,
+    "expansion_below": 0.68,
+    "generation_model": "gemini-3.5-flash-lite"
+  }
+}
