@@ -23,31 +23,31 @@ React + TS (Vite)  ──HTTP/JSON──>  FastAPI (Pydantic v2, sync SQLAlchemy
   students/sessions API      RAG pipeline (M5/M6)             Offline CLIs
   (session_service)          history → query rewrite →        acquire → parse → clean →
                              embed → pgvector top-K →         chunk → embed → load
-                             grounded prompt → Gemini →       student dataset validate/import
+             grounded prompt → GenerationRouter → student dataset validate/import
                              validate JSON + citations
         │                            │                              │
         └──────────────> PostgreSQL 16 + pgvector (Docker) <────────┘
                                      │
-                             Gemini API (google-genai SDK)
+             Gemini / Groq / OpenAI APIs (generation) · Cohere API (embeddings)
 ```
 
 | Layer | Choice |
 |---|---|
 | API | FastAPI + Uvicorn, Pydantic v2, error envelope `{error:{code,message,request_id}}`, `X-Request-ID` on every response |
 | Database | PostgreSQL 16 + pgvector 0.8.7 in Docker (`pgvector/pgvector:pg16`, port **5433**, localhost only), SQLAlchemy 2 (sync) + psycopg 3, Alembic |
-| Generation model | `gemini-3.5-flash-lite` (env `GEMINI_MODEL`). `gemini-3.8-flash` is a diagnostic candidate only (`GEMINI_CANDIDATE_MODEL`), unverified |
-| Embeddings | `gemini-embedding-2`, **768 dims** (env `GEMINI_EMBEDDING_MODEL`, `EMBEDDING_DIMENSIONS`), HNSW cosine index |
+| Generation model | `GenerationRouter`: `LLM_PROVIDER` selects Gemini (`GEMINI_MODEL`, default `gemini-3.5-flash-lite`), Groq (`GROQ_GENERATION_MODEL`) or OpenAI (`OPENAI_GENERATION_MODEL`); configured fallback uses the same interface. Cohere remains separate for embeddings |
+| Embeddings | Cohere `embed-v5.0-fast`, **768 dims** (env `COHERE_EMBEDDING_MODEL`, `COHERE_EMBEDDING_DIMENSIONS`), `search_document` / `search_query`, in `chunk_embeddings` with an HNSW cosine index. The earlier `gemini-embedding-2` vectors stay in `knowledge_chunks`, unused |
 | Parsing | PyMuPDF (PDF), BeautifulSoup + lxml (HTML) |
 | Orchestration | Plain Python services, no agent framework |
 | Tooling | `uv` (Python 3.14), pytest, ruff; npm/Vite for the frontend (M7) |
 
 **Database tables:**
-- `sources`, `knowledge_chunks` (vector(768)): the academic knowledge base.
+- `sources`, `knowledge_chunks` (text and citation fields; legacy Gemini vector(768), nullable), `chunk_embeddings` (one vector(768) per chunk and embedding model): the academic knowledge base.
 - `students`, `sessions` (`origin` = imported | live), `messages`: conversations.
 - `assessment_interactions`: the supplied student dataset, kept separate from the knowledge base and from live messages, and never embedded.
 - Level 2 tables are designed in architecture §7 but not created yet.
 
-Migrations: `0001_initial`, then `0002_source_metadata`, which adds `sources.metadata` JSONB.
+Migrations: `0001_initial`, then `0002_source_metadata`, which adds `sources.metadata` JSONB, then `0003_chunk_embeddings` (provider migration; applied to the development DB on 2026-12-07).
 
 ---
 
@@ -84,7 +84,7 @@ Migrations: `0001_initial`, then `0002_source_metadata`, which adds `sources.met
   - **ISRO (5):** PSLV, LVM3 (`GSLVmk3_CON.html`), GSLV Mk II, Chandrayaan-3 Details, and the CE20 vacuum ignition trial (dated 2025-02-08).
 - **Ingestion pipeline built:** `acquire`, then `pdf_parser` / `html_parser`, then `cleaner`, `chunker`, `embedder` and `db_loader`. Run with `scripts/ingest.py`.
 - **Ingested into the dev database:** **118 chunks** (NCERT 84, NASA 17, ISRO 17). Ingestion was re-run; unchanged chunks are neither re-embedded nor rewritten.
-- **Basic retriever:** `app/retrieval/retriever.py` does pgvector cosine top-K, filters by category or source, and refuses to mix embedding configurations.
+- **Basic retriever:** `app/retrieval/retriever.py` does pgvector cosine top-K (hybrid with full-text search since 2026-12-08), filters by category or source, and refuses to mix embedding configurations.
 
 - **Retrieval validated:**
   - `scripts/validate_retrieval.py` runs the 33 probes in `backend/evaluation/retrieval_probes.yaml` (25 answerable, 8 off-topic).
@@ -121,11 +121,39 @@ Migrations: `0001_initial`, then `0002_source_metadata`, which adds `sources.met
 - **Retrieval:** the rewrite and the student's own words are both searched (one batched embedding), each list cut at τ, then interleaved by rank. Fixes turn 4 ("Give me an ISRO example."), whose ISRO chunks (0.66–0.70) were pushed out by the rewrite's NCERT chunks (0.77).
 - **Prompt:** a "Conversation history" section (history is context, not evidence; never cite earlier turns' IDs; acknowledge topic switches; Challenge state) and a named-example rule (name a rocket/mission/organisation's example only if the evidence describes it).
 - **Tests:** 205 passed, 3 skipped; 25 in `tests/test_conversation.py`.
-- **Live (`scripts/chat_demo.py`):** five runs, reports `evaluation/results/m6_chat_demo_20261207T*.json`. Verified live: rewritten follow-ups, turn 3 vacuum/thrust evidence, mode differences, and with the final retrieval code turn 4 ISRO evidence cited. Not verified: a full run answered end to end with the final code. The last run got 503 on 20 of 21 generation requests plus one 429, which was provider availability (details in the roadmap, M6).
+- **Live (`scripts/chat_demo.py`, Gemini):** five runs, reports `evaluation/results/m6_chat_demo_20261207T*.json`. Verified live: rewritten follow-ups, turn 3 vacuum/thrust evidence, mode differences, and with the final retrieval code turn 4 ISRO evidence cited. Not verified: a full run answered end to end with the final code. The last run got 503 on 20 of 21 generation requests plus one 429, which was provider availability (details in the roadmap, M6).
+
+### Provider migration (Gemini → Groq + Cohere; OpenAI fallback added 2026-12-08) ◐ (branch `migrate/cohere-groq`, uncommitted)
+
+- **Why:** owner's migration brief, 2026-12-07 (decisions D16–D20 in `docs/architect-review/DECISION_LOG.md`).
+- **Generation:** `services/generation_router.py` routes Groq `openai/gpt-oss-120b` to OpenAI `gpt-6-luna` after transient failure; each uses `httpx`, strict `json_schema`, bounded provider-specific retries and cooldowns. One repair is attempted before switching providers. Prompts, modes, the τ gate and citation checks are unchanged.
+- **Embeddings:** `ingestion/embedder.py`, Cohere `embed-v5.0-fast`, 768 dims, `search_document` for chunks (same `title: … | text: …` text as before), `search_query` for questions (the Gemini query prefix is gone), `truncate=NONE`, batches of 96, L2-normalised, cache keyed by model, dimension, input type and text.
+- **Retries:** `services/provider_http.py` is the one retry layer for both providers (httpx; `google-genai` removed): bounded attempts, backoff with jitter, 429 waits for `retry-after` up to 10 s, deadline-aware; auth / 404 / 400 never retried. Breaker and request deadline as before.
+- **Storage:** migration `0003_chunk_embeddings`; `scripts/reembed.py` re-embeds the stored chunks (no re-parsing), validates every vector before one transaction, and verifies count, dimension and content hashes. Retrieval reads only the configured model's rows and refuses when they are missing, of the wrong dimension or incomplete.
+- **Tests:** provider routing and OpenAI client tests are mocked (`tests/fakes.py`: MockGroq, MockOpenAI, MockCohere). The live OpenAI smoke check currently returns `401 expired_secret_key`; replace the key in `backend/.env` to verify the real fallback.
+- **Live:** Groq live check (`groq_live_check_20261207T184932Z.json`; evidence = 3 stored chunks chosen by fixed text match, because retrieval needs Cohere): model listed; Learn, Challenge and Research each returned schema-valid strict JSON (`answered`, 2.3–2.5 s, one attempt), Challenge withheld the answer (`awaiting_student_attempt=true`, hint 1), every citation resolved to a stored chunk; the rewriter turned "How can it work without air?" into "rocket propulsion without air". The key's tier allows **8,000 tokens per minute**; one answer uses about 3,300–3,700 tokens, so a second answer within a minute got 429 with `retry-after` 19–22 s, above `GROQ_RATE_LIMIT_MAX_WAIT_S` (10 s), and failed at once as `rate_limited` (`groq_live_check_20261207T184634Z.json`). GPT-OSS's `【E1】` / `[[E1]]` citation markers are now normalised before the citation check.
+- **Full live verification (both keys, 2026-12-07):** migration 0003 applied; 118/118 chunks re-embedded and verified, `knowledge_chunks` unchanged (row digest); baseline recall@5 1.0 (hit@1 0.92 vs Gemini 1.0); τ re-derived as **0.30** (Cohere scores are lower and answerable/off-topic overlap by 0.001); full M6 rocket chain answered with ISRO evidence cited at turn 4; Challenge withholds, Research answers. Open: the "bus stops suddenly" inertia question finds no inertia chunk (probe P28, recall over 28 probes 0.964); one intermittent Groq 400 in Learn mode; Groq 8,000 tokens/min. Details in the roadmap.
+- **Note:** the 118 chunks are the whole curated corpus (NCERT + NASA + ISRO), not NCERT only.
+- **Post-migration fixes (2026-12-08; decisions D22–D26 in `DECISION_LOG.md`):**
+  - *Hybrid retrieval* (`retrieval/retriever.py`): per query, cosine top-20 + PostgreSQL full-text top-20 (tsvector computed per query, no index, no migration), weighted RRF (k 60, vector 1.0, FTS 0.3); τ = 0.30 still gates on cosine; original and rewritten queries interleaved and de-duplicated as before. All `RETRIEVAL_*` settings in `.env.example`.
+  - *Concept query* (`services/query_expander.py`, `prompts/query_expand.md`): when the student's own words score below 0.45 and no conversation rewrite formed the query, one Groq call names the textbook concepts (`{in_scope, query}`); out-of-scope questions add nothing. Fixes P28 (bus inertia) without lowering τ.
+  - *Groq 400*: confirmed live as `invalid_request_error` / `json_validate_failed` (strict-schema validation of the model's output). Gets exactly one repair (from `failed_generation`, or a regeneration when it is empty), deadline-checked; every other 400 is still never retried. Safe error bodies (code, type, param, redacted message) are recorded per attempt; key formats and the organisation ID are redacted.
+  - *429*: a retry-after above 10 s starts a cooldown on the shared Groq client; later calls wait only if the rest fits 10 s and the deadline, otherwise fail `rate_limited` without sending a request. Rate-limit headers and waits recorded per attempt.
+  - *`[claim: …]` leaks*: removed from every student-facing field with a warning; the prompt says the claim belongs only in `citations`. Spaced markers `[ E1 ]` normalised.
+  - *Retrieval (28 answerable + 5 off-topic probes, evidence as served):* cosine only recall@5 0.964 / MRR 0.929 / P@5 0.629; hybrid + concept query recall@5 **1.000** / hit@1 0.964 / MRR 0.982 / P@5 0.621 (`retrieval_evidence_20261208T020306Z`). All off-topic probes `out_of_scope`; O05 (Ohm's law) still passes τ at 0.308.
+  - *Live 2026-12-08:* P28 bus inertia, a bus-start variant (400 `json_validate_failed` → repaired), Newton 3, rocket in vacuum, ISRO (Research) and distance answered with resolving citations; the P02, Ohm's-law, bus Challenge/Research answers and the M6 chain were not run (Groq daily token limit). Details in the roadmap.
+  - *Groq limit found:* besides 8,000 tokens/min, the on_demand tier has **200,000 tokens/day** (not in the response headers); a day of live testing hit it (429, retry-after up to ~30 min).
 
 ---
 
 ## 4. Pending tasks
+
+### Finish the provider migration
+- Owner review of the 2026-12-08 fixes (hybrid retrieval + concept query, schema-rejection repair, 429 cooldown, claim stripping).
+- Decide how to live with Groq's limits (8,000 tokens/min and 200,000 tokens/day on the on_demand tier): paid tier, or accept `rate_limited` replies under load. Live evaluation runs need pacing.
+- O05 (Ohm's law) passes τ on cosine (0.308); the model answers `insufficient_evidence`. A server-side scope check could use the concept query's `in_scope=false`, not done.
+- Owner approval of τ = 0.30.
+- Owner review, then commits on `migrate/cohere-groq` (not pushed). Removing the legacy Gemini vectors needs its own migration and owner approval, after the Cohere retrieval is validated.
 
 ### Close M6
 - Owner review of the M6 changes, then commits on `m6/multi-turn` (not pushed).
@@ -138,7 +166,6 @@ Migrations: `0001_initial`, then `0002_source_metadata`, which adds `sources.met
   - The named-example rule is a prompt rule only; the server checks citation IDs, not whether the evidence supports each claim.
   - `session_closed` (409) has no test, and no endpoint closes a session yet.
   - `scripts.chat_demo` leaves its live sessions ("M6 demo: …") in the development database.
-- Re-test `gemini-3.8-flash` later with `scripts.diagnose_gemini`.
 
 ### Later milestones
 - **M7 — React + TypeScript frontend** following `docs/assessment/03_Frontend_Reference.png`. The Level 2 panel shows "not enabled".
@@ -172,10 +199,14 @@ Migrations: `0001_initial`, then `0002_source_metadata`, which adds `sources.met
 | D18 | The model's output schema uses only required plain fields; an empty string means "none". | This is the simplest structured-output subset. Pydantic converts empty strings back to `None`. |
 | D19 | The server, not the model, enforces grounding: no evidence ≥ τ means `answered` becomes `insufficient_evidence`, and citations and inline `[E#]` markers in every displayed field are checked against this request's evidence map. | "Never fabricate citations". A real run showed the model citing an ID in the real-world-connection field only. |
 | D21 | Embedding calls: the embedder's loop is the only retry layer (the SDK adds none, verified), classified like generation errors; a per-process circuit breaker; one `TUTOR_REQUEST_DEADLINE_S` budget (90 s) for each answer. | Removes the unbounded ~4-minute embedding worst case; a down API fails fast with a clear category. Model and vectors unchanged. |
-| D22 | Multi-provider generation failover (Groq / GPT-OSS) deferred by the owner (2026-12-07). | Keep the Gemini-only architecture for now; the review is in the session record. |
+| D22 | Multi-provider generation failover was deferred by the owner (2026-12-07). | Reopened by D29 to add OpenAI as the secondary provider. |
 | D23 | M6 idempotency: student message committed first, row locked for the turn, final replies replayed, failed replies updated in place. | A failure never loses input, a resend never duplicates, two concurrent requests never generate twice. |
 | D24 | M6 retrieval searches the rewrite and the student's own words and interleaves them by rank (each cut at τ). | Measured live: a score-ranked merge let the rewrite's topic push out what the message names (ISRO). τ, model and vectors unchanged. |
 | D25 | Failed replies are excluded from history. | A retry never sees its own failed attempt; the cost is lost context for a follow-up after a failure. |
+| D26 | (2026-12-07, owner's migration brief) Generation on Groq `openai/gpt-oss-120b`, embeddings on Cohere `embed-v5.0-fast` (768 dims). Cohere vectors in a new `chunk_embeddings` table, Gemini vectors kept untouched until the Cohere retrieval is validated. One own httpx retry layer. Supersedes D4, D5, D17, D20, D21's SDK details. | Owner decision. Reversible: the old vectors stay, the migration has a tested downgrade. τ = 0.67 is provisional until re-derived on the new vectors. |
+| D27 | (2026-12-08) Hybrid retrieval (cosine + full-text, weighted RRF) plus a concept query for weak first-turn questions; τ unchanged. Log D22–D23. | Fixes everyday-wording recall (P28) without lowering τ or re-embedding; P@5 trade-off measured. |
+| D28 | (2026-12-08) Groq `json_validate_failed` 400 gets one repair; other 400s never retried. 429 cooldown on the shared client. `[claim: …]` stripped. Log D24–D26. | Cause confirmed live; bounded calls; no doomed requests during a long rate limit. |
+| D29 | (2026-12-08) Groq remains primary; OpenAI `gpt-6-luna` is configurable secondary. Transient failover, provider-specific cooldowns, one repair then one alternate-provider attempt. | Uses existing `httpx` infrastructure and preserves Cohere embeddings, retrieval, prompts, modes and citations. |
 | D12 | Provider errors return HTTP 200 with `status="provider_error"` and a retry option, distinct from `insufficient_evidence` (planned for M5/M6). | The brief asks for these to be distinguished. |
 
 **Operational notes:**
@@ -204,8 +235,8 @@ biki Academic AI/
 │   ├── API_DOCUMENTATION.md           EMPTY: M9
 │   └── architect-review/              reviewer's log (MILESTONE_REVIEWS.md still says M2 "rejected"; stale)
 └── backend/
-    ├── .env (git-ignored: GEMINI_API_KEY), .env.example, pyproject.toml, uv.lock, alembic.ini
-    ├── alembic/versions/0001_initial_schema.py, 0002_source_metadata.py
+    ├── .env (git-ignored: GROQ_API_KEY, COHERE_API_KEY), .env.example, pyproject.toml, uv.lock, alembic.ini
+    ├── alembic/versions/0001_initial_schema.py, 0002_source_metadata.py, 0003_chunk_embeddings.py
     ├── app/
     │   ├── main.py                    app factory, request-ID middleware, routers
     │   ├── api/                       health.py, students.py, sessions.py, errors.py
@@ -214,39 +245,41 @@ biki Academic AI/
     │   ├── models/                    assessment.py, conversation.py, knowledge.py, base.py
     │   ├── schemas/                   health.py, sessions.py, student_interaction.py
     │   ├── services/session_service.py   ownership checks, live sessions, timelines, get_writable_session
-    │   ├── services/gemini_client.py, prompt_builder.py, response_validator.py, citation_validator.py, tutor_service.py
+    │   ├── services/provider_http.py, groq_client.py, model_check.py, prompt_builder.py, response_validator.py, citation_validator.py, tutor_service.py, query_expander.py (concept query)
     │   ├── schemas/tutor.py           model output schema, TutorAnswer, diagnostics
     │   ├── ingestion/
     │   │   ├── sources_manifest.yaml  the 12 curated sources (committed provenance)
     │   │   ├── manifest.py, acquire.py, pdf_parser.py, html_parser.py, cleaner.py, units.py
     │   │   ├── chunker.py, embedder.py, db_loader.py, pipeline.py
     │   │   └── student_dataset_loader.py, student_dataset_importer.py
-    │   ├── retrieval/retriever.py     pgvector search with citation fields (M5 applies τ and mode filters)
-    │   └── prompts/                   base_system.md, mode_learn/challenge/research.md, format_repair.md
+    │   ├── retrieval/retriever.py     cosine + full-text search fused by RRF, τ gate, interleaving (select_evidence)
+    │   └── prompts/                   base_system.md, mode_learn/challenge/research.md, format_repair.md, query_rewrite.md, query_expand.md
     ├── scripts/
-    │   ├── check_gemini.py, validate_student_dataset.py, import_student_dataset.py
-    │   └── acquire_sources.py, ingest.py, validate_retrieval.py, write_source_inventory.py
+    │   ├── check_providers.py, validate_student_dataset.py, import_student_dataset.py
+    │   └── acquire_sources.py, ingest.py, reembed.py, validate_retrieval.py, write_source_inventory.py, ask.py, chat_demo.py
     ├── evaluation/                    retrieval_probes.yaml, results/ (JSON reports); M8 benchmark later
-    └── tests/                         conftest.py (isolated <db>_test database), fakes.py (fake Gemini client),
-                                       health, config, migrations, gemini check, student dataset, import,
-                                       sessions API, ingestion, knowledge store
+    └── tests/                         conftest.py (isolated <db>_test database), fakes.py (MockGroq, MockCohere),
+                                       health, config, migrations, provider scripts, student dataset, import,
+                                       sessions API, ingestion, knowledge store, tutor, groq client,
+                                       embedding reliability, conversation, hybrid retrieval; live/ (opt-in)
 ```
 
 ## 7. Commands (from `backend/`, with Docker running)
 
 ```bash
 uv sync
-uv run alembic upgrade head                        # -> 0002_source_metadata
+uv run alembic upgrade head                        # -> 0003_chunk_embeddings
 uv run python -m scripts.validate_student_dataset
 uv run python -m scripts.import_student_dataset
-uv run python -m scripts.check_gemini              # needs GEMINI_API_KEY in backend/.env
+uv run python -m scripts.check_providers           # needs GROQ_API_KEY and COHERE_API_KEY in backend/.env
 uv run python -m scripts.acquire_sources           # downloads the 12 manifest sources
 uv run python -m scripts.ingest --dry-run          # parse + chunk only -> data/processed/chunks.jsonl
-uv run python -m scripts.ingest                    # embed + load (re-run if a 429 interrupts)
+uv run python -m scripts.ingest                    # embed (Cohere) + load (re-run if a 429 interrupts)
+uv run python -m scripts.reembed                   # existing DB: Cohere vectors for the stored chunks (--dry-run first)
 uv run python -m scripts.validate_retrieval        # recall@5 / tau on the probes (--sweep 300 400 500)
 uv run python -m scripts.write_source_inventory    # regenerate docs/SOURCE_INVENTORY.md
-uv run python -m scripts.ask "question" --mode learn   # one grounded answer (real Gemini)
-uv run python -m scripts.chat_demo --pause-s 3     # M6 rocket chain + three modes (real Gemini, creates live sessions)
+uv run python -m scripts.ask "question" --mode learn   # one grounded answer (real Groq + Cohere)
+uv run python -m scripts.chat_demo --pause-s 3     # M6 rocket chain + three modes (real models, creates live sessions)
 uv run uvicorn app.main:app --reload --host 127.0.0.1 --port 8000   # Swagger at /docs
 uv run pytest -q && uv run ruff check .
 ```
@@ -254,6 +287,7 @@ uv run pytest -q && uv run ruff check .
 ## 8. Git state at this snapshot
 
 - `master`: M1–M5, latest `ded939f` (M5 fast-forwarded). Not pushed.
-- `m6/multi-turn`: current branch, M6 in `88f74ee` (code + tests), `4544a71` (demo + reports) and the following docs commit. Not merged, not pushed.
+- `m6/multi-turn`: M6 in `88f74ee` (code + tests), `4544a71` (demo + reports), `f402995` (docs). Not merged, not pushed.
+- `migrate/cohere-groq`: current branch, from `f402995`; the provider migration is uncommitted (awaiting owner review). Not pushed.
 - `m3/student-dataset`, `m4/academic-ingestion`, `m5/rag-gemini`: merged; can be deleted.
-- The dev database is at `0002_source_metadata` with 118 chunks (M6 adds no migration). It also holds the live sessions created by `scripts.chat_demo`.
+- The dev database is at `0003_chunk_embeddings`: 118 chunks, 118 Cohere vectors in `chunk_embeddings`, the 118 Gemini vectors kept in `knowledge_chunks`. It also holds the live sessions created by `scripts.chat_demo` (M6 and migration runs). It also holds the live sessions created by `scripts.chat_demo`.

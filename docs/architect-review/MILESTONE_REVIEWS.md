@@ -12,9 +12,25 @@ architect review entries below. The original M2 rejection is kept as history.
 |---|---|
 | Completed | M1; M2 (re-submitted, `7dde7e4`..`b0df92c`); M3 (`a165188`..`3d27696`); M4 (`166cc2e`..`8d21be7`); M5 (`77f24a8`..`ded939f`, fast-forwarded into `master`) |
 | `master` | `ded939f` (M5 closed), not pushed |
-| `m6/multi-turn` | M6: `88f74ee` (code + tests), `4544a71` (demo + reports), docs commit; not merged, not pushed |
-| Tests | 205 passed, 3 skipped (opt-in live suite) |
-| Open, non-blocking | `gemini-3.8-flash` unverified; embedding is a single point of failure; M6 live chain not yet answered end-to-end with the final code (provider 503s) |
+| `m6/multi-turn` | M6: `88f74ee` (code + tests), `4544a71` (demo + reports), `f402995` (docs); not merged, not pushed |
+| `migrate/cohere-groq` | Provider migration (Gemini → Groq + Cohere) on top of `f402995`; uncommitted, awaiting owner review |
+| Tests | 223 passed, 3 skipped (opt-in live suite), on `migrate/cohere-groq` |
+| Open | Provider migration verified live; open: P28 scenario-wording recall on Cohere, Groq tier 8,000 tokens/min, intermittent Groq 400; τ provisional; M6 live chain not yet answered end-to-end with the final code. Embedding remains a single point of failure (now Cohere) |
+
+## Provider migration (Gemini → Groq + Cohere) — VERIFIED LIVE WITH OPEN ISSUES (implementer record, 2026-12-07)
+
+| Brief requirement | Status | Evidence |
+|---|---|---|
+| Cohere `embed-v5.0-fast`, 768 dims, `search_document` / `search_query` | VERIFIED (live) | `provider_check_20261207T190137Z` (model supports embed, 768-dim vectors for both input types); mocked request-body tests |
+| Groq `openai/gpt-oss-120b`, structured output, tutor schema kept | VERIFIED (live, fixed evidence) | `evaluation/results/groq_live_check_20261207T184932Z.json`: three modes schema-valid, citations resolve to stored chunks, Challenge withholds; rewrite live. Mocked: `tests/test_groq_client.py`, `tests/test_tutor.py` |
+| Citation validation preserved on the new model | VERIFIED (mocked), found live | GPT-OSS writes `【E1】` / `[[E1]]`; normalised before the check (`test_gpt_oss_citation_marker_variants_are_normalised_and_checked`) |
+| Re-embed all 118 chunks, no chunk changed, Gemini vectors kept until validation | VERIFIED (live) | `reembed_20261207T190159Z`: 118/118, 768 dims, hashes match, 118 Gemini vectors kept; full-row digest of `knowledge_chunks` identical before and after |
+| Safe, reversible schema change | VERIFIED (test DB) | `0003_chunk_embeddings` upgrade → downgrade → upgrade in `tests/test_migrations.py`; models match migrations |
+| Retries, 429 / retry-after, timeouts, deadline, `provider_error` format | VERIFIED (mocked) | `tests/test_groq_client.py`, `tests/test_embedding_reliability.py`, `tests/test_tutor.py` |
+| M6 behaviour (rewrite, dual query, interleave, history, idempotency) | VERIFIED (mocked model, real DB) | `tests/test_conversation.py` unchanged in substance, run on the new clients |
+| τ re-evaluated; retrieval compared with Gemini | VERIFIED, with a regression | Baseline probes: recall@5 1.000 (= Gemini), hit@1 0.920 (1.000). τ = 0.30; groups not separable. P28 ("bus stops suddenly") missed on Cohere, answered on Gemini |
+| Live M6 chain with retrieval, end to end | VERIFIED (live) | `m6_chat_demo_20261207T191311Z`: 4/4 chain turns answered, rewrites, NASA vacuum evidence, ISRO evidence cited. Three modes on P13 (`cohere_groq_modes_20261207T191537Z`): Challenge withholds, Research answers; Learn hit an intermittent Groq 400 (re-run answered). `tests/live`: 3 passed |
+| Live 429 handling | VERIFIED (live) | 429 `tokens` with `retry-after` 19–22 s and the `x-ratelimit-*` headers recorded; failed at once as `rate_limited` (`groq_live_check_20261207T184634Z.json`) |
 
 ## M6 — Multi-turn engine & modes — IMPLEMENTED, NOT CLOSED (implementer record, 2026-12-07)
 

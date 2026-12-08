@@ -15,15 +15,15 @@ Status: Milestone 1 design. Sections marked *(L2)* are designed now and built af
 | Layer | Choice | Why |
 |---|---|---|
 | API | FastAPI + Uvicorn, Pydantic v2 | Preferred by the brief; typed request/response schemas generate the OpenAPI docs the README must reference |
-| DB access | SQLAlchemy 2 (sync) + psycopg 3, Alembic | Sync keeps the code simple. Gemini calls dominate latency, and FastAPI runs sync endpoints in a threadpool |
+| DB access | SQLAlchemy 2 (sync) + psycopg 3, Alembic | Sync keeps the code simple. Model calls dominate latency, and FastAPI runs sync endpoints in a threadpool |
 | Vector store | PostgreSQL 16 + pgvector (Docker image `pgvector/pgvector:pg16`) | One store for vectors, metadata and conversations. Metadata filters are plain SQL `WHERE` clauses. Maps 1:1 to Cloud SQL |
-| LLM | Gemini via `google-genai`. `GEMINI_MODEL=gemini-3.5-flash-lite` (revised 2026-12-07: the only model with successful live runs). `gemini-3.8-flash` is kept as `GEMINI_CANDIDATE_MODEL` for diagnostics only and is unverified (503/504 on every live request). The M6 query rewriter uses the same model unless configured otherwise | Env-configured and verified at startup with `models.get`. Bounded SDK retries, a per-request deadline and a circuit breaker on embeddings (see README "Model and retries"). Multi-provider failover was reviewed and deferred by the owner |
-| Embeddings | `gemini-embedding-2`, `output_dimensionality=768` | Recommended current model. 768 dims keep the HNSW index small with little quality loss, and the vector gets L2-normalised before storage. Uses document/query **text prefixes** (the model rejects `task_type`) |
+| LLM | `GenerationRouter`: selected by `LLM_PROVIDER`; Gemini uses Google's official `google-genai` SDK with structured JSON output, Groq and OpenAI use strict `json_schema` Chat Completions. Cohere remains the separate embedding provider | Bounded retries and configured transient failover share the tutor deadline. One schema/output repair is attempted; if it fails, the alternate provider gets one attempt. Diagnostics show the provider and model version actually used |
+| Embeddings | Cohere `embed-v5.0-fast`, `output_dimension=768`, `input_type` `search_document` for chunks and `search_query` for questions (revised 2026-12-07; before: `gemini-embedding-2` with text prefixes) | 768 dims fit the existing `vector(768)` column and HNSW index; vectors are L2-normalised before storage. `truncate=NONE` so no text is cut silently. Vectors live in `chunk_embeddings`, one row per chunk and model |
 | Parsing | PyMuPDF (PDF), BeautifulSoup4 + lxml (HTML) | Required by the brief; PyMuPDF keeps page numbers for citations |
 | Frontend | React + TypeScript + Vite (versions from the current `create-vite` template, recorded in M7), plain CSS, `fetch` | Required. No UI kit or state library needed at this size |
 | Tooling | `uv` (Python 3.14 pinned, see ASSESSMENT_ANALYSIS D8), npm, Docker Compose, pytest, Vitest | Reproducible local setup |
 
-The embedding model and dimension are stored per chunk (`embedding_model`, `embedding_dim`). Retrieval refuses to run if the query embedding config doesn't match the stored config, so a model change forces re-ingestion instead of silently mixing vector spaces.
+The embedding model and dimension are stored with every vector (`chunk_embeddings.embedding_model`, `embedding_dim`; migration `0003_chunk_embeddings`). Retrieval searches only the rows of the configured model and refuses to run when that model has no vectors, vectors of another dimension, or fewer vectors than chunks, so a model change forces re-embedding (`scripts.reembed`) instead of silently mixing vector spaces. The pre-migration `gemini-embedding-2` vectors remain in `knowledge_chunks.embedding` (now nullable), unchanged and never searched.
 
 ## 3. Component view
 
@@ -40,7 +40,14 @@ flowchart LR
     QR[QueryRewriter]
     RS[Retriever]
     PB[PromptBuilder + prompts/]
-    LLM[GeminiClient]
+    LLM[GenerationRouter]
+    GEMINI[GeminiClient]
+    GROQ[GroqClient]
+    OPENAI[OpenAIClient]
+    LLM --> GEMINI
+    LLM --> GROQ
+    LLM --> OPENAI
+    EMBQ[CohereEmbedder]
     RV[ResponseValidator + CitationValidator]
     ST[Students/Sessions repos]
   end
@@ -49,14 +56,21 @@ flowchart LR
     DS[student_dataset_loader]
   end
   DB[(PostgreSQL + pgvector)]
-  G[[Gemini API]]
+  GG[[Gemini API]]
+  G[[Groq API]]
+  O[[OpenAI API]]
+  CO[[Cohere API]]
 
   UI --> API -->|JSON/HTTP| R --> CS
   CS --> HS --> DB
   CS --> QR --> LLM
   CS --> RS --> DB
-  RS --> LLM
-  CS --> PB --> LLM --> G
+  RS --> EMBQ --> CO
+  EMB --> CO
+  CS --> PB --> LLM
+  GEMINI --> GG
+  GROQ --> G
+  OPENAI --> O
   CS --> RV
   CS --> DB
   LOAD --> DB
@@ -86,14 +100,39 @@ flowchart LR
    embedded (one batched request) and searched; each list is cut at τ and the two are interleaved by rank
    (duplicates skipped) up to K. A plain top-K by score let the rewrite's topic push out what the message
    itself names (measured live: "Give me an ISRO example." lost all five ISRO chunks).
+   *Hybrid retrieval (2026-12-08):* each query is searched twice: cosine top-20 (pgvector) and PostgreSQL full-text
+   search top-20 (to_tsvector('english') over section title + text, computed per query: no new column, index or
+   migration; the student's words become an OR query of their lexemes, each a quoted literal). The two lists are
+   fused by weighted reciprocal rank, score = Σ w/(60 + rank), w = 1.0 vector / 0.3 full-text (RETRIEVAL_*).
+   Every candidate keeps its cosine similarity (computed for full-text-only hits), and τ = 0.30 is applied to it,
+   per query, before the interleave above: full-text search can reorder evidence but can never admit a chunk
+   the cosine gate refuses (Ohm's law matches "law" in the Newton passages and is still refused).
+   *Concept query (2026-12-08):* when the student's own words score below RETRIEVAL_EXPANSION_BELOW (0.45) and no
+   rewrite formed the query (first or self-contained message), one small Groq call (app/prompts/query_expand.md,
+   strict JSON {in_scope, query}, 1 attempt within REWRITE_BUDGET_S) names the textbook concepts behind an
+   everyday question ("passengers lurch forward when the bus stops" → "inertia Newton's first law …"); the concept
+   query is embedded and searched like the others and interleaved after the student's words. in_scope=false
+   (Ohm's law, biology, …) adds nothing. A failure only means no concept query (warning expansion_failed).
+   It changes which stored chunks are searched, never the evidence text, the citations or the question answered.
 7. Decide grounding state: ≥1 chunk above τ → grounded; none → the model is told evidence is missing
    and must ask to clarify or state the limitation (status=insufficient_evidence / out_of_scope).
 8. PromptBuilder: system prompt (mode template + rules) | delimited evidence blocks [E1..E5] | conversation history | user turn.
-9. GeminiClient.generate (JSON mode, response_json_schema=TutorLLMOutput, timeout 30s, max_output_tokens cap,
-   1 retry only on transient 429/5xx with backoff).
+9. GenerationRouter.generate_json (strict json_schema = TutorLLMOutput, max_completion_tokens cap,
+   provider-specific retries and cooldowns within the request deadline; transient primary failures use fallback).
+   *429 (2026-12-08):* a retry-after above GROQ_RATE_LIMIT_MAX_WAIT_S ends the call and starts a cooldown on the
+   shared client; until it ends, the next call (answer after a rate-limited rewrite or concept query, or the next
+   message) waits only if the rest fits the maximum wait and the deadline, otherwise fails as rate_limited with no
+   request sent (warning generation_not_sent). Every attempt records its wait (waited_s), the x-ratelimit-* headers
+   of the response and, for an error, the safe fields of the error body (type, code, param, redacted message).
 10. ResponseValidator: parse JSON → Pydantic. On failure: ONE format-repair call. Still invalid → status=invalid_output.
+    *Schema rejection (2026-12-08):* Groq answers HTTP 400 code json_validate_failed when the model's own output
+    fails the strict schema. That one code (no other 400) gets the single repair: the rejected failed_generation
+    goes through the format-repair prompt, or the prompt is sent once more when Groq returned none; only if the
+    deadline still allows an attempt. A second rejection, or repaired output that still fails, is invalid_output.
 11. CitationValidator: every cited label must be in the E-map for THIS request; unknown labels are stripped
     and added to warnings; an answer that claims grounding with zero valid citations is downgraded to a warning state.
+    *As built:* marker variants (【E1】, [[E1]]) are normalised first, and "[claim: …]" annotations (the citation's
+    claim copied into the text) are removed from every student-facing field, clarification question included.
 12. Persist tutor message (answer, citations, diagnostics JSONB); mark the student message complete.
     *As built (M6):* the student message is committed in step 3 and its row is then locked
     (SELECT … FOR UPDATE NOWAIT) until step 12, so a concurrent request with the same client_message_id gets
@@ -161,10 +200,16 @@ Templates are versioned files loaded at startup. The prompt version hash is reco
                  "published":"2026","claim":"…"}],
   "evidence": [{"chunk_id":"…","source_id":"…","category":"…","score":0.82,"excerpt":"first 300 chars","cited":true}],
   "diagnostics": {
-    "request_id":"…","model_requested":"gemini-3.5-flash-lite","model_used":"gemini-3.5-flash-lite","rewrite_model_id":"…","embedding_model":"gemini-embedding-2",
+    "request_id":"…","model_requested":"openai/gpt-oss-120b","model_used":"openai/gpt-oss-120b","model_version":"fp_…","request_id":"req_…","embedding_model":"embed-v5.0-fast",
     "latency_ms":{"total":2310,"rewrite":310,"embedding":120,"retrieval":18,"generation":1800},
     "tokens":{"input":2140,"output":380,"rewrite_input":160,"rewrite_output":24},   // null when SDK omits
-    "retrieval":{"top_k":5,"threshold":0.55,"rewritten_query":"…","candidates":5,"kept":3},
+    "retrieval":{"top_k":5,"threshold":0.30,"query":"…","queries":["…"],"method":"hybrid","candidates":24,
+                 "fts_candidates":17,"gated_out":19,"kept":5,"grounded":true,
+                 "expansion":{"method":"expanded","query":"inertia Newton's first law …","best_score_before":0.276,"…":"…"},
+                 "chunks":[{"chunk_id":"…","cosine":0.62,"query":1,"vector_rank":1,"fts_rank":3,"rrf":0.026}]},
+    "attempt_log":[{"status":400,"waited_s":null,"rate_limit":{"x-ratelimit-remaining-tokens":"…"},
+                    "error_body":{"type":"invalid_request_error","code":"json_validate_failed","message":"…"}}],
+    "error_code":"json_validate_failed","retry_wait_s":0.0,
     "prompt_version":"sha256:…","repair_attempted":false,"retries":0,"warnings":[]
   }
 }
@@ -177,6 +222,7 @@ The Pydantic models live in `backend/app/schemas/` and the TypeScript interfaces
 ```mermaid
 erDiagram
   sources ||--o{ knowledge_chunks : contains
+  knowledge_chunks ||--o{ chunk_embeddings : "embedded as"
   students ||--o{ sessions : owns
   sessions ||--o{ messages : has
   sessions ||--o{ assessment_interactions : "imported history"
@@ -186,7 +232,8 @@ erDiagram
 | Table | Key columns | Notes |
 |---|---|---|
 | `sources` | `source_id` PK (e.g. `NCERT-9SCI-2026-CH06`), title, publisher, edition, publication_date, chapter, url, access_date, category (`ncert_textbook` \| `curriculum` \| `supplementary_nasa` \| `supplementary_isro` \| …), license_note, sha256, curriculum_topic | One row per document |
-| `knowledge_chunks` | `chunk_id` PK (deterministic: `{source}-{section}-{seq}`), source_id FK, text, chapter, section, section_title, page_start, page_end, token_count, `embedding vector(768)`, embedding_model, embedding_dim, metadata JSONB, content_hash | HNSW index `vector_cosine_ops`; btree on source_id; deterministic IDs + hash = idempotent re-ingestion |
+| `knowledge_chunks` | `chunk_id` PK (deterministic: `{source}-{section}-{seq}`), source_id FK, text, chapter, section, section_title, page_start, page_end, token_count, legacy `embedding vector(768)` / embedding_model / embedding_dim (Gemini, nullable since 0003, not searched), metadata JSONB, content_hash | legacy HNSW index kept with the Gemini vectors; btree on source_id; deterministic IDs + hash = idempotent re-ingestion |
+| `chunk_embeddings` | PK (`chunk_id` FK → knowledge_chunks ON DELETE CASCADE, `embedding_model`), `embedding_dim` (CHECK = 768), `embedding vector(768)`, `content_hash` (of the chunk text embedded), created_at | HNSW index `vector_cosine_ops`; btree on embedding_model. Retrieval joins on the configured model |
 | `students` | `student_id` PK, grade, display_name, is_synthetic | 5 rows from the dataset |
 | `sessions` | `session_id` PK, student_id FK, origin (`imported` \| `live`), topic, created_at, last_activity_at, status (`active` \| `closed` \| `read_only`), parent_session_id (nullable) | Imported = `STU_00x_S0y`; live = `{student_id}_L{yyyymmddHHMMSS}{4hex}` |
 | `messages` | `message_id` UUID PK, session_id FK, role (`student` \| `tutor`), content, mode, status, client_message_id (unique per session), citations JSONB, diagnostics JSONB, created_at | Index `(session_id, created_at)` |
@@ -258,11 +305,11 @@ The default selection is STU_003 / Session 02 to match the reference.
 
 ## 11. Reliability, security, observability
 
-- **Bounds:** input ≤ 2000 chars; history ≤ 8 messages, older tutor turns ≤ 300 chars; `max_output_tokens` cap; per-attempt timeout (`GEMINI_TIMEOUT_S=20`); generation ≤ `GEMINI_MAX_ATTEMPTS` (3) attempts per call, rewrite 1 attempt, 1 format repair; one request deadline (90 s) over all of them (revised in M5/M6).
-- **Secrets:** `GEMINI_API_KEY` is read only by the backend from `.env` (gitignored), never logged, never sent to the frontend. `/health` reports only `key_configured: true/false`.
+- **Bounds:** input ≤ 2000 chars; history ≤ 8 messages, older tutor turns ≤ 300 chars; output-token cap; per-attempt timeouts and provider-specific bounded retries; rewrite 1 attempt, 1 format repair; one request deadline (90 s) over all of them (revised in M5/M6).
+- **Secrets:** `GEMINI_API_KEY`, `GROQ_API_KEY`, `OPENAI_API_KEY` and `COHERE_API_KEY` are read only by the backend from environment files, never logged or sent to the frontend. Startup diagnostics report only whether keys are configured.
 - **Isolation:** all session reads are keyed by `session_id` + ownership check against `student_id`; the live-session ID scheme can't collide with imported IDs.
 - **Logging:** JSON logs (stdlib `logging` + a JSON formatter) carrying `request_id, student_id, session_id, mode, model_id, top_k, threshold, chunk_ids, scores, latency_ms, tokens, status, error_type, retry/repair attempts`. No message content at INFO.
-- **Testing seams:** `GeminiClient` and `Embedder` are protocols, so unit and failure-path tests (timeout, invalid JSON, bad citation, empty retrieval, injection) use fakes. Evaluation runs are always real-model runs and are labelled as such.
+- **Testing seams:** Provider adapters accept injected clients/transports so unit and failure-path tests run offline with scripted responses. Evaluation runs are always real-model runs and are labelled as such.
 
 ## 12. Evaluation design (`backend/evaluation/`)
 
@@ -278,11 +325,11 @@ The default selection is STU_003 / Session 02 to match the reference.
 | Local | GCP |
 |---|---|
 | Postgres + pgvector (Docker) | Cloud SQL for PostgreSQL with pgvector (same schema/migrations); Vertex AI Vector Search only if corpus grows large |
-| Gemini API key | Vertex AI Gemini (`genai.Client(vertexai=True, project, location)`); same SDK, env switch |
+| Groq and Cohere API keys | Keys in Secret Manager, injected into Cloud Run; both providers stay external APIs (no Vertex equivalent for these models) |
 | FastAPI via Uvicorn | Cloud Run container (backend Dockerfile) |
 | React dev server | Static build on Cloud Storage + Cloud CDN, or served from Cloud Run |
 | `data/raw` files | Cloud Storage bucket (ingestion job reads `gs://`) |
-| `.env` secrets | Secret Manager + service-account IAM (no API keys with Vertex) |
+| `.env` secrets | Secret Manager + service-account IAM |
 
 **pgvector extension on Cloud SQL (to verify against current Cloud SQL docs in Milestone 9).**
 - The baseline migration `0001_initial` runs `CREATE EXTENSION IF NOT EXISTS vector`. Locally this works because the Docker `POSTGRES_USER` is a superuser.

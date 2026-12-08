@@ -8,7 +8,9 @@ Status legend: ☐ not started · ◐ in progress · ☑ verified
 | Item | Needed by | Status |
 |---|---|---|
 | Docker Desktop running (`docker info` succeeds) | M2 | ☑ running; `postgres` healthy (2026-12-07) |
-| `GEMINI_API_KEY` in `backend/.env` | M4 (embeddings), M5+ | ☑ set (2026-12-07) |
+| `GEMINI_API_KEY` in `backend/.env` | M4 (embeddings), M5+ | ☑ set (2026-12-07); no longer read after the provider migration |
+| `GROQ_API_KEY` in `backend/.env` | Provider migration (generation), M6+ | ☑ set (2026-12-07); tier limit 8,000 tokens/min for `openai/gpt-oss-120b` |
+| `COHERE_API_KEY` in `backend/.env` (free trial key) | Provider migration (embeddings, re-embedding), M6+ | ☑ set (2026-12-07) |
 | Node 22, uv, Git | M2/M7 | ☑ present (Node 22.14, uv 0.12.15, Docker CLI 29.8) |
 
 ## M1 — Assessment & architecture ☑
@@ -121,7 +123,55 @@ Generation failures: the requests reached Google and received structured 503 UNA
 
 Open limitations: see `project_context.md` §4 (M6).
 
-## M7 — React frontend
+## Provider migration (Gemini → Groq + Cohere) — implemented and verified live, open issues below (branch `migrate/cohere-groq`, uncommitted)
+**Why:** owner's migration brief (2026-12-07). Generation: Groq `openai/gpt-oss-120b`. Embeddings: Cohere `embed-v5.0-fast`, 768 dims. Decisions D16–D20 in `docs/architect-review/DECISION_LOG.md`.
+**Files:** `services/provider_http.py` (new, the one retry layer), `services/groq_client.py` (new), `services/model_check.py` (new), `ingestion/embedder.py` (Cohere), `alembic/versions/0003_chunk_embeddings.py` (new), `models/knowledge.py` (`ChunkEmbedding`), `retrieval/retriever.py`, `ingestion/db_loader.py`, `core/config.py`, `services/tutor_service.py`, `services/query_rewriter.py`, `services/deadline.py`, `api/deps.py`, `main.py`, `schemas/tutor.py`, `schemas/health.py`, `scripts/reembed.py` (new), `scripts/check_providers.py` (new), `scripts/{ask,ingest,chat_demo,validate_retrieval}.py`, `evaluation/retrieval_probes.yaml` (P26, P27 added and marked `added:`). Removed: `services/gemini_client.py`, `services/http_trace.py`, `scripts/check_gemini.py`, `scripts/diagnose_gemini.py`, the `google-genai` dependency. Tests: `tests/fakes.py` (MockGroq, MockCohere), `test_groq_client.py` (replaces `test_gemini_reliability.py`), `test_provider_scripts.py` (replaces `test_check_gemini.py`), `tests/live/test_live_providers.py`, and the existing suites ported.
+**Done when:**
+- `scripts.check_providers` passes with both keys (Groq model listed, strict-JSON generation, Cohere model supports embed, 768-dim document and query vectors).
+- `alembic upgrade head` (0003) applied; `scripts.reembed` stores and verifies one 768-dim Cohere vector for each of the 118 chunks, with the Gemini vectors still present.
+- `scripts.validate_retrieval` on the Cohere vectors: τ re-derived, recall@5 and the M6 probes (Newton 3, rocket propulsion, vacuum thrust, ISRO example, paraphrased wording) compared with the Gemini baseline `retrieval_database_20261207T084817Z.json`.
+- `scripts.chat_demo`: the rocket chain and the three modes on Groq, citations resolving to stored chunks; latency and failures recorded.
+
+**State on 2026-12-07.** Automated: 223 passed, 3 skipped (opt-in live suite), ruff clean; every provider test is **mocked** (real clients, scripted HTTP).
+
+Groq live check (`groq_live_check_20261207T184932Z.json`; evidence = 3 stored chunks chosen by fixed text match, because retrieval needs Cohere): model listed; Learn, Challenge and Research each returned schema-valid strict JSON (`answered`, 2.3–2.5 s, one attempt), Challenge withheld the answer (`awaiting_student_attempt=true`, hint 1), every citation resolved to a stored chunk; the rewriter turned "How can it work without air?" into "rocket propulsion without air". The key's tier allows **8,000 tokens per minute**; one answer uses about 3,300–3,700 tokens, so a second answer within a minute got 429 with `retry-after` 19–22 s, above `GROQ_RATE_LIMIT_MAX_WAIT_S` (10 s), and failed at once as `rate_limited` (`groq_live_check_20261207T184634Z.json`).
+
+The live run also showed GPT-OSS writing inline citations as `【E1】` and `[[E1]]`, which the citation validator did not recognise (an invented `【E9】` would have reached the student). Fixed in `citation_validator.py` (markers normalised to `[E1]` before the check, other `【…】` markers removed with a warning) and covered by `test_gpt_oss_citation_marker_variants_are_normalised_and_checked`.
+
+**Live verification (2026-12-07, both keys).** Reports in `backend/evaluation/results/`:
+- `provider_check_20261207T190137Z`: Groq model listed, strict-JSON generation, Cohere model supports embed, 768-dim document and query vectors. All pass.
+- Migration `0003` applied to the development DB. `reembed_20261207T190159Z`: 118 of 118 chunks embedded (2 API calls, 2.4 s, 38,538 billed tokens), 768 dims, unit length, all distinct, content hashes match; 118 Gemini vectors kept. A digest of every `knowledge_chunks` column was identical before and after.
+- `retrieval_database_20261207T190233Z` / `…191403Z`: on the 25 baseline probes recall@5 1.000 (Gemini 1.000), hit@1 0.920 (1.000), MRR@5 0.960 (1.000), P@5 0.640 (0.680). Score scale differs: answerable best 0.307–0.716 (Gemini 0.730–0.832), off-topic 0.093–0.308 (0.507–0.612). Not separable: P02 (paraphrase of distance vs displacement) 0.307 vs O05 (Ohm's law) 0.308. **τ set to 0.30**: no answerable probe refused, Ohm's law admitted (live, the model then returned `insufficient_evidence`). Kept at 0.67, Cohere would have refused 24 of 27 answerable probes.
+- **Regression found live:** "Why do passengers lurch forward when a moving bus stops suddenly?" (answered with Gemini) retrieves no inertia chunk on Cohere (best 0.276, a bus-acceleration example). Added as probe P28: recall@5 over all 28 answerable probes 0.964.
+- `cohere_groq_single_turn_20261207T190740Z`: Newton 3, rocket, vacuum, ISRO example and the P02 paraphrase answered with citations resolving to stored chunks; Ohm's law `insufficient_evidence`.
+- `m6_chat_demo_20261207T191311Z`: **all four rocket-chain turns answered** (first full chain on any provider): turns 2–3 rewritten with history, turn 3 NASA vacuum/thrust evidence, turn 4 retrieved 5 ISRO chunks and cited 2. The three-mode question was the bus question above: `insufficient_evidence` in every mode, so the demo's Challenge check failed (exit 1).
+- `cohere_groq_modes_20261207T191537Z` (question P13): Challenge withheld the answer (`awaiting_student_attempt`, hint 1), Research answered with 3 resolved citations; **Learn got an intermittent HTTP 400 from Groq** (`bad_request`, not retried; error code not captured; a re-run answered). Groq documents a 400 when strict-schema generation fails; that cause is unconfirmed.
+- `tests/live` with `RUN_LIVE_PROVIDERS=1`: 3 passed.
+- Latency: Cohere query embedding 430–480 ms (uncached), retrieval 9–90 ms, Groq generation 2.2–3.5 s, answered turns 2.2–4.0 s in total. Groq tier: 8,000 tokens/min (≈ 2 answers/min).
+
+**State on 2026-12-08.** Automated: 276 passed, 3 skipped (opt-in live suite), `ruff format --check` and `ruff check` clean. New tests: `tests/test_hybrid_retrieval.py` (19; full-text, RRF, the concept query, bus/Newton 3/rocket vacuum/ISRO/paraphrase/Ohm's-law cases on a test corpus), schema repair, safe error bodies, cooldown and claim stripping in `test_groq_client.py` / `test_tutor.py`.
+
+**Open items of 2026-12-07 and what happened to them (2026-12-08, decisions D22–D26 in `DECISION_LOG.md`):**
+1. *Scenario-wording recall (P28)* — **fixed** without lowering τ or re-embedding: hybrid retrieval (cosine + PostgreSQL full-text, weighted RRF, `retriever.select_evidence`) plus a concept query for weak first-turn questions (`services/query_expander.py`). Probes (28 answerable, 5 off-topic, evidence as served): cosine only recall@5 0.964 / hit@1 0.893 / MRR 0.929 / P@5 0.629 (`retrieval_evidence_20261208T021410Z`); hybrid only 0.964 / 0.929 / 0.946 / 0.579 (`…020119Z`); hybrid + concept query **1.000 / 0.964 / 0.982 / 0.621** (`…020306Z`). Every off-topic probe was judged `out_of_scope`; O05 (Ohm's law) still passes τ on cosine (0.308), as before.
+2. *Groq rate limits* — the 429 path now records rate-limit headers and waits per attempt, and a long retry-after starts a cooldown on the shared client so no doomed requests are sent. **New finding:** the on_demand tier also has **200,000 tokens per day** (not reported in the headers; seen in the 429 message). A day of evaluation runs exhausted it (retry-after up to ~29 min). Unresolved: a paid tier, or paced/limited live use.
+3. *The intermittent Groq 400* — **cause confirmed** (`groq_400_repro_20261208T022040Z`: 1 of 26 strict-schema generations, Research mode): `invalid_request_error` / `json_validate_failed`, the model's output failed Groq's schema validation. It now gets the one repair (from `failed_generation`, or a regeneration when that is empty), deadline-checked; every other 400 is still not retried. Seen and repaired live (bus-start question below).
+4. *`[claim: …]` in the answer* — **fixed**: stripped from every student-facing field with a `claim_annotation_removed` warning, and the prompt says the claim belongs only in `citations`. Spaced `[ E2 ]` markers (seen live) are normalised.
+5. *Legacy Gemini vectors* — unchanged (still present; removal needs its own migration and owner approval).
+
+**Live (2026-12-08):**
+- `hybrid_single_turn_20261208T022811Z` answered six questions, with citations resolving to stored chunks and no claim leak:
+  - P28 bus inertia (via the concept query; NASA Newton's-laws and NCERT inertia evidence; 5.7 s);
+  - bus-start variant (Groq 400 `json_validate_failed`, then repaired from `failed_generation`, then answered; 8.4 s);
+  - Newton 3 (3.0 s), rocket in vacuum (2.8 s), ISRO example in Research (6.2 s), distance vs displacement (3.2 s).
+- The remaining four questions (P02 paraphrase, Ohm's law, bus in Challenge, bus in Research) hit the daily token limit in that run and in the re-runs `…023311Z` and `…030626Z`. The cooldown sent no generation request for them.
+- What `…030626Z` still shows at the retrieval step:
+  - the concept query lifted P02's best cosine from 0.307 to 0.619;
+  - with the concept query rate-limited, the bus question kept no evidence (best 0.276), so it would have been refused;
+  - Ohm's law kept 2 chunks at 0.307–0.308.
+- `m6_chat_demo_20261208T031157Z` (`--pause-s 40`) ran inside the same cooldown and exited 1. The first generation got 429 (`rate_limit_exceeded`, retry-after about 24 min); every later turn was `provider_error` with `generation_not_sent: rate_limit_cooldown` (no request sent). With no answered turn there was no history, so the rewriter returned `not_needed`. Retrieval still passed its checks: turn 3 got NASA vacuum/thrust evidence, turn 4 ISRO evidence.
+- **Not run live on 2026-12-08:** the Ohm's-law answer, bus in Challenge/Research, the P02 answer, an answered M6 rocket chain with the new retrieval, and `tests/live` (`RUN_LIVE_PROVIDERS=1`). Last full live chain: `m6_chat_demo_20261207T191311Z` (before these changes).
+
+## M7 — React frontend — implemented; acceptance verification pending
 **Files:** `frontend/` (Vite React-TS), `src/types/api.ts`, `src/services/api.ts`, hooks, components per the architecture §10
 **Done when:**
 - STU_003 / Session 02 shows the 15-item historical timeline in the correct order.
