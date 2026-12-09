@@ -2,17 +2,17 @@
 
 An academic tutor for CBSE / NCERT Class 9 Science (Physics): *Motion* and *Force and Laws of Motion*. It uses retrieval-augmented generation over NCERT and curated NASA/ISRO sources, multi-turn sessions, and three learning modes (Learn, Challenge, Research).
 
-> **Current prototype:** the Level 1 React + TypeScript frontend and FastAPI backend are present. The app includes student/session selection, Learn/Challenge/Research modes, Gemini structured generation (primary model plus a fallback Gemini model), Gemini embeddings, retrieved evidence, citation validation, and request diagnostics. The optional Level 2 learning-intelligence extension is not enabled.
+> **Current prototype:** the Level 1 React + TypeScript frontend and FastAPI backend are present. The app includes student/session selection, Learn/Challenge/Research modes, Gemini structured generation (primary model plus a fallback Gemini model), Gemini embeddings, retrieved evidence, citation validation, and request diagnostics. **Level 2 (adaptive learning intelligence)** is built: each answer is evaluated against the question and the textbook, misconceptions are tracked across turns and sessions, concept states and next-activity recommendations follow documented rules, and a Learning Intelligence Report links every conclusion to its turns ([docs/LEARNING_INTELLIGENCE.md](docs/LEARNING_INTELLIGENCE.md)).
 > **Quota-conscious defaults:** tutor generation is capped at 2,048 output tokens with `low` thinking; query rewrite and concept expansion are capped at 512 tokens with `minimal` thinking. Requests are paced below `GEMINI_REQUESTS_PER_MINUTE` per model before they are sent, a 429's `retryDelay` is honoured (a long one starts a cooldown instead of more requests), a per-day quota is never retried, and a per-model circuit breaker sends turns to the fallback model during an outage. These controls reduce avoidable usage but cannot guarantee an account's changing limits.
 
-Design documents: [Assessment analysis](docs/ASSESSMENT_ANALYSIS.md) · [Technical architecture](docs/TECHNICAL_ARCHITECTURE.md) · [Roadmap](docs/IMPLEMENTATION_ROADMAP.md) · [Source inventory](docs/SOURCE_INVENTORY.md) (every source with its edition / publication date) · [Retrieval evaluation](docs/RETRIEVAL_EVALUATION.md) · [Decision log](docs/architect-review/DECISION_LOG.md) · [Level 1 benchmark report](backend/evaluation/report.md) · [AI usage declaration](docs/AI_USAGE_DECLARATION.md) · [Demo script](docs/DEMO_SCRIPT.md)
+Design documents: [Assessment analysis](docs/ASSESSMENT_ANALYSIS.md) · [Technical architecture](docs/TECHNICAL_ARCHITECTURE.md) · [Roadmap](docs/IMPLEMENTATION_ROADMAP.md) · [Source inventory](docs/SOURCE_INVENTORY.md) (every source with its edition / publication date) · [Retrieval evaluation](docs/RETRIEVAL_EVALUATION.md) · [Level 2: learning intelligence](docs/LEARNING_INTELLIGENCE.md) · [Decision log](docs/architect-review/DECISION_LOG.md) · [Level 1 benchmark report](backend/evaluation/report.md) · [AI usage declaration](docs/AI_USAGE_DECLARATION.md) · [Demo script](docs/DEMO_SCRIPT.md)
 
 ## Architecture
 
 ```mermaid
 flowchart LR
   subgraph Browser["React + TypeScript (Vite)"]
-    UI[ConversationPanel · DiagnosticsPanel · Level 2 panel]
+    UI[ConversationPanel · DiagnosticsPanel · LearningIntelligencePanel]
     API[services/api.ts]
   end
   subgraph Backend["FastAPI (backend/app)"]
@@ -27,6 +27,7 @@ flowchart LR
     GR[GenerationRouter: primary then fallback model]
     GP[GeminiProvider: pacing, retries, cooldowns]
     RV[ResponseValidator · CitationValidator · GroundingCheck]
+    LS[LearningService: AnswerEvaluator + rule tracker]
   end
   subgraph Ingestion["Offline CLI (backend/app/ingestion)"]
     ACQ[acquire] --> PARSE[pdf / html parser] --> CLEAN[cleaner] --> CHUNK[chunker] --> EMB[embedder] --> LOAD[db_loader]
@@ -44,6 +45,9 @@ flowchart LR
   RS --> DB
   CS --> PB --> GR --> GP --> GG
   CS --> RV
+  R --> LS --> GR
+  LS --> RS
+  LS -->|evaluations, misconception events, states, recommendations| DB
   CS -->|messages + diagnostics| DB
   EMB --> GG
   LOAD --> DB
@@ -51,6 +55,8 @@ flowchart LR
 ```
 
 One student message: the API checks the session, stores the message, loads this session's recent history, rewrites a follow-up into a standalone search query, embeds it and retrieves NCERT / NASA / ISRO chunks from pgvector (cosine gate τ = 0.65, plus full-text reordering), builds the prompt (mode instructions, evidence blocks as quoted data, history), asks Gemini for the structured JSON answer, validates it (schema, citations, Challenge hint count, grounding warnings) and stores the reply with its diagnostics. Details: [docs/TECHNICAL_ARCHITECTURE.md](docs/TECHNICAL_ARCHITECTURE.md).
+
+One evaluated answer (Level 2): the student's attempt at a Challenge question (or an imported dataset answer) is judged by one Gemini call with a strict schema, against the question, earlier turns, the concept's key ideas, a server numeric check and up to 4 retrieved passages; server rules check the quotes, citations and consistency; then the student's whole history is replayed in time order to update misconception statuses, concept states and the recommendation per topic, appended to the database. Details: [docs/LEARNING_INTELLIGENCE.md](docs/LEARNING_INTELLIGENCE.md).
 
 ## Source inventory (summary)
 
@@ -248,6 +254,19 @@ The 9 cases (4 multi-turn, 3 academic retrieval, 2 contemporary; 24 turns) are i
 
 Results are written after every case to `backend/evaluation/results/level1_eval_<UTC>.json`, with a markdown table next to it. Analysis: [`backend/evaluation/report.md`](backend/evaluation/report.md). **It sends live requests (about 100 generation requests for a full run, paced by `GEMINI_REQUESTS_PER_MINUTE`) and creates live sessions for STU_002 and STU_004 labelled "M8 eval …"; nothing existing is changed or deleted.**
 
+### 7d. Level 2: evaluate the dataset answers (needs the key, step 6 and the imported students)
+
+```bash
+cd backend
+uv run python -m scripts.process_learning_history            # all 50 answers, in time order per student
+uv run python -m scripts.process_learning_history --students STU_003
+uv run python -m scripts.process_learning_history --rebuild-only   # re-derive history, no model calls
+uv run python -m evaluation.run_level2_eval --cases           # 6 Level 2 benchmark cases (2 call the model)
+uv run python -m evaluation.run_level2_eval --dataset         # agreement with my expected outcomes (no calls)
+```
+
+One Gemini call per answer. The script is idempotent and resumes where it stopped; on a daily-quota error it stops with exit code 3 and keeps what it finished. Live Challenge answers in the UI are evaluated as they happen.
+
 ### 8. Run the API
 
 ```bash
@@ -313,6 +332,7 @@ It makes one routed structured generation, one generation on the primary model a
    - *Research:* separate sections for the textbook, NASA / ISRO, BIKI's own inference (marked as a hypothesis) and a safe investigation.
 3. **Sources.** Each reply ends with one source line (for example "NCERT Class 9 Science (Physics) · NASA (published 21 Sep 2010)"). **Show diagnostics** on a reply opens the AI diagnostics panel: model used, latency per stage, tokens, the retrieved evidence with ids and scores, and the full references (chapter, section, page or URL).
 4. **States.** While BIKI is answering you see a progress state; an off-topic question is labelled *Outside BIKI's topics*, missing evidence *Not enough in BIKI's sources*, an ambiguous one gets a clarifying question. If the backend or Gemini fails, the question is kept and **Retry** resends it with the same key, so it is never answered twice. The badge at the top (*Tutor online*) means the backend, database and knowledge base answered the health check; it does not call Gemini.
+5. **Learning intelligence (Level 2).** The panel under the diagnostics shows, for the selected student: the **recommended next activity** (with the reason, the turns behind it, NCERT links and **Start this activity**, which opens a Challenge conversation with that request), **answer evaluations** (verdict, quoted correct and incorrect points, missing ideas, uncertainty, follow-up question, references; confidence shown as context only), **misconceptions** (suspected / confirmed / needs more evidence / resolved, with the answers behind each and the full status history) and **concept history** (no evidence / emerging / developing / secure, with the rule for each change). In Challenge mode your answer to BIKI's question is evaluated after BIKI replies, and the panel updates in place. **Report** opens the Learning Intelligence Report.
 
 ## Health endpoints
 
@@ -338,6 +358,14 @@ Every response carries an `X-Request-ID` header. A caller-supplied `X-Request-ID
 The two `GET /sessions/...` endpoints accept `?student_id=`. When given, the session must belong to that student or the response is `403 session_student_mismatch`. Timestamps are returned in UTC. The dataset's `+05:30` offset is the same instant, so the UI can show local time.
 
 Errors share one envelope: `{"error": {"code", "message", "request_id"}}` (plus `details` for `422 validation_error`, without echoing the input). Codes: `student_not_found` / `session_not_found` (404), `session_student_mismatch` (403), `validation_error` (422), and for conversation writes the 409 / 503 codes below.
+
+## Learning intelligence API (Level 2)
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/students/{student_id}/learning-state` | Evaluations, concept states and misconceptions with their history, one recommendation per topic. No key needed |
+| GET | `/students/{student_id}/learning-report` | Learning Intelligence Report; every statement lists its turns |
+| POST | `/sessions/{session_id}/messages/{message_id}/evaluation` | Body `{"student_id": "STU_003"}`. Evaluates a live student message as the answer to the tutor's previous message; idempotent. 403 other student's session · 422 `not_a_student_answer` / `no_question` · 503 `evaluation_<kind>` (nothing stored) |
 
 ## Conversation API (M6)
 
@@ -470,7 +498,8 @@ backend/
     services/session_service.py  ownership checks, live session creation, timelines
     main.py                app factory (create_app) + request-ID middleware
   alembic/versions/        0001_initial_schema, 0002_source_metadata, 0003_chunk_embeddings
-  evaluation/              retrieval_probes.yaml, fixtures/level1_cases.yaml, run_eval.py + scoring.py (M8 benchmark), report.md, results/
+  evaluation/              retrieval_probes.yaml, fixtures/level1_cases.yaml, run_eval.py + scoring.py (M8 benchmark), report.md, results/;
+                           level2_cases.yaml + run_level2_eval.py, fixtures/level2_dataset_expected.yaml (Level 2)
   scripts/                 check_providers, validate/import_student_dataset, acquire_sources, ingest, reembed,
                            validate_retrieval, write_source_inventory, ask, chat_demo
   tests/                   config, health, migration, dataset, import, sessions-API, ingestion and
@@ -538,7 +567,7 @@ Known limitations:
 - **Dates.** NASA Glenn pages state only a "last updated" date, which is not stored, so their source line shows no date.
 - **Frontend tests.** No browser test suite: lint, type check, build, an API-contract test (`tests/test_api_contract.py`) and documented manual checks.
 - **No authentication.** Synthetic students only; not for real student data.
-- **Level 2** (answer evaluation, misconceptions, recommendations) is not implemented yet.
+- **Level 2.** A verdict is one model judgement with server checks, not a grade; concepts with one or two questions give little evidence; the numeric check does not parse units; the 8 misconception codes cover the two chapters only; the expected outcomes used for the agreement check are mine. Only answers to BIKI's Challenge questions are evaluated live. On 2026-12-09, 18 of 50 dataset answers were evaluated before the free-tier daily quota ran out (18/18 agree with my expected outcomes); the rest run after the reset. See [docs/LEARNING_INTELLIGENCE.md](docs/LEARNING_INTELLIGENCE.md#limitations).
 
 ## Migration notes
 

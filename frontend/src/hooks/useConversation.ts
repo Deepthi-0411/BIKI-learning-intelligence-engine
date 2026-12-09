@@ -461,12 +461,12 @@ export function useConversation() {
   );
 
   const startFromDraft = useCallback(
-    async (text: string) => {
+    async (text: string, turnMode: LearningMode = mode) => {
       if (!studentId) return;
       setCreating(true);
       setCreateError(null);
       try {
-        const created = await api.createSession({ student_id: studentId, topic: draftTopic(mode, text) });
+        const created = await api.createSession({ student_id: studentId, topic: draftTopic(turnMode, text) });
         justCreated.current = created.session_id;
         setSessions((prev) => [created, ...prev.filter((s) => s.session_id !== created.session_id)]);
         setTimeline({ session: created, items: [] });
@@ -480,7 +480,7 @@ export function useConversation() {
           clientMessageId: newClientMessageId(),
           sessionId: created.session_id,
           content: text,
-          mode,
+          mode: turnMode,
           state: "sending",
           startedAt: Date.now(),
           endedAt: null,
@@ -495,6 +495,17 @@ export function useConversation() {
       }
     },
     [studentId, mode, runTurn],
+  );
+
+  /** Level 2 "Start this activity": a new Challenge conversation that opens with the given request. */
+  const startActivity = useCallback(
+    (text: string) => {
+      if (!studentId || creating || pending?.state === "sending") return false;
+      setModeState("challenge");
+      void startFromDraft(text, "challenge");
+      return true;
+    },
+    [studentId, creating, pending, startFromDraft],
   );
 
   const send = useCallback(
@@ -707,6 +718,7 @@ export function useConversation() {
     draft,
     pending,
     send,
+    startActivity,
     retry,
     awaitingAttempt,
     lastHintLevel,

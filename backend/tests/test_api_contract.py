@@ -36,7 +36,22 @@ def test_typescript_types_match_the_openapi_schemas(client: TestClient) -> None:
     interfaces = _ts_interfaces()
     shared = sorted(set(interfaces) & set(schemas))
     # The models the UI depends on must be covered, so a rename on either side cannot hide them.
-    for name in ("TutorResponse", "TimelineItem", "SessionOut", "ResolvedCitation", "TutorDiagnostics"):
+    ui_models = (
+        "TutorResponse",
+        "TimelineItem",
+        "SessionOut",
+        "ResolvedCitation",
+        "TutorDiagnostics",
+        # Level 2
+        "LearningStateResponse",
+        "EvaluationOut",
+        "MisconceptionOut",
+        "ConceptStateOut",
+        "RecommendationOut",
+        "EvaluateMessageResponse",
+        "LearningReport",
+    )
+    for name in ui_models:
         assert name in shared, f"{name} is missing from api.ts or from the OpenAPI schemas"
 
     drift = {}

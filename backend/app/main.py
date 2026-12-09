@@ -19,6 +19,7 @@ from fastapi import FastAPI, Request, Response
 from app import __version__
 from app.api.errors import install_error_handlers
 from app.api.health import router as health_router
+from app.api.learning import router as learning_router
 from app.api.sessions import router as sessions_router
 from app.api.sources import router as sources_router
 from app.api.students import router as students_router
@@ -109,6 +110,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(students_router)
     app.include_router(sessions_router)
     app.include_router(sources_router)
+    app.include_router(learning_router)
     return app
 
 

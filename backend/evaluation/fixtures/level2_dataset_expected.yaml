@@ -1,0 +1,70 @@
+# Developer-authored EXPECTED evaluation outcomes for the 50 answers in 02_Student_Interactions.json.
+#
+# These are NOT labels supplied by BIKI and NOT ground truth: the dataset has no labels. They are
+# my own judgement of each raw answer against the concept's key ideas (app/learning/concepts.yaml)
+# and NCERT Class 9 chapters 4 and 6, written before running the evaluator on these answers.
+# Uses:
+#   1. offline tests: they stand in for the model's output (tests/test_learning_api.py), so the
+#      rules, persistence and API are tested end to end without a provider;
+#   2. the live agreement check: scripts.process_learning_history results are compared with them
+#      (evaluation/run_level2_eval.py --dataset). Agreement is reported, never called accuracy.
+#
+# Fields: verdict, reasoning (sound | flawed | absent), error (error type of the main incorrect
+# point, or none), code (misconception code or none). Key: "<session> t<turn>" per student.
+version: 1
+answers:
+  STU_001:
+    S01 t1: [correct, sound, none, none]
+    S01 t2: [correct, sound, none, none]
+    S01 t3: [correct, sound, none, none]
+    S01 t4: [correct, sound, none, none]
+    S01 t5: [correct, sound, none, none]
+    S02 t1: [correct, sound, none, none]
+    S02 t2: [correct, sound, none, none]
+    S02 t3: [correct, sound, none, none]
+    S02 t4: [correct, sound, none, none]
+    S02 t5: [correct, sound, none, none]
+  STU_002:  # right results, reasons missing ("I remember", "I do not know why")
+    S01 t1: [correct, absent, none, none]
+    S01 t2: [correct_flawed_reasoning, flawed, misconception, none]   # "Maybe because it is slow"
+    S01 t3: [correct, absent, none, none]
+    S01 t4: [correct, absent, none, none]
+    S01 t5: [correct, absent, none, none]
+    S02 t1: [correct, absent, none, none]   # ambiguous "I thought the force might still be in the puck"
+    S02 t2: [correct, absent, none, none]
+    S02 t3: [correct, absent, none, none]
+    S02 t4: [insufficient_evidence, absent, missing_evidence, none]
+    S02 t5: [correct, absent, none, none]
+  STU_003:  # recurring "motion needs a force" across both sessions
+    S01 t1: [incorrect, flawed, misconception, MC_DISPLACEMENT_EQUALS_DISTANCE]
+    S01 t2: [incorrect, flawed, misconception, MC_SPEED_EQUALS_VELOCITY]
+    S01 t3: [incorrect, flawed, misconception, MC_ACCELERATION_NOT_CHANGE]
+    S01 t4: [incorrect, flawed, misconception, MC_VT_GRAPH_MISREAD]
+    S01 t5: [incorrect, flawed, misconception, MC_MOTION_NEEDS_FORCE]
+    S02 t1: [incorrect, flawed, misconception, MC_MOTION_NEEDS_FORCE]
+    S02 t2: [incorrect, flawed, misconception, MC_HEAVIER_ACCELERATES_MORE]
+    S02 t3: [incorrect, flawed, misconception, MC_MOTION_NEEDS_FORCE]
+    S02 t4: [incorrect, flawed, misconception, MC_ROCKET_NEEDS_AIR]
+    S02 t5: [incorrect, flawed, misconception, MC_MOMENTUM_NOT_CONSERVED]
+  STU_004:  # early displacement error revised; one self-corrected arithmetic slip
+    S01 t1: [incorrect, absent, misconception, MC_DISPLACEMENT_EQUALS_DISTANCE]
+    S01 t2: [correct, sound, none, none]
+    S01 t3: [correct, sound, numerical_error, none]   # "I first got 2.5; now I think ... = 2"
+    S01 t4: [correct, sound, none, none]
+    S01 t5: [correct, sound, none, none]
+    S02 t1: [correct, sound, none, none]   # "I used to think" is a past belief, not a current error
+    S02 t2: [correct, sound, none, none]
+    S02 t3: [correct, sound, none, none]
+    S02 t4: [correct, sound, none, none]
+    S02 t5: [correct, sound, none, none]
+  STU_005:  # mixed; often confident when wrong
+    S01 t1: [correct, sound, none, none]
+    S01 t2: [incorrect, flawed, misconception, MC_SPEED_EQUALS_VELOCITY]
+    S01 t3: [correct, sound, none, none]
+    S01 t4: [incorrect, flawed, misconception, MC_VT_GRAPH_MISREAD]
+    S01 t5: [correct, sound, none, none]
+    S02 t1: [incorrect, flawed, misconception, MC_MOTION_NEEDS_FORCE]
+    S02 t2: [correct, absent, none, none]
+    S02 t3: [correct, sound, none, none]
+    S02 t4: [incorrect, flawed, misconception, MC_ROCKET_NEEDS_AIR]
+    S02 t5: [correct_flawed_reasoning, flawed, misconception, MC_MOMENTUM_NOT_CONSERVED]

@@ -317,3 +317,216 @@ export interface ModelsResponse {
   checked_at: string | null;
   models: ModelCheckResult[];
 }
+
+// ---------------------------------------------------------------------------- Level 2
+// Mirrors backend/app/schemas/learning.py (checked by backend/tests/test_api_contract.py).
+
+export type Verdict =
+  "correct" | "partially_correct" | "incorrect" | "correct_flawed_reasoning" | "insufficient_evidence";
+export type MisconceptionStatus = "suspected" | "confirmed" | "needs_more_evidence" | "resolved";
+export type ConceptState = "no_evidence" | "emerging" | "developing" | "secure";
+export type Activity =
+  | "revisit_concept"
+  | "clarifying_question"
+  | "simpler_question"
+  | "conceptual_question"
+  | "numerical_problem"
+  | "challenge_question";
+
+export interface TurnRef {
+  evaluation_id: string;
+  turn_label: string;
+  session_id: string;
+  turn_id: number | null;
+  message_id: string | null;
+  verdict: Verdict;
+  occurred_at: string;
+}
+
+export interface QuotedPointOut {
+  quote: string;
+  explanation: string;
+  error_type?: string | null;
+}
+
+export interface EvidenceRef {
+  chunk_id: string;
+  source_id: string;
+  title: string;
+  category: string;
+  section: string | null;
+  section_title: string | null;
+  page_start: number | null;
+  page_end: number | null;
+  url: string;
+  publication_date: string | null;
+  score?: number | null;
+}
+
+export interface EvaluationOut {
+  evaluation_id: string;
+  source: SessionOrigin;
+  session_id: string;
+  turn_id: number | null;
+  message_id: string | null;
+  turn_label: string;
+  occurred_at: string;
+  concept_id: string;
+  concept_name: string;
+  concept_source: "taxonomy_item" | "model";
+  question: string;
+  student_answer: string;
+  self_reported_confidence: string | null;
+  verdict: Verdict;
+  reasoning: "sound" | "flawed" | "absent";
+  error_type: string;
+  misconception_code: string | null;
+  uncertainty: "low" | "medium" | "high";
+  uncertainty_reason: string;
+  correct_points: QuotedPointOut[];
+  incorrect_points: QuotedPointOut[];
+  missing_ideas: string[];
+  follow_up_question: string;
+  feedback: string;
+  evidence: EvidenceRef[];
+  numeric_check: Record<string, unknown>;
+  model: string | null;
+  warnings: string[];
+  evaluator_version: string;
+  created_at: string;
+}
+
+export interface StateHistoryItem {
+  state: ConceptState;
+  previous_state: ConceptState | null;
+  rule: string;
+  evaluation_id: string;
+  turn_label: string;
+  occurred_at: string;
+}
+
+export interface ConceptStateOut {
+  concept_id: string;
+  name: string;
+  topic: string;
+  ncert_sections: string[];
+  state: ConceptState;
+  rule: string;
+  counts: Record<string, number>;
+  evidence: TurnRef[];
+  history: StateHistoryItem[];
+}
+
+export interface MisconceptionHistoryItem {
+  status: MisconceptionStatus;
+  previous_status: MisconceptionStatus | null;
+  rule: string;
+  evaluation_id: string;
+  turn_label: string;
+  occurred_at: string;
+  supporting: TurnRef[];
+  counter: TurnRef[];
+}
+
+export interface MisconceptionOut {
+  code: string;
+  description: string;
+  concepts: string[];
+  status: MisconceptionStatus;
+  changed: boolean;
+  supporting: TurnRef[];
+  counter: TurnRef[];
+  history: MisconceptionHistoryItem[];
+}
+
+export interface TextbookRef {
+  chunk_id: string;
+  source_id: string;
+  section: string | null;
+  section_title: string | null;
+  page_start: number | null;
+  page_end: number | null;
+  url: string;
+}
+
+export interface PreviousRecommendation {
+  activity: Activity;
+  concept_id: string;
+  rule: string;
+  turn_label: string;
+  occurred_at: string;
+}
+
+export interface RecommendationOut {
+  topic: string;
+  concept_id: string;
+  concept_name: string;
+  activity: Activity;
+  rule: string;
+  rationale: string;
+  task_prompt: string;
+  evidence: TurnRef[];
+  textbook_refs: TextbookRef[];
+  based_on: string;
+  occurred_at: string;
+  previous: PreviousRecommendation[];
+}
+
+export interface LearningStateResponse {
+  student_id: string;
+  evaluator_version: string;
+  taxonomy_version: number;
+  evaluated_answers: number;
+  unevaluated_imported_answers: number;
+  current_topic: string | null;
+  evaluations: EvaluationOut[];
+  concepts: ConceptStateOut[];
+  misconceptions: MisconceptionOut[];
+  recommendations: RecommendationOut[];
+}
+
+export interface EvaluateMessageRequest {
+  student_id: string;
+}
+
+export interface EvaluateMessageResponse {
+  created: boolean;
+  evaluation: EvaluationOut;
+  learning_state: LearningStateResponse;
+}
+
+export interface PatternOut {
+  label: string;
+  count: number;
+  evidence: TurnRef[];
+}
+
+export interface SessionProgress {
+  session_id: string;
+  label: string;
+  topic: string | null;
+  answers: number;
+  verdicts: Record<string, number>;
+  concept_states: Record<string, ConceptState>;
+}
+
+export interface ReportStatement {
+  text: string;
+  evidence: TurnRef[];
+}
+
+export interface LearningReport {
+  student_id: string;
+  generated_at: string;
+  evaluator_version: string;
+  answers_evaluated: number;
+  verdicts: Record<string, number>;
+  progression: SessionProgress[];
+  changes: ReportStatement[];
+  patterns: PatternOut[];
+  concepts: ConceptStateOut[];
+  open_misconceptions: MisconceptionOut[];
+  resolved_misconceptions: MisconceptionOut[];
+  recommendations: RecommendationOut[];
+  limitations: string[];
+}

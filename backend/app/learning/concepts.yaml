@@ -1,0 +1,131 @@
+# Concept taxonomy for Level 2 (adaptive learning intelligence). Candidate-authored, version 1.
+#
+# Scope: NCERT Class 9 Science (2026 edition), chapter 4 "Describing Motion Around Us" and
+# chapter 6 "How Forces Affect Motion". Each concept names the textbook sections that teach it
+# (section ids as stored in knowledge_chunks.section), the key ideas a complete answer shows,
+# and known misconceptions for that concept. Misconception codes may span several concepts.
+#
+# This file is curriculum structure, not student labels: nothing here says how any student answered.
+version: 1
+
+concepts:
+  - id: motion.distance_displacement
+    topic: Motion
+    name: Distance and displacement
+    ncert_sections: ["4.1.2"]
+    key_ideas:
+      - Distance is the total length of the path travelled (a scalar).
+      - Displacement is the straight-line change of position from start to end, with a direction.
+      - Returning to the starting point gives zero displacement, whatever the distance.
+  - id: motion.speed_velocity
+    topic: Motion
+    name: Average speed and average velocity
+    ncert_sections: ["4.1.3"]
+    key_ideas:
+      - Average speed is total distance divided by total time.
+      - Average velocity is displacement divided by total time, so it has a direction.
+      - On a round trip average velocity can be zero while average speed is not.
+  - id: motion.acceleration
+    topic: Motion
+    name: Acceleration as rate of change of velocity
+    ncert_sections: ["4.1.4"]
+    key_ideas:
+      - Average acceleration is the change in velocity divided by the time taken, (v - u) / t.
+      - Constant velocity means zero acceleration, even though the object is moving.
+      - Acceleration has a direction; a decrease in speed is a negative acceleration.
+  - id: motion.velocity_time_graphs
+    topic: Motion
+    name: Velocity-time graphs
+    ncert_sections: ["4.2.3"]
+    key_ideas:
+      - The slope of a velocity-time graph is the acceleration.
+      - A horizontal line means constant velocity and zero acceleration; the object may still be moving.
+      - The area under a velocity-time graph is the displacement.
+  - id: force.first_law_inertia
+    topic: Force and Laws of Motion
+    name: First law of motion and inertia
+    ncert_sections: ["6.4", "6.2"]
+    key_ideas:
+      - With zero net force an object stays at rest or keeps moving with constant velocity.
+      - No force is needed to keep an object moving; forces change motion.
+      - Inertia is the tendency of a body to keep its state of rest or uniform motion.
+  - id: force.second_law
+    topic: Force and Laws of Motion
+    name: Second law of motion (F = ma)
+    ncert_sections: ["6.5"]
+    key_ideas:
+      - Acceleration is proportional to net force and inversely proportional to mass, a = F / m.
+      - For the same net force, a larger mass has a smaller acceleration.
+  - id: force.third_law
+    topic: Force and Laws of Motion
+    name: Third law of motion (action and reaction)
+    ncert_sections: ["6.6"]
+    key_ideas:
+      - Forces come in equal and opposite pairs acting on two different objects.
+      - A rocket pushes exhaust gases backwards; the gases push the rocket forwards.
+      - A rocket does not need air to push against, so it can accelerate in a vacuum.
+  - id: force.momentum_conservation
+    topic: Force and Laws of Motion
+    name: Momentum and its conservation
+    ncert_sections: ["6.5", "6.7"]
+    key_ideas:
+      - Momentum is mass times velocity.
+      - With negligible external force the total momentum of a system stays the same.
+      - In a sticking collision momentum is conserved while speed is shared, not conserved.
+
+misconceptions:
+  - code: MC_DISPLACEMENT_EQUALS_DISTANCE
+    description: Treats displacement as the path length travelled, ignoring start and end positions.
+    concepts: [motion.distance_displacement, motion.speed_velocity]
+  - code: MC_SPEED_EQUALS_VELOCITY
+    description: Treats average speed and average velocity as the same quantity (both equal, or both zero).
+    concepts: [motion.speed_velocity]
+  - code: MC_ACCELERATION_NOT_CHANGE
+    description: Does not treat acceleration as the change in velocity over time (e.g. adds velocities, or equates acceleration with speed).
+    concepts: [motion.acceleration]
+  - code: MC_VT_GRAPH_MISREAD
+    description: Misreads a velocity-time graph (e.g. a flat line means the object is at rest, or means constant non-zero acceleration).
+    concepts: [motion.velocity_time_graphs]
+  - code: MC_MOTION_NEEDS_FORCE
+    description: Believes a moving object needs a continuing force (or must be accelerating) to keep moving, or that motion uses up force.
+    concepts: [force.first_law_inertia, motion.acceleration]
+  - code: MC_HEAVIER_ACCELERATES_MORE
+    description: Believes a larger mass gets a larger acceleration from the same net force.
+    concepts: [force.second_law]
+  - code: MC_ROCKET_NEEDS_AIR
+    description: Believes a rocket must push against air (so cannot accelerate in a vacuum).
+    concepts: [force.third_law]
+  - code: MC_MOMENTUM_NOT_CONSERVED
+    description: Believes speed rather than momentum is conserved, or that momentum is lost in a collision.
+    concepts: [force.momentum_conservation]
+
+# Known curriculum items: the ten tutor prompts of 02_Student_Interactions.json, mapped to the
+# concept they assess, with the physically correct numeric results where the question asks for
+# a number (worked from the question's own values, not taken from any student or tutor answer).
+# Matched by exact question text. Live questions are mapped to a concept by the evaluator model.
+items:
+  - question: "A bicycle moves 60 m east and then 60 m west. What are its distance and displacement? Explain."
+    concept: motion.distance_displacement
+    expected_numbers: [{label: distance, value: 120, unit: m}, {label: displacement, value: 0, unit: m}]
+  - question: "How can average speed and average velocity differ in that trip?"
+    concept: motion.speed_velocity
+  - question: "A scooter increases its velocity from 2 m/s to 10 m/s in 4 s in a straight line. What is its average acceleration?"
+    concept: motion.acceleration
+    expected_numbers: [{label: acceleration, value: 2, unit: m/s²}]
+  - question: "What does a horizontal line on a velocity–time graph represent?"
+    concept: motion.velocity_time_graphs
+  - question: "If the same scooter is moving at constant velocity for 5 s, what happens to its acceleration?"
+    concept: motion.acceleration
+    expected_numbers: [{label: acceleration, value: 0, unit: m/s²}]
+  - question: "A puck glides on a surface with negligible friction. What happens to its motion if the net force becomes zero?"
+    concept: force.first_law_inertia
+  - question: "A net force of 12 N acts on a 3 kg cart. Find its acceleration and explain the relationship."
+    concept: force.second_law
+    expected_numbers: [{label: acceleration, value: 4, unit: m/s²}]
+  - question: "A passenger leans forward when a bus brakes. Explain using a law of motion."
+    concept: force.first_law_inertia
+  - question: "Why can a rocket accelerate in a vacuum? Explain the action and reaction."
+    concept: force.third_law
+  - question: "Two carts of masses 2 kg and 3 kg stick together after a collision. The first moves at 5 m/s and the second is at rest. With negligible external impulse, find their final velocity."
+    concept: force.momentum_conservation
+    expected_numbers: [{label: final velocity, value: 2, unit: m/s}]

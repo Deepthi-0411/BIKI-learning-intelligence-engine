@@ -277,6 +277,9 @@ Original scope:
 README (architecture diagram, setup verified from a clean clone, API, model config, UI guide, decisions, limitations), `API_DOCUMENTATION.md`, GCP mapping with costs checked against current pricing pages, AI usage declaration, demo script (≤3 min, including a failure/uncertainty path).
 
 ## Level 2 (after the L1 checklist) — outline
+
+**Status (2026-12-09): built** (D41). Method, rules, API and results: [LEARNING_INTELLIGENCE.md](LEARNING_INTELLIGENCE.md). Live evaluation of the dataset is partial (18 of 50) until the free-tier daily quota resets.
+
 1. Concept taxonomy + map the 10 dataset prompts to concepts.
 2. Author expected outcomes for the 6 L2 benchmark cases from the dataset (documented as candidate-authored).
 3. Evaluator service: grounded, append-only `answer_evaluations` for the 50 imported answers + live Challenge-mode answers.

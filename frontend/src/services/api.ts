@@ -1,12 +1,15 @@
 /**
  * The one Axios client for the BIKI backend. Every endpoint used by the UI is here; each exists in
- * backend/app/api/ (students.py, sessions.py, health.py, sources.py). No provider keys ever pass
+ * backend/app/api/ (students.py, sessions.py, health.py, sources.py, learning.py). No provider keys ever pass
  * through the browser: the backend calls Gemini itself.
  */
 import axios, { AxiosError } from "axios";
 import type {
   CreateSessionRequest,
   ErrorResponse,
+  EvaluateMessageResponse,
+  LearningReport,
+  LearningStateResponse,
   LivenessResponse,
   MessageDiagnostics,
   ModelsResponse,
@@ -136,6 +139,21 @@ export const api = {
       }),
     ),
   getSource: (sourceId: string) => call(http.get<SourceOut>(`/sources/${enc(sourceId)}`)),
+
+  // Level 2: learning intelligence
+  learningState: (studentId: string) =>
+    call(http.get<LearningStateResponse>(`/students/${enc(studentId)}/learning-state`)),
+  learningReport: (studentId: string) =>
+    call(http.get<LearningReport>(`/students/${enc(studentId)}/learning-report`)),
+  /** Evaluates a student's answer to the tutor's previous question (one model call). */
+  evaluateMessage: (sessionId: string, messageId: string, studentId: string) =>
+    call(
+      http.post<EvaluateMessageResponse>(
+        `/sessions/${enc(sessionId)}/messages/${enc(messageId)}/evaluation`,
+        { student_id: studentId },
+        { timeout: MESSAGE_TIMEOUT_MS },
+      ),
+    ),
 };
 
 /** A fresh idempotency key matching ^[A-Za-z0-9._:-]{1,64}$ (backend CLIENT_MESSAGE_ID_PATTERN). */

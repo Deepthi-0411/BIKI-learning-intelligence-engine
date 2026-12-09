@@ -24,10 +24,12 @@ LEVEL1_TABLES = {
     "messages",
     "assessment_interactions",
 }
+# Added by 0004_learning_intelligence (the design's "misconception_observations" became the
+# append-only misconception_events: one row per status change, with its supporting evaluations).
 LEVEL2_TABLES = {
     "concepts",
     "answer_evaluations",
-    "misconception_observations",
+    "misconception_events",
     "learning_state_snapshots",
     "recommendations",
 }
@@ -60,9 +62,14 @@ def test_migration_round_trip(migrated_db: URL) -> None:
 
     command.upgrade(cfg, "head")
     tables, ext = _state(migrated_db)
-    assert tables == LEVEL1_TABLES
-    assert not tables & LEVEL2_TABLES
+    assert tables == LEVEL1_TABLES | LEVEL2_TABLES
     assert ext is not None
+
+    # 0004 adds the Level 2 tables only; stepping back to 0003 drops exactly those.
+    command.downgrade(cfg, "0003_chunk_embeddings")
+    assert _state(migrated_db)[0] == LEVEL1_TABLES
+    command.upgrade(cfg, "head")
+    assert _state(migrated_db)[0] == LEVEL1_TABLES | LEVEL2_TABLES
 
     # 0002 adds provenance metadata to sources; stepping back to 0001 removes it again.
     def source_columns() -> set[str]:

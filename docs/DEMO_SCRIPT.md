@@ -11,4 +11,4 @@ Run locally first: `docker compose up -d`, backend (README step 8), frontend (st
 | 2:20–2:45 | "What is the capital of France?"; then stop the backend, send a question, restart, **Retry** | Unsupported query state; failure path; retry without a duplicate |
 | 2:45–3:00 | `backend/evaluation/report.md` | 9-case benchmark, RAG vs direct, P50 / P95, known failures |
 
-If Level 2 is attempted, replace the Research segment with the student evaluation, misconception and recommendation panel.
+**Level 2 version** (replace the Research segment, 1:15–1:45): select **STU_003** → Learning intelligence: the confirmed *motion needs a force* misconception with its three answers (S01 t5, S02 t1, S02 t3) and the recommendation *Revisit the concept* with the NCERT link; switch to **STU_004**: same topic, *Try a harder question*, and the resolved displacement misconception with its history; press **Start this activity**, answer BIKI's question, and show the new evaluation appear in the panel; open **Report**.

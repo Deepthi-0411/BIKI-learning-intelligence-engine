@@ -1,0 +1,76 @@
+# Level 2 benchmark cases (developer-written; not BIKI data and not ground truth).
+#
+# Run: uv run python -m evaluation.run_level2_eval --cases
+#   evaluation      one live evaluator call each (needs GEMINI_API_KEY); skipped with --offline
+#   misconception   deterministic replay of judged answers through app/learning/tracker.py
+#   recommendation  deterministic replay; checks the activity and that confidence does not decide it
+#
+# An evaluation expectation lists every acceptable value: the cases are chosen so that one
+# reading is clearly right, and a second value is allowed only where the textbook allows it.
+version: 1
+cases:
+  - id: E1_right_result_wrong_reason
+    kind: evaluation
+    why: The result is right but the reason is the "motion needs a force" idea, so a verdict of plain "correct" would miss it.
+    question: A ball rolls across a smooth, frictionless floor at 3 m/s and no horizontal force acts on it. What happens to its velocity?
+    answer: It keeps moving at 3 m/s, because the push I gave it is still inside the ball keeping it going.
+    expect:
+      verdict: [correct_flawed_reasoning]
+      misconception_code: [MC_MOTION_NEEDS_FORCE]
+      needs_quote: true
+
+  - id: E2_final_velocity_used_as_change
+    kind: evaluation
+    why: A wrong method (final velocity instead of the change in velocity) is a misconception, not a numerical slip.
+    question: A car speeds up uniformly from 10 m/s to 20 m/s in 5 s. Find its acceleration.
+    answer: Acceleration is 20 / 5 = 4 m/s squared, because it ends at 20 m/s after 5 seconds.
+    expect:
+      verdict: [incorrect]
+      misconception_code: [MC_ACCELERATION_NOT_CHANGE]
+      needs_quote: true
+
+  - id: M1_confirmed_then_resolved
+    kind: misconception
+    why: Two answers confirm the idea; one explained correct answer is not enough to call it resolved, two are.
+    answers:
+      - [S01 t1, force.first_law_inertia, incorrect, flawed, misconception, MC_MOTION_NEEDS_FORCE]
+      - [S01 t3, force.first_law_inertia, incorrect, flawed, misconception, MC_MOTION_NEEDS_FORCE]
+      - [S02 t1, force.first_law_inertia, correct, sound, none, none]
+      - [S02 t3, force.first_law_inertia, correct, sound, none, none]
+    expect:
+      code: MC_MOTION_NEEDS_FORCE
+      trail: [suspected, confirmed, needs_more_evidence, resolved]
+
+  - id: M2_one_off_then_reappears
+    kind: misconception
+    why: A single sighting stays suspected; one counter-answer resolves it; seeing it again reopens it as suspected, not confirmed.
+    answers:
+      - [S01 t1, motion.distance_displacement, incorrect, flawed, misconception, MC_DISPLACEMENT_EQUALS_DISTANCE]
+      - [S01 t2, motion.speed_velocity, correct, sound, none, none]
+      - [S02 t4, motion.distance_displacement, incorrect, flawed, misconception, MC_DISPLACEMENT_EQUALS_DISTANCE]
+    expect:
+      code: MC_DISPLACEMENT_EQUALS_DISTANCE
+      trail: [suspected, resolved, suspected]
+
+  - id: R1_numerical_slips_high_confidence
+    kind: recommendation
+    why: Right method with an arithmetic slip; high confidence must not turn this into a challenge question.
+    topic: Force and Laws of Motion
+    answers:
+      - [S01 t1, force.first_law_inertia, correct, sound, none, none, high]
+      - [S01 t2, force.second_law, incorrect, sound, numerical_error, none, high]
+    expect:
+      activity: numerical_problem
+      concept_id: force.second_law
+
+  - id: R2_same_topic_confirmed_misconception
+    kind: recommendation
+    why: Same topic as R1 but with a confirmed misconception, so the next step is the concept, not more arithmetic.
+    topic: Force and Laws of Motion
+    answers:
+      - [S01 t1, force.first_law_inertia, incorrect, flawed, misconception, MC_MOTION_NEEDS_FORCE, high]
+      - [S01 t2, force.second_law, incorrect, sound, numerical_error, none, high]
+      - [S01 t3, force.first_law_inertia, incorrect, flawed, misconception, MC_MOTION_NEEDS_FORCE, low]
+    expect:
+      activity: revisit_concept
+      concept_id: force.first_law_inertia

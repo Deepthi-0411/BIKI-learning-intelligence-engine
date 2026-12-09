@@ -30,7 +30,7 @@ The embedding model and dimension are stored with every vector (`chunk_embedding
 ```mermaid
 flowchart LR
   subgraph Browser["React + TypeScript (Vite)"]
-    UI[ConversationPanel · DiagnosticsPanel · Level 2 panel]
+    UI[ConversationPanel · DiagnosticsPanel · LearningIntelligencePanel]
     API[services/api.ts]
   end
   subgraph Backend["FastAPI (backend/app)"]
@@ -230,16 +230,16 @@ erDiagram
 
 `GET /sessions/{id}/messages` returns a unified **timeline**. For imported sessions each interaction expands to three items (`tutor_prompt`, `student`, `tutor_followup`), each with `origin:"imported"` and the original `turn_id`/`confidence`. For live sessions the messages are returned as-is. The frontend renders both with the same bubble component and labels historical items "Historical record".
 
-### Level 2 tables *(L2, reserved; not created in Level 1)*
+### Level 2 tables *(migration `0004_learning_intelligence`)*
 | Table | Purpose |
 |---|---|
-| `concepts` | Small taxonomy (~15 nodes), e.g. `motion.displacement_vs_distance`, `force.first_law_inertia`, `force.third_law_pairs`, `force.momentum_conservation`; mapped to NCERT sections |
-| `answer_evaluations` | One row per evaluated student answer (imported or live): `interaction_ref`, verdict ∈ {correct, partially_correct, incorrect, correct_flawed_reasoning, insufficient_evidence}, reasoning evidence quotes, cited chunk_ids, uncertainty, evaluator model + prompt version. **Append-only** |
-| `misconception_observations` | concept_id, pattern code, error_type ∈ {misconception, careless_wording, numerical_error, missing_explanation, ambiguous}, supporting evaluation IDs |
-| `learning_state_snapshots` | Per student × concept: state ∈ {no_evidence, emerging, developing, secure} computed by a documented rule over evaluations (count + recency + consistency), with the evidence IDs it was derived from. A new snapshot supersedes the old one, and the old one is kept, which is how "revise without overwriting" works |
-| `recommendations` | Snapshot-linked next activity (revision / guided practice / conceptual explanation / challenge question / further research) + rationale |
+| `concepts` | The taxonomy (8 concepts) synced from `app/learning/concepts.yaml`, each with NCERT sections and key ideas |
+| `answer_evaluations` | One row per answer and evaluator version: source `imported` (FK to `assessment_interactions`) or `live` (message id); verdict ∈ {correct, partially_correct, incorrect, correct_flawed_reasoning, insufficient_evidence}, reasoning, error type, misconception code, uncertainty; JSONB result (quoted points, missing ideas, follow-up), evidence (cited chunks), numeric check, diagnostics. **Append-only**; partial unique indexes make processing idempotent |
+| `misconception_events` | Status changes per code (suspected / confirmed / needs_more_evidence / resolved) with the rule, supporting and counter evaluations |
+| `learning_state_snapshots` | State changes per concept (no_evidence / emerging / developing / secure) with the rule, evidence and counts; earlier rows are kept, which is how "revise without overwriting" works |
+| `recommendations` | The next activity per topic after each answer, with rule, rationale, task prompt and evidence |
 
-Confidence is stored only as context (e.g. "high confidence + incorrect" flags a firmly held misconception worth prioritising). It never contributes to a state as evidence of correctness.
+Derived rows have deterministic ids (`uuid5` of evaluation + code / concept / topic) and are inserted with `ON CONFLICT DO NOTHING`. The rules are in [LEARNING_INTELLIGENCE.md](LEARNING_INTELLIGENCE.md). Confidence is stored and shown only as context; it never counts as evidence and never selects an activity.
 
 ## 8. API surface
 
@@ -288,7 +288,7 @@ Supplementary sources (NASA, ISRO) are a **curated, dated list** of official pag
 | Input + Send | `MessageComposer` | `sendMessage`; disabled while pending or on read-only sessions (shows a "Start a new session to continue" CTA) |
 | States | `EmptyState`, `LoadingBubble`, `ErrorBanner` (with Retry), unsupported/insufficient-evidence bubble styling | response `status` |
 | AI diagnostics | `DiagnosticsPanel` → metric tiles, `EvidenceList` grouped Academic / Supplementary / Retrieved | latest `TutorResponse.diagnostics` / `GET …/diagnostics` on session load; cleared when the session changes |
-| Level 2 | `LearningIntelligencePanel` | Level 1: the four headings with "Optional extension — not enabled" and no values |
+| Level 2 | `LearningIntelligencePanel` (recommendation, evaluations, misconceptions, concept history) + `LearningReportDialog` | `useLearning(studentId)` → `GET /students/{id}/learning-state`; after a Challenge reply to an attempt, `POST …/messages/{id}/evaluation` replaces the state in place |
 
 The default selection is STU_003 / Session 02 to match the reference.
 

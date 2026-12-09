@@ -1,15 +1,35 @@
-import { useCallback, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { AppHeader } from "@/components/AppHeader";
 import { ConversationPanel } from "@/components/ConversationPanel";
 import { DiagnosticsPanel } from "@/components/DiagnosticsPanel";
 import { LearningIntelligencePanel } from "@/components/LearningIntelligencePanel";
 import { useBackendHealth } from "@/hooks/useBackendHealth";
 import { useConversation } from "@/hooks/useConversation";
+import { useLearning } from "@/hooks/useLearning";
 
 export default function App() {
   const health = useBackendHealth();
   const c = useConversation();
   const diagRef = useRef<HTMLElement>(null);
+  const learning = useLearning(c.studentId);
+  const evaluated = useRef(new Set<string>());
+
+  // Level 2: a Challenge-mode reply to the student's attempt at BIKI's question means that
+  // message was an answer, so it is evaluated and the learning panel updates in place.
+  const reply = c.lastReply;
+  const { entries, sessionId } = c;
+  const { evaluate } = learning;
+  useEffect(() => {
+    if (!reply || !sessionId || reply.session_id !== sessionId || reply.replayed) return;
+    const studentKey = reply.student_message_id;
+    if (evaluated.current.has(studentKey)) return;
+    const idx = entries.findIndex((e) => e.key === studentKey);
+    const before = idx > 0 ? entries.slice(0, idx).findLast((e) => e.role === "tutor") : undefined;
+    const answeredQuestion = before?.response?.awaiting_student_attempt ?? before?.awaitingAttempt ?? false;
+    if (before?.mode !== "challenge" || !answeredQuestion) return;
+    evaluated.current.add(studentKey);
+    void evaluate(sessionId, studentKey);
+  }, [reply, entries, sessionId, evaluate]);
 
   const showDiagnostics = useCallback(
     (key: string) => {
@@ -53,7 +73,12 @@ export default function App() {
           aria-label="Diagnostics and learning intelligence"
         >
           <DiagnosticsPanel ref={diagRef} subject={c.subject} onReload={() => void c.reloadDiagnostics()} />
-          <LearningIntelligencePanel />
+          <LearningIntelligencePanel
+            l={learning}
+            studentName={c.students.find((s) => s.student_id === c.studentId)?.display_name ?? null}
+            onStartActivity={c.startActivity}
+            canStart={!!c.studentId && !c.creating && c.pending?.state !== "sending"}
+          />
         </aside>
       </main>
 
