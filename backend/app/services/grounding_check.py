@@ -14,6 +14,13 @@ Checks (each adds one warning):
   only NASA / ISRO evidence while NCERT evidence was given, without attributing it ("according
   to NASA").
 * ``uncited_number``: a sentence with a number (outside LaTeX) and no citation.
+* ``formula_not_in_cited_evidence``: the answer writes a formula (symbols on both sides of
+  ``=`` or a proportionality sign) but none of the passages it cites contains an equation. Found live on
+  2026-12-09: "what is the formula for Newton's third law" got
+  ``F_{A on B} = -F_{B on A}`` in a sentence citing NCERT's *At a Glance*, which states the law
+  only in words, so the formula looked as if the textbook gave it. Lenient on purpose: any ``=``
+  or proportionality sign in a cited passage counts, because extracted PDF equations are too
+  garbled to compare symbol by symbol.
 * ``named_example_not_in_evidence: X``: a rocket, mission or organisation name that no evidence
   block of this request mentions (the prompt forbids naming examples from memory).
 * ``connection_uncited``: ``contemporary_connection`` cites no evidence of this request (a NASA /
@@ -74,6 +81,39 @@ ATTRIBUTED = re.compile(
     r"\b(?:according to (?:NASA|ISRO)|(?:NASA|ISRO)(?:'s|\u2019s)? (?:states|says|explains|describes))",
     re.I,
 )
+# Formulas. Inside LaTeX, \text{...} / \mathrm{...} (units, labels) and other commands are dropped
+# before looking for a letter on each side of "=", so "$a = 2\,\text{m/s}^2$" (a value) is not a
+# formula and "$F = ma$" is. Outside LaTeX: "F = ma", "v = u + at".
+LATEX_TEXT = re.compile(r"\\(?:text|mathrm|textrm|operatorname)\s*\{[^{}]*\}")
+LATEX_COMMAND = re.compile(r"\\[A-Za-z]+")
+PLAIN_FORMULA = re.compile(r"(?<![A-Za-z])[A-Za-z](?:_\w+)?\s*=\s*[-\u2212]?\s*[A-Za-z](?![a-z]{2})")
+# An equation sign in a cited passage. "proportional to" in words does not count: the live case
+# cited a summary that states the second law in words and the third law with no formula at all.
+EQUATION_IN_PASSAGE = re.compile(r"=|\u221d")
+# A sentence that says its formula is not from the sources (the shape the prompt asks for when the
+# textbook states the law only in words) is the tutor's labelled addition, not a misattribution.
+LABELLED_NOT_FROM_SOURCES = re.compile(
+    r"not (?:given|stated|written|found) in (?:the textbook|BIKI's sources|the sources)|"
+    r"not from (?:the textbook|BIKI's sources|the sources)",
+    re.I,
+)
+
+
+def _latex_formula(segment: str) -> bool:
+    if r"\propto" in segment:
+        return True
+    body = LATEX_COMMAND.sub(" ", LATEX_TEXT.sub(" ", segment.strip("$")))
+    parts = body.split("=")
+    return len(parts) >= 2 and all(re.search(r"[A-Za-z]", part) for part in parts)
+
+
+def has_formula(answer: str) -> bool:
+    """True when the answer writes an equation in symbols (not a single computed value)."""
+    if any(_latex_formula(m.group(0)) for m in LATEX.finditer(answer)):
+        return True
+    return bool(PLAIN_FORMULA.search(LATEX.sub(" ", answer)))
+
+
 RESEARCH_SECTIONS = (
     ("from the textbook", r"from the textbook"),
     ("from NASA / ISRO", r"from nasa\s*/?\s*(?:and\s*|or\s*)?/?\s*isro"),
@@ -126,6 +166,13 @@ def check_grounding(
         if not ids and NUMBER.search(body) and not sentence.endswith("?"):
             warnings.append("uncited_number")
     warnings = list(dict.fromkeys(warnings))  # one warning per kind
+
+    # 1b. A formula needs a cited passage that writes an equation (not a law stated in words).
+    claimed = " ".join(s for s in _sentences(answer) if not LABELLED_NOT_FROM_SOURCES.search(s))
+    if has_formula(claimed) and citations:
+        cited_text = " ".join(evidence[c.evidence_id].text for c in citations if c.evidence_id in evidence)
+        if not EQUATION_IN_PASSAGE.search(cited_text):
+            warnings.append("formula_not_in_cited_evidence")
 
     # 2. Named examples must come from this request's evidence.
     shown = "\n".join(x for x in (answer, connection or "") if x)

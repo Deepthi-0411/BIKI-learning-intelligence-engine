@@ -22,7 +22,20 @@ NASA_INERTIA = _chunk(
     9, 0.72, "Inertia examples involving aerospace vehicles.", category="supplementary_nasa"
 )
 ISRO_CE20 = _chunk(8, 0.70, "The CE20 cryogenic engine was ignited in vacuum.", category="supplementary_isro")
-EVIDENCE = {"E1": NCERT_LAW, "E2": NASA_INERTIA, "E3": ISRO_CE20}
+NCERT_EQUATION = _chunk(3, 0.71, "The first equation of motion is v = u + at (4.4a). Also F = ma.")
+NCERT_LAW_IN_WORDS = _chunk(
+    7,
+    0.72,
+    "Newton's third law of motion: Whenever one object is exerting a force on a second object, the "
+    "second object is simultaneously exerting an equal and opposite force on the first object.",
+)
+EVIDENCE = {
+    "E1": NCERT_LAW,
+    "E2": NASA_INERTIA,
+    "E3": ISRO_CE20,
+    "E4": NCERT_EQUATION,
+    "E5": NCERT_LAW_IN_WORDS,
+}
 
 LEARN_OK = (
     "Passengers lean forward because of inertia [E1].\n\n"
@@ -65,11 +78,54 @@ def test_the_law_cited_only_to_nasa_is_flagged() -> None:
 
 def test_numbers_need_a_citation_but_steps_and_latex_do_not() -> None:
     answer = (
-        "1. The bus slows from 20 m/s to 0 in 4 s.\n2. Here $v = u + at$ applies [E1].\n\n**Check:** Why?"
+        "1. The bus slows from 20 m/s to 0 in 4 s.\n2. Here $v = u + at$ applies [E4].\n\n**Check:** Why?"
     )
-    assert _check("learn", answer, ("E1",)) == ["uncited_number"]
-    cited = "1. The bus slows from 20 m/s to 0 in 4 s [E1].\n2. $F = ma$ [E1].\n\n**Check:** Why?"
-    assert _check("learn", cited, ("E1",)) == []
+    assert _check("learn", answer, ("E4",)) == ["uncited_number"]
+    cited = "1. The bus slows from 20 m/s to 0 in 4 s [E4].\n2. $F = ma$ [E4].\n\n**Check:** Why?"
+    assert _check("learn", cited, ("E4",)) == []
+
+
+def test_formula_cited_to_a_law_stated_only_in_words_is_flagged() -> None:
+    # Live 2026-12-09: "what is the formula for Newton's third law" got this sentence, citing
+    # NCERT's At a Glance, which states the law only in words.
+    answer = (
+        r"Newton's third law describes equal and opposite forces [E5], so it is written as "
+        r"$F_{A \text{ on } B} = -F_{B \text{ on } A}$, where $F$ is force in newtons ($\text{N}$)."
+    )
+    assert _check("learn", answer, ("E5",)) == ["formula_not_in_cited_evidence"]
+    # The shape the prompt now asks for: the law in words, cited, and no formula claimed.
+    honest = (
+        "Newton's third law says the two forces are equal and opposite [E5]. "
+        "The textbook states this law in words and gives no formula."
+    )
+    assert _check("learn", honest, ("E5",)) == []
+    # Live 2026-12-09 after the prompt change: the symbolic form is added in its own sentence,
+    # labelled as not from the textbook, so it is not a misattribution.
+    labelled = (
+        honest
+        + r" In symbols, it is often written as $F_{A \to B} = -F_{B \to A}$,"
+        + " which is not given in the textbook."
+    )
+    assert _check("learn", labelled, ("E5",)) == []
+    # A summary that states a law in words ("proportional to") does not support a formula.
+    words = _chunk(
+        6, 0.7, "The acceleration is proportional to the net force and inversely proportional to mass."
+    )
+    unsupported = r"So $F = ma$ [E9]."
+    w = check_grounding(
+        mode="learn",
+        answer=unsupported,
+        connection=None,
+        citations=[resolve("E9", words, "")],
+        evidence={"E9": words},
+    )
+    assert w == ["formula_not_in_cited_evidence"]
+
+
+def test_a_formula_in_the_cited_passage_and_a_computed_value_are_not_flagged() -> None:
+    assert _check("learn", "From $F = ma$, force grows with acceleration [E4].", ("E4",)) == []
+    value = r"The car's acceleration is $a = 2\,\text{m/s}^2$ [E1]."
+    assert "formula_not_in_cited_evidence" not in _check("learn", value, ("E1",))
 
 
 def test_named_examples_must_appear_in_the_evidence() -> None:

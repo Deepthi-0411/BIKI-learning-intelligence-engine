@@ -14,6 +14,7 @@ from __future__ import annotations
 import json
 import time
 from collections.abc import Iterator
+from dataclasses import replace
 from typing import Any
 
 import httpx
@@ -401,6 +402,20 @@ def test_embedding_failure_is_a_provider_error(chunks: list) -> None:
     a = _ask(service)
     assert a.status == "provider_error" and api.requests == []
     assert "embedding_failed" in a.diagnostics.warnings
+
+
+# --------------------------------------------------------------------------- evidence order
+
+
+def test_chapter_summary_is_numbered_after_the_section_passages() -> None:
+    # Live 2026-12-09: with the chapter summary first, the model cited it instead of section 6.6.
+    summary = replace(_chunk(9, 0.75, "Newton's third law of motion: ..."), section_title="At a Glance")
+    section = _chunk(6, 0.74, "All these observations are summed up in Newton's third law ...")
+    other = _chunk(5, 0.70)
+    p = build_prompt("learn", "What is the formula for the third law?", [summary, section, other])
+    assert [c.section for c in p.evidence.values()] == ["6.6", "6.5", "6.9"]
+    assert p.contents.count('kind="chapter summary"') == 1
+    assert '<evidence id="E3"' in p.contents.split('kind="chapter summary"')[0]
 
 
 # --------------------------------------------------------------------------- prompt safety
