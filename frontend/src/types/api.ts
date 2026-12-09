@@ -205,6 +205,8 @@ export interface TutorDiagnostics {
   rewrite: RewriteDiagnostics | null;
   history_turns: number;
   deadline_s: number | null;
+  /** TUTOR_MAX_GENERATION_REQUESTS for this turn; requests.generation is how many were sent. */
+  request_budget?: number | null;
   /** Keys written by TutorService: embedding, retrieval, expansion, generation, repair, total. */
   latency_ms: Record<string, number | null>;
   tokens: TokenCounts;

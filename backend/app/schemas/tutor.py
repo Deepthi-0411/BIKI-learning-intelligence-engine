@@ -141,7 +141,8 @@ class ExpansionDiagnostics(BaseModel):
 
     method: Literal["expanded", "out_of_scope", "failed"] = Field(
         description="expanded: a concept query was searched; out_of_scope: the model judged the question "
-        "outside the knowledge base, nothing added; failed: no concept query (see reason)"
+        "outside the knowledge base, nothing added; failed: no concept query (see reason; request_budget: "
+        "not sent, so the answer keeps a request of TUTOR_MAX_GENERATION_REQUESTS)"
     )
     query: str | None = None
     reason: str | None = None
@@ -285,6 +286,11 @@ class TutorDiagnostics(BaseModel):
     history_turns: int = Field(default=0, description="Earlier messages of this session given to the model")
     deadline_s: float | None = Field(
         default=None, description="Request time budget (TUTOR_REQUEST_DEADLINE_S)"
+    )
+    request_budget: int | None = Field(
+        default=None,
+        description="Most generation requests this turn may send (TUTOR_MAX_GENERATION_REQUESTS); "
+        "requests.generation is how many it sent",
     )
     latency_ms: dict[str, float | None]
     tokens: TokenCounts

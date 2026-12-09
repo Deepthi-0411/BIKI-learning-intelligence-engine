@@ -6,7 +6,8 @@ with its own per-model quota and capacity. One logical generation:
 1. goes to the primary, unless the primary's breaker is open (repeated availability or rate-limit
    failures), in which case it goes straight to the fallback;
 2. if the primary fails with a transient kind (``FALLBACK_KINDS``) and the deadline allows another
-   attempt, it is sent once to the fallback.
+   attempt (time and the turn's request budget, ``TUTOR_MAX_GENERATION_REQUESTS``), it is sent
+   once to the fallback.
 
 The breaker (``GEMINI_MODEL_BREAKER_*``) is what makes an *extended* outage cheap: measured on
 2026-12-08, ``gemini-3.5-flash-lite`` returned 503 on every request for long stretches; without the
@@ -140,6 +141,9 @@ class GenerationRouter:
                 raise
             if deadline is not None and not deadline.can_start_attempt():
                 first_error.provider_fallback_reason = "deadline_exceeded"
+                raise
+            if deadline is not None and deadline.requests.exhausted():
+                first_error.provider_fallback_reason = "request_budget"
                 raise
             if second == self.primary_model and not self.breakers[second].allow():
                 raise  # both models are in an outage window

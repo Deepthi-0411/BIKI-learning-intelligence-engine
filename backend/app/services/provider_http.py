@@ -9,7 +9,8 @@ what happened without echoing provider text:
   with a short retry delay).
 * **Never retried:** ``quota_exhausted`` (per-day quota), ``auth``, ``model_not_found``,
   ``bad_request``, ``blocked``, ``empty``, ``bad_response``.
-* **Local refusals** (no request sent): ``not_configured``, ``deadline_exceeded``, ``circuit_open``
+* **Local refusals** (no request sent): ``not_configured``, ``deadline_exceeded``,
+  ``request_budget_exhausted`` (the turn's ``TUTOR_MAX_GENERATION_REQUESTS``), ``circuit_open``
   and a ``rate_limited`` raised by the cooldown or the request budget (``attempts`` empty).
 """
 
@@ -32,6 +33,7 @@ ProviderErrorKind = Literal[
     "empty",
     "not_configured",
     "deadline_exceeded",
+    "request_budget_exhausted",
     "circuit_open",
     "bad_response",
 ]

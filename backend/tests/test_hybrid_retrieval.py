@@ -94,6 +94,7 @@ HYB_SETTINGS = SETTINGS.model_copy(
         "retrieval_expansion": True,
         "retrieval_expansion_below": 0.33,
         "retrieval_expansion_min_kept": 0,
+        "retrieval_expansion_primary_below": -1.0,  # tested on its own below
     }
 )
 

@@ -54,7 +54,10 @@ class QueryRewriter:
             self._log(result)
             return result
 
-        budget = Deadline(min(deadline.remaining(), self.settings.rewrite_budget_s))
+        if not deadline.requests.allows_helper():
+            # The turn's request budget would leave the answer nothing: use the fallback query.
+            return fallback("request_budget")
+        budget = deadline.child(self.settings.rewrite_budget_s)
         system, contents = build_rewrite_prompt(question, history)
         try:
             gen = self.llm.generate_json(

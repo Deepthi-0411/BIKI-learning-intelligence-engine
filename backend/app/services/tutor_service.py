@@ -15,6 +15,10 @@ Guarantees, whatever the model returns:
   Each call fits its attempts into what is left; when too little is left a call is not started
   (``deadline_exceeded``) and the repair is skipped (``invalid_output``). Only the failing call
   is retried, never the whole pipeline.
+* One request budget (``TUTOR_MAX_GENERATION_REQUESTS``) caps the Gemini generation requests of
+  the turn, retries, fallback and repair included; a helper call (rewrite, concept query) only
+  runs when it leaves the answer a request, and a retry, fallback or repair is not started once
+  the budget is spent (``repair_skipped: request budget``).
 * Every diagnostic value is measured or taken from the API response; missing values are null.
 """
 
@@ -29,7 +33,13 @@ from sqlalchemy.orm import Session
 
 from app.core.config import Settings
 from app.ingestion.embedder import EmbedCallInfo, EmbeddingError, GeminiEmbedder
-from app.retrieval.retriever import EvidenceSelection, FusionConfig, RetrievedChunk, select_evidence
+from app.retrieval.retriever import (
+    PRIMARY_CATEGORY,
+    EvidenceSelection,
+    FusionConfig,
+    RetrievedChunk,
+    select_evidence,
+)
 from app.schemas.tutor import (
     LLM_OUTPUT_JSON_SCHEMA,
     EmbeddingDiagnostics,
@@ -44,9 +54,10 @@ from app.schemas.tutor import (
     TutorLLMOutput,
 )
 from app.services.citation_validator import validate_citations
-from app.services.deadline import Deadline
+from app.services.deadline import Deadline, RequestBudget
 from app.services.generation_router import GenerationProvider
 from app.services.generation_types import GenerationResult, Usage
+from app.services.grounding_check import check_grounding
 from app.services.prompt_builder import Turn, build_prompt, build_repair_prompt, prompt_version
 from app.services.provider_http import ProviderError
 from app.services.query_expander import QueryExpander
@@ -106,7 +117,12 @@ class TutorService:
         alternate = getattr(self.llm, "alternate_model", None)
         direct = getattr(self.llm, "generate_json_on", None)
         model = alternate(failed_model) if callable(alternate) else None
-        if not model or not callable(direct) or not request_deadline.can_start_attempt():
+        if (
+            not model
+            or not callable(direct)
+            or not request_deadline.can_start_attempt()
+            or request_deadline.requests.exhausted()
+        ):
             return None, None
         try:
             result = direct(model, **arguments)
@@ -116,21 +132,44 @@ class TutorService:
         result.provider_fallback_reason = "repair_failed"
         return result, None
 
+    def new_deadline(self) -> Deadline:
+        """The time and request budget of one turn (``TUTOR_REQUEST_DEADLINE_S``,
+        ``TUTOR_MAX_GENERATION_REQUESTS``), shared by its rewrite, concept query and answer."""
+        return Deadline(
+            self.settings.tutor_request_deadline_s,
+            requests=RequestBudget(self.settings.tutor_max_generation_requests),
+        )
+
     def _should_expand(
-        self, rewrite: RewriteDiagnostics | None, own_best: float | None, own_kept: int | None = None
+        self,
+        rewrite: RewriteDiagnostics | None,
+        own_best: float | None,
+        own_kept: int | None = None,
+        own_primary_best: float | None = None,
     ) -> bool:
-        """Only a first or self-contained question whose own words retrieve weakly: a low best
-        score, or too few chunks past tau to explain anything (``retrieval_expansion_min_kept``)."""
+        """Only a question no rewrite formed (first, self-contained, or the rewrite fell back) whose
+        own words retrieve weakly: a low best
+        score, too few chunks past tau to explain anything (``retrieval_expansion_min_kept``), or
+        no strong textbook match (``retrieval_expansion_primary_below``; ``own_primary_best`` is
+        the best NCERT cosine, ``None`` when it was not measured)."""
         # An empty candidate set is also weak evidence: let the scope check distinguish an
         # unsupported topic from an in-scope question whose wording needs a concept query.
         weak = (
             own_best is None
             or own_best < self.settings.retrieval_expansion_below
             or (own_kept is not None and own_kept < self.settings.retrieval_expansion_min_kept)
+            or (
+                own_primary_best is not None
+                and own_primary_best < self.settings.retrieval_expansion_primary_below
+            )
         )
         return (
             self.settings.retrieval_expansion
-            and (rewrite is None or rewrite.method in ("not_needed", "self_contained"))
+            # A fallback query (previous message + this one, after a failed rewrite) is mechanical,
+            # not the model's reading of the question: the student's own words still decide
+            # (answer_quality_20261208T153941Z Q2: the rewrite timed out, the fallback pulled in
+            # third-law evidence and the bus question was refused for lack of the first law).
+            and (rewrite is None or rewrite.method in ("not_needed", "self_contained", "fallback"))
             and weak
         )
 
@@ -147,7 +186,7 @@ class TutorService:
     ) -> TutorAnswer:
         """``question`` goes to the model; ``retrieval_query`` (default: the question) is embedded."""
         started = time.perf_counter()
-        deadline = deadline or Deadline(self.settings.tutor_request_deadline_s)
+        deadline = deadline or self.new_deadline()
         query = retrieval_query or question
         failed_stage: list[str] = []  # set once, read by finish()
         latency: dict[str, float | None] = {
@@ -199,6 +238,17 @@ class TutorService:
                 guiding_question = mode == "challenge" and output.awaiting_student_attempt
                 if status == "answered" and not citations and not guiding_question:
                     warnings.append("answer_without_valid_citations")
+                if status == "answered":
+                    warnings.extend(
+                        check_grounding(
+                            mode=mode,
+                            answer=check.answer,
+                            connection=connection,
+                            citations=citations,
+                            evidence=evidence,
+                            awaiting_student_attempt=output.awaiting_student_attempt,
+                        )
+                    )
             cited = {c.evidence_id for c in citations}
             # In order: failed repair calls, successful calls, the call that failed last.
             prior_failures = [f for f in failed if f is not error]
@@ -235,6 +285,12 @@ class TutorService:
                 generation=0,
             )
             counts.generation = counts.rewrite + counts.expansion + counts.answer
+            if (
+                deadline.requests.exhausted()
+                and status in ("provider_error", "invalid_output")
+                and "request_budget_exhausted" not in warnings
+            ):
+                warnings.append("request_budget_exhausted")
             result = TutorAnswer(
                 mode=mode,
                 status=status,  # type: ignore[arg-type]
@@ -299,6 +355,7 @@ class TutorService:
                     rewrite=rewrite,
                     history_turns=len(history),
                     deadline_s=self.settings.tutor_request_deadline_s,
+                    request_budget=deadline.requests.limit,
                     latency_ms=latency,
                     tokens=TokenCounts(
                         input=usage.input_tokens, output=usage.output_tokens, thoughts=usage.thoughts_tokens
@@ -364,7 +421,11 @@ class TutorService:
         # hybrid search and tau gate for the concept query; a failure only means it is not used.
         own_best = selection.best_score(len(queries) - 1)
         own_kept = len(selection.results[-1].kept(self.settings.retrieval_min_score))
-        if self._should_expand(rewrite, own_best, own_kept):
+        own_primary = [
+            f.chunk.score for f in selection.results[-1].fused if f.chunk.category == PRIMARY_CATEGORY
+        ]
+        own_primary_best = max(own_primary) if own_primary else -1.0  # no NCERT candidate at all
+        if self._should_expand(rewrite, own_best, own_kept, own_primary_best):
             expansion = self.expander.expand(question, own_best, deadline)
             retrieval.expansion = expansion
             latency["expansion"] = expansion.latency_ms
@@ -387,6 +448,8 @@ class TutorService:
                     latency["retrieval"] = round(
                         (latency["retrieval"] or 0) + (time.perf_counter() - t) * 1000, 1
                     )
+            elif expansion.reason == "request_budget":
+                warnings.append("expansion_skipped: request budget")
             elif expansion.method == "failed":
                 warnings.append(f"expansion_failed: {expansion.reason}")
 
@@ -422,9 +485,8 @@ class TutorService:
             )
         except ProviderError as exc:
             failed_stage.append("generation")
-            if exc.kind in ("rate_limited", "quota_exhausted") and not exc.attempts:
-                default = "quota_cooldown" if exc.kind == "quota_exhausted" else "rate_limit_cooldown"
-                warnings.append(f"generation_not_sent: {exc.error_code or default}")
+            if exc.kind in NOT_SENT_DEFAULT_CODES and not exc.attempts:
+                warnings.append(f"generation_not_sent: {exc.error_code or NOT_SENT_DEFAULT_CODES[exc.kind]}")
             return finish("provider_error", evidence=prompt.evidence, error=exc)
         latency["generation"] = round(gen.latency_ms, 1)
         usage = usage.add(gen.usage)
@@ -438,6 +500,9 @@ class TutorService:
             warnings.append(f"format_repair: {parsed.error}")
             if not deadline.can_start_attempt():
                 warnings.append("repair_skipped: request deadline")
+                return finish("invalid_output", evidence=prompt.evidence, calls=[gen])
+            if deadline.requests.exhausted():
+                warnings.append("repair_skipped: request budget")
                 return finish("invalid_output", evidence=prompt.evidence, calls=[gen])
             repair_attempted = True
             system, contents = build_repair_prompt(gen.text, parsed.error or "")
@@ -520,7 +585,23 @@ class TutorService:
         )
 
 
-# Error kinds that a later resend of the same message can get past.
+# Error kinds that a later resend of the same message can get past (a resend is a new turn with a
+# new time and request budget).
 TRANSIENT_ERRORS = frozenset(
-    {"timeout", "unavailable", "server_error", "rate_limited", "deadline_exceeded", "circuit_open", "empty"}
+    {
+        "timeout",
+        "unavailable",
+        "server_error",
+        "rate_limited",
+        "deadline_exceeded",
+        "request_budget_exhausted",
+        "circuit_open",
+        "empty",
+    }
 )
+# A generation refused locally (nothing sent): the warning's code when the error carries none.
+NOT_SENT_DEFAULT_CODES = {
+    "rate_limited": "rate_limit_cooldown",
+    "quota_exhausted": "quota_cooldown",
+    "request_budget_exhausted": "turn_request_budget",
+}

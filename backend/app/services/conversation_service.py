@@ -34,7 +34,6 @@ from app.core.errors import ApiError, not_found
 from app.models import LearningSession, Message
 from app.schemas.conversation import MessageDiagnostics, PostMessageRequest, TutorResponse
 from app.schemas.tutor import TutorAnswer, TutorDiagnostics
-from app.services.deadline import Deadline
 from app.services.history_service import FINAL_TUTOR_STATUSES, load_history
 from app.services.query_rewriter import QueryRewriter
 from app.services.session_service import get_session, get_writable_session
@@ -62,7 +61,7 @@ class ConversationService:
             self._log(req, student, reply, replayed=True)
             return self._response(student, reply, replayed=True)
 
-        deadline = Deadline(self.settings.tutor_request_deadline_s)
+        deadline = self.tutor.new_deadline()
         history = load_history(db, session_id, before=student.created_at, settings=self.settings)
         rewrite = self.rewriter.rewrite(student.content, history, deadline)
         answer = self.tutor.answer(

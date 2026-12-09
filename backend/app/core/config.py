@@ -118,6 +118,13 @@ class Settings(BaseSettings):
     # No new HTTP attempt starts unless at least 10 s of it are left, and each attempt's timeout
     # is cut to the time left.
     tutor_request_deadline_s: float = Field(default=90.0, ge=15, le=600)
+    # Most Gemini generation requests one turn may send: rewrite or concept query + answer
+    # attempts + model fallback + format repair, retries included. Without a cap a turn could send
+    # up to 10 (helper on both models 2, answer 2 attempts on each model 4, repair 2 + the other
+    # model 2), each one a slot of the per-minute and per-day free-tier quota. 4 covers a helper
+    # plus an answer with one retry or fallback (the live M6 demo needed at most 2 per turn); a
+    # helper only runs when it leaves at least one request for the answer.
+    tutor_max_generation_requests: int = Field(default=4, ge=1, le=20)
 
     # --- Conversation (M6) ---
     # History given to the rewriter and the tutor: the last N messages of the same session only.
@@ -166,6 +173,12 @@ class Settings(BaseSettings):
     # passengers?" scored 0.478 on one airbag chunk and nothing else passed, so the inertia /
     # first-law passages never reached the prompt). 0 disables this trigger.
     retrieval_expansion_min_kept: int = Field(default=2, ge=0, le=20)
+    # The concept query also runs when no NCERT candidate of the student's own words reaches this
+    # cosine, however well supplementary pages score (2026-12-08, m6_chat_demo_20261208T150614Z:
+    # for the bus-braking question a NASA page scored 0.691, the best NCERT chunk only 0.664, and
+    # the textbook's first-law passage (CH06 s6.4, p. 100) never reached the prompt, so the law was
+    # cited to NASA). Same value as RETRIEVAL_EXPANSION_BELOW; -1 disables this trigger.
+    retrieval_expansion_primary_below: float = Field(default=0.68, ge=-1.0, le=1.0)
     # At least this many NCERT chunks in the evidence when that many passed tau (see
     # app.retrieval.retriever.ensure_primary). 0 keeps the plain interleaved ranking.
     retrieval_min_primary: int = Field(default=2, ge=0, le=20)

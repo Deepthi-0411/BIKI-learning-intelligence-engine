@@ -186,12 +186,31 @@ The live run also showed GPT-OSS writing inline citations as `【E1】` and `[[E
 - `m6_chat_demo_20261208T150614Z` (`--pause-s 3`): **all 7 turns answered, 9/9 checks pass**, the first complete run on Gemini (the 2026-12-07 run lost 20 of 21 requests to 503). Rocket chain: turns 2–3 rewritten with history, turn 3 NASA vacuum/thrust evidence, turn 4 self-contained and cited ISRO CE20 evidence; Challenge waited for the student's attempt, Learn and Research answered the bus question citing NASA's Newton's-first-law page. All answers from the primary model; two turns needed one retry each (2 attempts); no fallback, no 429, no local refusal; 12 generation requests in total. Turn latency 2.7–12.5 s (generation dominates).
 
 **Open issues (not fixed here):**
-1. **No per-turn cap on generation requests.** With transient failures, one turn can reach about 12 requests (rewrite 1+1, answer 2+2, repair up to 2+2, alternate 2). A shared request budget on the `Deadline` is the planned fix (in progress in a separate session on top of this branch).
+1. ~~No per-turn cap on generation requests.~~ **Fixed (D33, uncommitted):** with transient failures one turn could send up to 10 (helper 1+1, answer 2+2, repair 2 + the other model 2). `TUTOR_MAX_GENERATION_REQUESTS` (default 4) is a request budget on the turn's `Deadline`, shared with the rewrite and concept query through `Deadline.child`, and booked only when a request is actually sent (local refusals cost nothing). Helpers run only if they leave the answer a request; no retry, fallback or repair past the budget. `tests/test_request_budget.py` (16 tests); suite 296 passed, 4 skipped. Not yet run live.
 2. **τ was derived and evaluated on the same 36 probes** (margin about 0.04 on each side). Needs a held-out probe set with unseen wordings (M8).
 3. **Full-text fusion weight 0.3 was tuned on Cohere.** On Gemini, evidence-mode hit@1 is 0.964 against 1.000 for cosine only, and P@5 0.621 against 0.693. Re-evaluate `RETRIEVAL_FTS_WEIGHT` at 0 / 0.1 / 0.3.
 4. **The concept query did not fire on any probe** at trigger 0.68, so its Gemini path is verified by mocked tests only.
 5. The limiter covers requests per minute only (no tokens per minute or requests per day); a daily quota is handled reactively (cooldown of at least 15 min on that model, then the fallback model).
 6. Knowledge-base scope (owner notes, 2026-12-08): the corpus is the current NCERT chapters plus NASA/ISRO; momentum and conservation of momentum (previous NCERT edition) and an explicit separate supplementary collection are not yet addressed. Needs an owner decision.
+
+### Precise, source-only, mode-adapted answers (D34, 2026-12-08) ◐ (uncommitted; awaiting owner approval)
+
+- **Why:** owner request: answers precise, from the listed sources only, explained differently per mode. Live answers (`m6_chat_demo_20261208T150614Z`) cited Newton's first law to NASA although the NCERT passage exists (CH06 s6.4, p. 100), Research did not separate sources or certainty, and a Learn check question landed in `contemporary_connection`.
+- **What:** `app/prompts/base_system.md` (precision rules), `mode_learn.md` / `mode_challenge.md` / `mode_research.md` (fixed shape per mode); `app/services/grounding_check.py` (warnings); concept query also on a weak NCERT match (`RETRIEVAL_EXPANSION_PRIMARY_BELOW=0.68`) and after a failed rewrite (`tutor_service._should_expand`); `scripts/answer_quality_check.py` gains `precise_grounding`, `mode_shape`, `withholds_answer`, `verdict_first` and a warning summary.
+- **Tests:** `tests/test_grounding_check.py` (18); suite 314 passed, 4 skipped; ruff clean.
+- **Live, same 11 turns** (7 questions + bus question in 3 modes + 1 Challenge attempt), `gemini-3.5-flash-lite`:
+
+| | Before `answer_quality_20261208T153941Z` | After `answer_quality_20261208T155056Z` |
+|---|---|---|
+| Answered / expected status | 9 / 11; Q2 (bus follow-up) wrongly `insufficient_evidence` after the rewrite timed out | 10 / 11; Q6 (Ohm's law) correctly `out_of_scope` in both |
+| Replies with a `mode_shape` warning | 7 of 9 answered (no Learn check question in 6, Research sections missing, question in connection) | 1 of 10 (Challenge attempt, 95 words; 0 under the final 130-word budget) |
+| Challenge | withholds answer; attempt reply without verdict line | withholds answer; attempt reply opens `**Partly correct.**` |
+| Learn replies citing NCERT | 4 / 5 | 5 / 6 (Q5 "ISRO example" cites only ISRO) |
+| Grounding warnings (`law_cited_to_supplementary_only` etc.) | 3 replies | 4 replies (one, an attributed "according to NASA" sentence in Research, is no longer flagged after the check fix) |
+| Learn length (median / max words) | 128 / 158 | 145 / 179 (target 80-180) |
+| Latency P50 / max | 8.0 s / 24.2 s | 9.6 s / 25.2 s (more concept-query calls) |
+
+- **Open:** the model still cites a law to NASA when NCERT also states it (Q4: third law cited to NASA beside an NCERT citation); the concept query for the bus question kept everyday words and did not surface NCERT s6.4-001 (a concepts-only wording did not either, measured: NASA 0.787 first, s6.4-001 outside the top 5), so the first law comes from the NCERT chapter summary; a repair on `law_cited_to_supplementary_only` is possible but costs a request and was not added. Retrieval wording should be tuned in M8 on held-out questions, not on these.
 
 ## M7 — React frontend — implemented; acceptance verification pending
 **Files:** `frontend/` (Vite React-TS), `src/types/api.ts`, `src/services/api.ts`, hooks, components per the architecture §10

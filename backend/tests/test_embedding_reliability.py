@@ -356,7 +356,7 @@ def test_repair_is_skipped_when_the_deadline_is_nearly_spent(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     clock = Clock()
-    monkeypatch.setattr(tutor_service, "Deadline", lambda budget: Deadline(budget, clock=clock))
+    monkeypatch.setattr(tutor_service, "Deadline", lambda budget, **kw: Deadline(budget, clock=clock, **kw))
     service, api = _service(GenResponse("not json"), GenResponse(_llm_json()))
     real = service.llm.generate_json
 

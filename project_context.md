@@ -129,7 +129,9 @@ Migrations: `0001_initial`, then `0002_source_metadata`, which adds `sources.met
 - **What:** `gemini_provider.py` (bounded retries, `RetryInfo.retryDelay`, per-day `QuotaFailure` → `quota_exhausted` + ≥ 15 min cooldown, long retryDelay → cooldown, client-side RPM limiter), `generation_router.py` (primary → fallback Gemini model, per-model breaker 2 failures / 120 s; local refusals never trip it), thinking caps (answers `low`, helpers `minimal`), `GeminiEmbedder` with the M4 prefixes, `reembed --from-legacy` (reuse + spot check), τ 0.65, concept-query trigger 0.68.
 - **Tests:** 280 passed, 4 skipped; ruff clean. `tests/conftest.py` pins model/retrieval settings via environment variables (no `.env` leakage).
 - **Live:** `provider_check_20261208T150425Z` pass (fallback model 503 at that moment, WARN); `m6_chat_demo_20261208T150614Z` all 7 turns answered, 9/9 checks (first complete Gemini run).
-- **Open:** per-turn request cap; τ needs a held-out probe set; FTS weight re-check on Gemini; concept query not exercised live; knowledge-base scope (momentum chapters, separate supplementary collection). Details: `docs/IMPLEMENTATION_ROADMAP.md`.
+- **Per-turn request budget (D33, uncommitted):** `TUTOR_MAX_GENERATION_REQUESTS=4` caps generation requests per turn (was up to 10 with transient failures); helpers only when the answer keeps a request; no retry/fallback/repair past it. 296 passed, 4 skipped.
+- **Precise, mode-adapted answers (D34, uncommitted):** precision rules and a fixed shape per mode in the prompts; `grounding_check.py` warnings; concept query also on a weak NCERT match and after a failed rewrite. Live 11 turns: answered 9 → 10, mode-shape warnings 7 → 0, Challenge verdict line added; a law cited to NASA beside NCERT remains (Q4). 314 passed.
+- **Open:** τ needs a held-out probe set; FTS weight re-check on Gemini; concept query not exercised live; knowledge-base scope (momentum chapters, separate supplementary collection). Details: `docs/IMPLEMENTATION_ROADMAP.md`.
 
 ### Provider migration (Gemini → Groq + Cohere; OpenAI fallback added 2026-12-08) — superseded by the Gemini-only consolidation above; kept as history
 
@@ -158,7 +160,7 @@ Migrations: `0001_initial`, then `0002_source_metadata`, which adds `sources.met
 
 ### Finish the Gemini-only consolidation
 - Owner review of D29–D32 (Gemini-only, rate-limit hardening, thinking caps, τ 0.65), then commits (not pushed).
-- Per-turn generation request cap (planned in a separate session on top of this branch).
+- Owner review of D33 (per-turn generation request budget, default 4) and D34 (precise, mode-adapted answers), then commit. The D34 live runs used the budget: no turn was cut short.
 - Held-out probe set for τ; re-evaluate `RETRIEVAL_FTS_WEIGHT` on Gemini (0 / 0.1 / 0.3).
 - Knowledge-base scope decision: add the previous NCERT edition's chapters for momentum / conservation of momentum? Separate supplementary collection field?
 - Removing the legacy vector columns (and the unused Cohere rows in `chunk_embeddings`) needs its own migration and owner approval.

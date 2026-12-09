@@ -68,7 +68,9 @@ class QueryExpander:
             )
             return result
 
-        budget = Deadline(min(deadline.remaining(), self.settings.rewrite_budget_s), clock=deadline.clock)
+        if not deadline.requests.allows_helper():
+            return done(method="failed", reason="request_budget")  # keep a request for the answer
+        budget = deadline.child(self.settings.rewrite_budget_s)
         system, contents = build_expansion_prompt(question)
         try:
             gen = self.llm.generate_json(

@@ -286,7 +286,17 @@ class GeminiClient:
                     ProviderError("deadline_exceeded", "request deadline is too close for Gemini generation"),
                     attempts,
                 )
+            if deadline is not None and deadline.requests.exhausted():
+                # Only reachable before the first attempt: a retry is not started without budget.
+                error = ProviderError(
+                    "request_budget_exhausted",
+                    "this turn has used its Gemini generation requests (TUTOR_MAX_GENERATION_REQUESTS)",
+                )
+                error.error_code = "turn_request_budget"
+                raise self._fail(error, attempts)
             waited = backoff_wait + self._wait_before_request(deadline, attempts)
+            if deadline is not None:
+                deadline.requests.take()  # booked after the waits: a local refusal costs nothing
             remaining = deadline.remaining() if deadline is not None else self.policy.timeout_s
             timeout_s = min(self.policy.timeout_s, remaining)
             call_started = time.perf_counter()
@@ -317,7 +327,8 @@ class GeminiClient:
                     )
                 )
                 retry_after = error.retry_after_s
-                if error.kind not in RETRYABLE_KINDS or index + 1 >= attempt_limit:
+                no_budget = deadline is not None and deadline.requests.exhausted()
+                if error.kind not in RETRYABLE_KINDS or index + 1 >= attempt_limit or no_budget:
                     self._cool_down_after(error)
                     self._log(error.kind, attempts, time.perf_counter() - started)
                     raise self._fail(error, attempts) from exc

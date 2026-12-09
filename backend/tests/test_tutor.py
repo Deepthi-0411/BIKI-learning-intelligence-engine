@@ -75,7 +75,8 @@ def _chunk(i: int, score: float, text: str = "", category: str = "ncert_textbook
 def _llm_json(**overrides: Any) -> str:
     data = {
         "status": "answered",
-        "answer_markdown": "Force equals mass times acceleration [E1]. Friction opposes motion [E2].",
+        "answer_markdown": "Force equals mass times acceleration [E1]. Friction opposes motion [E2].\n\n"
+        "**Check:** Which way does friction act?",
         "citations": [{"evidence_id": "E1", "claim": "F = ma"}, {"evidence_id": "E2", "claim": "friction"}],
         "premise_correction": "",
         "clarification_question": "",
@@ -146,6 +147,11 @@ def _routed(script: dict[str, list[Any]], settings: Settings = SETTINGS) -> tupl
 
 
 _system, _contents = system_of, contents_of
+
+
+def _citation_warnings(a: Any) -> set[str]:
+    """The citation validator's warnings (the mode-shape checks have their own tests)."""
+    return {w for w in a.diagnostics.warnings if not w.startswith("mode_shape")}
 
 
 def _ask(service: TutorService, question: str = "What is Newton's second law?", **kw: Any):
@@ -308,7 +314,7 @@ def test_unknown_citations_are_stripped_with_a_warning(chunks: list) -> None:
     assert [c.evidence_id for c in a.citations] == ["E1"]
     assert "E9" not in a.answer and "E7" not in a.answer
     assert a.answer == "Inertia resists change [E1]. Rockets reach orbit. Both [E1]."
-    assert set(a.diagnostics.warnings) == {"unknown_citation_removed:E7", "unknown_citation_removed:E9"}
+    assert _citation_warnings(a) == {"unknown_citation_removed:E7", "unknown_citation_removed:E9"}
 
 
 def test_lenticular_and_doubled_citation_markers_are_normalised_and_checked(chunks: list) -> None:
@@ -327,7 +333,7 @@ def test_lenticular_and_doubled_citation_markers_are_normalised_and_checked(chun
     )
     assert [c.evidence_id for c in a.citations] == ["E1", "E2"]
     assert "【" not in a.answer and "E9" not in a.answer
-    assert set(a.diagnostics.warnings) == {
+    assert _citation_warnings(a) == {
         "unverifiable_citation_marker_removed:1",
         "unknown_citation_removed:E9",
         "citation_added_from_text:E2",

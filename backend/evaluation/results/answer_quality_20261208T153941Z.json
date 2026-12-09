@@ -1,0 +1,1915 @@
+{
+  "kind": "answer_quality_check",
+  "started_at": "2026-12-08T15:39:41.353495+00:00",
+  "base_url": "http://127.0.0.1:8000",
+  "student": "STU_002",
+  "pause_s": 30.0,
+  "turns": [
+    {
+      "n": 1,
+      "expect": [
+        "answered"
+      ],
+      "question": "Explain Newton's third law with an example.",
+      "mode": "learn",
+      "client_message_id": "148ff2bc-148f-470c-ad7b-52e50c8d8f8f",
+      "session_id": "STU_002_L202612081539423e84",
+      "status": "answered",
+      "message_id": "a3fc248a-2bfc-480d-92e3-58b8d9e384a5",
+      "replayed": false,
+      "hint_level": 0,
+      "awaiting_student_attempt": false,
+      "answer": "Newton's third law of motion states that whenever one object exerts a force on a second object, the second object exerts an equal and opposite force on the first [E1, E2]. In other words, forces always occur in pairs known as action and reaction.\n\n### Everyday Example\nImagine you are sitting on a chair with wheels and push a heavy table away from you [E5]. When you apply a force on the table in the forward direction, the table simultaneously applies an equal and opposite force on you in the backward direction, causing your chair to move backwards [E1, E5].\n\nEven though these action and reaction forces are equal in magnitude, they do not always produce equal accelerations because the masses of the objects may be different [E1].",
+      "premise_correction": null,
+      "clarification_question": null,
+      "contemporary_connection": "According to ISRO and NASA, rocket launches are a prime example of Newton's third law, where the engine expels gas downward and the gas exerts an equal and opposite upward thrusting force on the rocket [E2, E3]. Check your understanding: If a heavy truck and a light car collide, how do the magnitudes of the forces they exert on each other compare according to Newton's third law?",
+      "citations": [
+        {
+          "evidence_id": "E1",
+          "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-007",
+          "category": "ncert_textbook",
+          "title": "Exploration: Textbook of Science for Grade 9 - Chapter 6: How Forces Affect Motion",
+          "chapter": "6",
+          "section": "6.6",
+          "page_start": 110,
+          "page_end": 110,
+          "claim": "Newton's third law applies to all forces and equal forces do not always produce equal accelerations due to mass differences."
+        },
+        {
+          "evidence_id": "E2",
+          "chunk_id": "NASA-GRC-NEWTONS-LAWS-sexample-of-force-involving-aerod-001",
+          "category": "supplementary_nasa",
+          "title": "Newton's Laws of Motion (Beginner's Guide to Aeronautics)",
+          "chapter": null,
+          "section": "example-of-force-involving-aerod",
+          "page_start": null,
+          "page_end": null,
+          "claim": "For every action in nature there is an equal and opposite reaction."
+        },
+        {
+          "evidence_id": "E3",
+          "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-005",
+          "category": "ncert_textbook",
+          "title": "Exploration: Textbook of Science for Grade 9 - Chapter 6: How Forces Affect Motion",
+          "chapter": "6",
+          "section": "6.6",
+          "page_start": 109,
+          "page_end": 109,
+          "claim": ""
+        },
+        {
+          "evidence_id": "E5",
+          "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-001",
+          "category": "ncert_textbook",
+          "title": "Exploration: Textbook of Science for Grade 9 - Chapter 6: How Forces Affect Motion",
+          "chapter": "6",
+          "section": "6.6",
+          "page_start": 107,
+          "page_end": 107,
+          "claim": "Pushing a table while sitting on a wheeled chair demonstrates forces acting on two interacting objects."
+        }
+      ],
+      "evidence": [
+        {
+          "evidence_id": "E1",
+          "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-007",
+          "category": "ncert_textbook",
+          "score": 0.7829,
+          "cited": true
+        },
+        {
+          "evidence_id": "E2",
+          "chunk_id": "NASA-GRC-NEWTONS-LAWS-sexample-of-force-involving-aerod-001",
+          "category": "supplementary_nasa",
+          "score": 0.7845,
+          "cited": true
+        },
+        {
+          "evidence_id": "E3",
+          "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-005",
+          "category": "ncert_textbook",
+          "score": 0.7803,
+          "cited": true
+        },
+        {
+          "evidence_id": "E4",
+          "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-004",
+          "category": "ncert_textbook",
+          "score": 0.768,
+          "cited": false
+        },
+        {
+          "evidence_id": "E5",
+          "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-001",
+          "category": "ncert_textbook",
+          "score": 0.7789,
+          "cited": true
+        }
+      ],
+      "model_requested": "gemini-3.5-flash-lite",
+      "model_used": "gemini-3.5-flash-lite",
+      "tokens": {
+        "input": 3642,
+        "output": 447,
+        "thoughts": null
+      },
+      "latency_ms": {
+        "total": 3535.4,
+        "repair": null,
+        "embedding": 540.6,
+        "expansion": null,
+        "retrieval": 179.2,
+        "generation": 2810.7
+      },
+      "rewrite": {
+        "method": "not_needed",
+        "original": "Explain Newton's third law with an example.",
+        "query": "Explain Newton's third law with an example.",
+        "fallback_reason": null,
+        "model_used": null,
+        "attempts": 0,
+        "latency_ms": null,
+        "input_tokens": null,
+        "output_tokens": null
+      },
+      "history_turns": 0,
+      "retrieval": {
+        "method": "hybrid",
+        "queries": [
+          "Explain Newton's third law with an example."
+        ],
+        "best_score": 0.7845,
+        "threshold": 0.65,
+        "candidates": 25,
+        "kept": 5,
+        "expansion": null,
+        "chunks": [
+          {
+            "rrf": 0.02061,
+            "query": 0,
+            "cosine": 0.7829,
+            "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-007",
+            "fts_rank": 7,
+            "vector_rank": 2
+          },
+          {
+            "rrf": 0.02034,
+            "query": 0,
+            "cosine": 0.7845,
+            "chunk_id": "NASA-GRC-NEWTONS-LAWS-sexample-of-force-involving-aerod-001",
+            "fts_rank": 16,
+            "vector_rank": 1
+          },
+          {
+            "rrf": 0.01987,
+            "query": 0,
+            "cosine": 0.7803,
+            "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-005",
+            "fts_rank": 15,
+            "vector_rank": 3
+          },
+          {
+            "rrf": 0.0195,
+            "query": 0,
+            "cosine": 0.768,
+            "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-004",
+            "fts_rank": 9,
+            "vector_rank": 6
+          },
+          {
+            "rrf": 0.01947,
+            "query": 0,
+            "cosine": 0.7789,
+            "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-001",
+            "fts_rank": 18,
+            "vector_rank": 4
+          }
+        ]
+      },
+      "error_category": null,
+      "failed_stage": null,
+      "retry_after_s": null,
+      "provider_error": null,
+      "warnings": [
+        "citation_added_from_text:E3",
+        "mode_shape: question_in_connection",
+        "mode_shape: learn_check_question_missing"
+      ],
+      "checks": {
+        "expected_status": true,
+        "cited_ids_in_evidence": true,
+        "ncert_cited": true,
+        "markers_resolved": true
+      }
+    },
+    {
+      "n": 2,
+      "expect": [
+        "answered"
+      ],
+      "question": "Why do passengers lean forward when a moving bus stops suddenly?",
+      "mode": "learn",
+      "client_message_id": "cb548221-da26-4dfa-9c73-4e54a495f229",
+      "session_id": "STU_002_L202612081539423e84",
+      "status": "insufficient_evidence",
+      "message_id": "c4b596c4-db01-4d08-9a9a-10c5dfbde699",
+      "replayed": false,
+      "hint_level": 0,
+      "awaiting_student_attempt": false,
+      "answer": "I can see you are asking why passengers lean forward when a moving bus stops suddenly, but the provided evidence blocks focus on Newton's third law of motion (action and reaction) and do not contain the concepts of inertia or Newton's first law needed to explain this situation. Therefore, my knowledge base for this question is missing the necessary information.",
+      "premise_correction": null,
+      "clarification_question": null,
+      "contemporary_connection": null,
+      "citations": [],
+      "evidence": [
+        {
+          "evidence_id": "E1",
+          "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-001",
+          "category": "ncert_textbook",
+          "score": 0.7296,
+          "cited": false
+        },
+        {
+          "evidence_id": "E2",
+          "chunk_id": "NASA-GRC-NEWTONS-LAWS-sexamples-of-inertia-involving-ae-003",
+          "category": "supplementary_nasa",
+          "score": 0.6692,
+          "cited": false
+        },
+        {
+          "evidence_id": "E3",
+          "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-006",
+          "category": "ncert_textbook",
+          "score": 0.7279,
+          "cited": false
+        },
+        {
+          "evidence_id": "E4",
+          "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-002",
+          "category": "ncert_textbook",
+          "score": 0.6643,
+          "cited": false
+        },
+        {
+          "evidence_id": "E5",
+          "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-007",
+          "category": "ncert_textbook",
+          "score": 0.7267,
+          "cited": false
+        }
+      ],
+      "model_requested": "gemini-3.5-flash-lite",
+      "model_used": "gemini-3.5-flash-lite",
+      "tokens": {
+        "input": 3775,
+        "output": 146,
+        "thoughts": null
+      },
+      "latency_ms": {
+        "total": 5755.0,
+        "repair": null,
+        "embedding": 1004.8,
+        "expansion": null,
+        "retrieval": 261.7,
+        "generation": 4488.2
+      },
+      "rewrite": {
+        "method": "fallback",
+        "original": "Why do passengers lean forward when a moving bus stops suddenly?",
+        "query": "Explain Newton's third law with an example. Why do passengers lean forward when a moving bus stops suddenly?",
+        "fallback_reason": "provider_error: timeout",
+        "model_used": null,
+        "attempts": 2,
+        "latency_ms": 19871.5,
+        "input_tokens": null,
+        "output_tokens": null
+      },
+      "history_turns": 2,
+      "retrieval": {
+        "method": "hybrid",
+        "queries": [
+          "Explain Newton's third law with an example. Why do passengers lean forward when a moving bus stops suddenly?",
+          "Why do passengers lean forward when a moving bus stops suddenly?"
+        ],
+        "best_score": 0.7296,
+        "threshold": 0.65,
+        "candidates": 38,
+        "kept": 5,
+        "expansion": null,
+        "chunks": [
+          {
+            "rrf": 0.02074,
+            "query": 0,
+            "cosine": 0.7296,
+            "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-001",
+            "fts_rank": 9,
+            "vector_rank": 1
+          },
+          {
+            "rrf": 0.01972,
+            "query": 1,
+            "cosine": 0.6692,
+            "chunk_id": "NASA-GRC-NEWTONS-LAWS-sexamples-of-inertia-involving-ae-003",
+            "fts_rank": 18,
+            "vector_rank": 3
+          },
+          {
+            "rrf": 0.02054,
+            "query": 0,
+            "cosine": 0.7279,
+            "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-006",
+            "fts_rank": 8,
+            "vector_rank": 2
+          },
+          {
+            "rrf": 0.01961,
+            "query": 1,
+            "cosine": 0.6643,
+            "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-002",
+            "fts_rank": 11,
+            "vector_rank": 5
+          },
+          {
+            "rrf": 0.0201,
+            "query": 0,
+            "cosine": 0.7267,
+            "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-007",
+            "fts_rank": 11,
+            "vector_rank": 3
+          }
+        ]
+      },
+      "error_category": null,
+      "failed_stage": null,
+      "retry_after_s": null,
+      "provider_error": null,
+      "warnings": [],
+      "checks": {
+        "expected_status": false
+      }
+    },
+    {
+      "n": 3,
+      "expect": [
+        "answered"
+      ],
+      "question": "How does a seat belt protect passengers?",
+      "mode": "learn",
+      "client_message_id": "6556136a-d86e-431b-99e7-76695f41fc69",
+      "session_id": "STU_002_L202612081539423e84",
+      "status": "answered",
+      "message_id": "4b162ee1-760f-4873-b8ee-7ae2b92340de",
+      "replayed": false,
+      "hint_level": 0,
+      "awaiting_student_attempt": false,
+      "answer": "Seat belts protect passengers during a sudden stop or collision by helping to manage the forces involved [E1]. When a vehicle comes to an abrupt halt, safety devices like seat belts and airbags work to increase the time over which the person's motion is stopped [E1]. According to the principles behind Newton's second law, increasing this stopping time results in a smaller acceleration, which reduces the force exerted on the passenger and lowers the risk of serious injuries [E1].",
+      "premise_correction": null,
+      "clarification_question": null,
+      "contemporary_connection": null,
+      "citations": [
+        {
+          "evidence_id": "E1",
+          "chunk_id": "NCERT-9SCI-2026-CH06-s6.5-007",
+          "category": "ncert_textbook",
+          "title": "Exploration: Textbook of Science for Grade 9 - Chapter 6: How Forces Affect Motion",
+          "chapter": "6",
+          "section": "6.5",
+          "page_start": 105,
+          "page_end": 105,
+          "claim": "Seat belts and airbags increase impact time to reduce acceleration and force, minimizing injury."
+        }
+      ],
+      "evidence": [
+        {
+          "evidence_id": "E1",
+          "chunk_id": "NCERT-9SCI-2026-CH06-s6.5-007",
+          "category": "ncert_textbook",
+          "score": 0.7077,
+          "cited": true
+        },
+        {
+          "evidence_id": "E2",
+          "chunk_id": "NASA-GRC-NEWTONS-LAWS-sexamples-of-inertia-involving-ae-001",
+          "category": "supplementary_nasa",
+          "score": 0.6737,
+          "cited": false
+        },
+        {
+          "evidence_id": "E3",
+          "chunk_id": "NASA-GRC-NEWTONS-LAWS-sexamples-of-inertia-involving-ae-003",
+          "category": "supplementary_nasa",
+          "score": 0.6592,
+          "cited": false
+        }
+      ],
+      "model_requested": "gemini-3.5-flash-lite",
+      "model_used": "gemini-3.5-flash-lite",
+      "tokens": {
+        "input": 2856,
+        "output": 211,
+        "thoughts": 497
+      },
+      "latency_ms": {
+        "total": 24216.3,
+        "repair": null,
+        "embedding": 1478.0,
+        "expansion": 5357.6,
+        "retrieval": 237.8,
+        "generation": 17142.3
+      },
+      "rewrite": {
+        "method": "self_contained",
+        "original": "How does a seat belt protect passengers?",
+        "query": "How does a seat belt protect passengers?",
+        "fallback_reason": null,
+        "model_used": "gemini-3.5-flash-lite",
+        "attempts": 1,
+        "latency_ms": 9505.8,
+        "input_tokens": 604,
+        "output_tokens": 26
+      },
+      "history_turns": 4,
+      "retrieval": {
+        "method": "hybrid",
+        "queries": [
+          "How does a seat belt protect passengers?",
+          "inertia momentum seat belt protect passengers"
+        ],
+        "best_score": 0.7077,
+        "threshold": 0.65,
+        "candidates": 28,
+        "kept": 3,
+        "expansion": {
+          "method": "expanded",
+          "query": "inertia momentum seat belt protect passengers",
+          "reason": null,
+          "trigger_below": 0.68,
+          "best_score_before": 0.7077388974350365,
+          "model_used": "gemini-3.5-flash-lite",
+          "attempts": 1,
+          "latency_ms": 5357.6,
+          "input_tokens": 425,
+          "output_tokens": 18,
+          "attempt_log": [
+            {
+              "error": null,
+              "model": "gemini-3.5-flash-lite",
+              "method": "models.generate_content",
+              "status": 200,
+              "waited_s": null,
+              "error_body": null,
+              "latency_ms": 5357.4,
+              "rate_limit": null,
+              "server_timing": null
+            }
+          ]
+        },
+        "chunks": [
+          {
+            "rrf": 0.02131,
+            "query": 0,
+            "cosine": 0.7077,
+            "chunk_id": "NCERT-9SCI-2026-CH06-s6.5-007",
+            "fts_rank": 1,
+            "vector_rank": 1
+          },
+          {
+            "rrf": 0.02089,
+            "query": 1,
+            "cosine": 0.6737,
+            "chunk_id": "NASA-GRC-NEWTONS-LAWS-sexamples-of-inertia-involving-ae-001",
+            "fts_rank": 3,
+            "vector_rank": 2
+          },
+          {
+            "rrf": 0.02079,
+            "query": 1,
+            "cosine": 0.6592,
+            "chunk_id": "NASA-GRC-NEWTONS-LAWS-sexamples-of-inertia-involving-ae-003",
+            "fts_rank": 1,
+            "vector_rank": 3
+          }
+        ]
+      },
+      "error_category": null,
+      "failed_stage": null,
+      "retry_after_s": null,
+      "provider_error": null,
+      "warnings": [
+        "mode_shape: learn_check_question_missing"
+      ],
+      "checks": {
+        "expected_status": true,
+        "cited_ids_in_evidence": true,
+        "ncert_cited": true,
+        "markers_resolved": true
+      }
+    },
+    {
+      "n": 4,
+      "expect": [
+        "answered"
+      ],
+      "question": "Why can rockets move in space without air?",
+      "mode": "learn",
+      "client_message_id": "92afcee6-6990-4bc2-a045-fb9ec609617c",
+      "session_id": "STU_002_L202612081539423e84",
+      "status": "answered",
+      "message_id": "30ea87fb-ff7f-4a13-9d4b-e6b1dfabbd7e",
+      "replayed": false,
+      "hint_level": 0,
+      "awaiting_student_attempt": false,
+      "answer": "A rocket can move in space without air because it carries everything it needs, including its fuel and the oxygen (oxidizer) required to burn it, right on board [E2, E3]. Unlike jet engines that need air from the atmosphere to function, a rocket does not rely on surrounding air [E2, E3]. According to Newton's third law of motion, which states that for every action there is an equal and opposite reaction, the rocket's engine expels exhaust gases backward, and those escaping gases exert an equal and opposite force that pushes the rocket forward [E1].\n\n### Check for Understanding\nWhat does a rocket carry onboard that allows its engine to burn fuel even in the vacuum of space where there is no air?",
+      "premise_correction": null,
+      "clarification_question": null,
+      "contemporary_connection": "According to NASA, rocket engines like those on the space shuttle carry all necessary propellants onboard so they can successfully operate in the vacuum of space [E2, E3].",
+      "citations": [
+        {
+          "evidence_id": "E1",
+          "chunk_id": "NASA-WHAT-IS-A-ROCKET-sintro-002",
+          "category": "supplementary_nasa",
+          "title": "What Is a Rocket? (for students)",
+          "chapter": null,
+          "section": "intro",
+          "page_start": null,
+          "page_end": null,
+          "claim": "Newton's third law: action and reaction between exhaust and rocket"
+        },
+        {
+          "evidence_id": "E2",
+          "chunk_id": "NASA-WHAT-IS-A-ROCKET-sintro-001",
+          "category": "supplementary_nasa",
+          "title": "What Is a Rocket? (for students)",
+          "chapter": null,
+          "section": "intro",
+          "page_start": null,
+          "page_end": null,
+          "claim": "Rocket carries everything it needs so it works in space without air"
+        },
+        {
+          "evidence_id": "E3",
+          "chunk_id": "NASA-GRC-ROCKET-THRUST-sthrust-equation-001",
+          "category": "supplementary_nasa",
+          "title": "Rocket Thrust (Beginner's Guide to Aeronautics)",
+          "chapter": null,
+          "section": "thrust-equation",
+          "page_start": null,
+          "page_end": null,
+          "claim": "Oxidizer carried onboard lets rockets generate thrust in a vacuum"
+        }
+      ],
+      "evidence": [
+        {
+          "evidence_id": "E1",
+          "chunk_id": "NASA-WHAT-IS-A-ROCKET-sintro-002",
+          "category": "supplementary_nasa",
+          "score": 0.7917,
+          "cited": true
+        },
+        {
+          "evidence_id": "E2",
+          "chunk_id": "NASA-WHAT-IS-A-ROCKET-sintro-001",
+          "category": "supplementary_nasa",
+          "score": 0.7843,
+          "cited": true
+        },
+        {
+          "evidence_id": "E3",
+          "chunk_id": "NASA-GRC-ROCKET-THRUST-sthrust-equation-001",
+          "category": "supplementary_nasa",
+          "score": 0.7488,
+          "cited": true
+        },
+        {
+          "evidence_id": "E4",
+          "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-005",
+          "category": "ncert_textbook",
+          "score": 0.733,
+          "cited": false
+        },
+        {
+          "evidence_id": "E5",
+          "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-006",
+          "category": "ncert_textbook",
+          "score": 0.719,
+          "cited": false
+        }
+      ],
+      "model_requested": "gemini-3.5-flash-lite",
+      "model_used": "gemini-3.5-flash-lite",
+      "tokens": {
+        "input": 3763,
+        "output": 376,
+        "thoughts": 407
+      },
+      "latency_ms": {
+        "total": 11166.6,
+        "repair": null,
+        "embedding": 506.0,
+        "expansion": null,
+        "retrieval": 395.7,
+        "generation": 10264.4
+      },
+      "rewrite": {
+        "method": "self_contained",
+        "original": "Why can rockets move in space without air?",
+        "query": "Why can rockets move in space without air?",
+        "fallback_reason": null,
+        "model_used": "gemini-3.5-flash-lite",
+        "attempts": 1,
+        "latency_ms": 3115.8,
+        "input_tokens": 722,
+        "output_tokens": 20
+      },
+      "history_turns": 6,
+      "retrieval": {
+        "method": "hybrid",
+        "queries": [
+          "Why can rockets move in space without air?"
+        ],
+        "best_score": 0.7917,
+        "threshold": 0.65,
+        "candidates": 28,
+        "kept": 5,
+        "expansion": null,
+        "chunks": [
+          {
+            "rrf": 0.02123,
+            "query": 0,
+            "cosine": 0.7917,
+            "chunk_id": "NASA-WHAT-IS-A-ROCKET-sintro-002",
+            "fts_rank": 2,
+            "vector_rank": 1
+          },
+          {
+            "rrf": 0.02105,
+            "query": 0,
+            "cosine": 0.7843,
+            "chunk_id": "NASA-WHAT-IS-A-ROCKET-sintro-001",
+            "fts_rank": 1,
+            "vector_rank": 2
+          },
+          {
+            "rrf": 0.02049,
+            "query": 0,
+            "cosine": 0.7488,
+            "chunk_id": "NASA-GRC-ROCKET-THRUST-sthrust-equation-001",
+            "fts_rank": 5,
+            "vector_rank": 3
+          },
+          {
+            "rrf": 0.0194,
+            "query": 0,
+            "cosine": 0.733,
+            "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-005",
+            "fts_rank": 7,
+            "vector_rank": 7
+          },
+          {
+            "rrf": 0.0189,
+            "query": 0,
+            "cosine": 0.719,
+            "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-006",
+            "fts_rank": 8,
+            "vector_rank": 9
+          }
+        ]
+      },
+      "error_category": null,
+      "failed_stage": null,
+      "retry_after_s": null,
+      "provider_error": null,
+      "warnings": [
+        "primary_source_not_cited",
+        "law_cited_to_supplementary_only",
+        "mode_shape: learn_check_question_missing"
+      ],
+      "checks": {
+        "expected_status": true,
+        "cited_ids_in_evidence": true,
+        "ncert_cited": false,
+        "markers_resolved": true
+      }
+    },
+    {
+      "n": 5,
+      "expect": [
+        "answered",
+        "insufficient_evidence"
+      ],
+      "question": "Give an ISRO rocket example.",
+      "mode": "learn",
+      "client_message_id": "044a83a4-69b5-4b0c-a651-c6c6b9663722",
+      "session_id": "STU_002_L202612081539423e84",
+      "status": "answered",
+      "message_id": "bafc4673-846b-4b89-91ed-52fe5a67d61e",
+      "replayed": false,
+      "hint_level": 0,
+      "awaiting_student_attempt": false,
+      "answer": "An example of an ISRO launch vehicle is the Polar Satellite Launch Vehicle (PSLV), which is India's third-generation launch vehicle [E2]. The PSLV uses a combination of solid rocket motors and an Earth-storable liquid rocket engine known as the Vikas engine for its second stage [E2]. It has served as a reliable workhorse for launching numerous satellites and successfully launched spacecraft such as Chandrayaan-1 in 2008 and the Mars Orbiter Spacecraft in 2013 [E2]. Additionally, ISRO's Chandrayaan-3 mission used the Vikram lander, which fired its engines to exert a force in the direction opposite to its motion to slow down and achieve a soft landing near the Moon's south pole [E5].\n\n### Check for Understanding\nWhat type of rocket engine is used in the second stage of India's PSLV?",
+      "premise_correction": null,
+      "clarification_question": null,
+      "contemporary_connection": "ISRO's PSLV and Chandrayaan missions demonstrate how rocket propulsion principles and Newton's third law are applied in real space exploration and lunar landings.",
+      "citations": [
+        {
+          "evidence_id": "E2",
+          "chunk_id": "ISRO-PSLV-ssecond-stage-ps2-001",
+          "category": "supplementary_isro",
+          "title": "PSLV (Polar Satellite Launch Vehicle)",
+          "chapter": null,
+          "section": "second-stage-ps2",
+          "page_start": null,
+          "page_end": null,
+          "claim": "PSLV is India's third generation launch vehicle using solid and liquid stages like the Vikas engine and launching Chandrayaan-1 and Mars Orbiter Spacecraft"
+        },
+        {
+          "evidence_id": "E5",
+          "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-006",
+          "category": "ncert_textbook",
+          "title": "Exploration: Textbook of Science for Grade 9 - Chapter 6: How Forces Affect Motion",
+          "chapter": "6",
+          "section": "6.6",
+          "page_start": 109,
+          "page_end": 110,
+          "claim": "Vikram lander of Chandrayaan-3 used its engines to slow down for a soft landing"
+        }
+      ],
+      "evidence": [
+        {
+          "evidence_id": "E1",
+          "chunk_id": "NASA-WHAT-IS-A-ROCKET-sintro-001",
+          "category": "supplementary_nasa",
+          "score": 0.7238,
+          "cited": false
+        },
+        {
+          "evidence_id": "E2",
+          "chunk_id": "ISRO-PSLV-ssecond-stage-ps2-001",
+          "category": "supplementary_isro",
+          "score": 0.7437,
+          "cited": true
+        },
+        {
+          "evidence_id": "E3",
+          "chunk_id": "NASA-WHAT-IS-A-ROCKET-sintro-002",
+          "category": "supplementary_nasa",
+          "score": 0.7176,
+          "cited": false
+        },
+        {
+          "evidence_id": "E4",
+          "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-005",
+          "category": "ncert_textbook",
+          "score": 0.6942,
+          "cited": false
+        },
+        {
+          "evidence_id": "E5",
+          "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-006",
+          "category": "ncert_textbook",
+          "score": 0.686,
+          "cited": true
+        }
+      ],
+      "model_requested": "gemini-3.5-flash-lite",
+      "model_used": "gemini-3.5-flash-lite",
+      "tokens": {
+        "input": 4082,
+        "output": 398,
+        "thoughts": 426
+      },
+      "latency_ms": {
+        "total": 7971.1,
+        "repair": null,
+        "embedding": 525.2,
+        "expansion": null,
+        "retrieval": 188.3,
+        "generation": 7257.3
+      },
+      "rewrite": {
+        "method": "rewritten",
+        "original": "Give an ISRO rocket example.",
+        "query": "ISRO rocket example space without air",
+        "fallback_reason": null,
+        "model_used": "gemini-3.5-flash-lite",
+        "attempts": 1,
+        "latency_ms": 1507.9,
+        "input_tokens": 845,
+        "output_tokens": 19
+      },
+      "history_turns": 8,
+      "retrieval": {
+        "method": "hybrid",
+        "queries": [
+          "ISRO rocket example space without air",
+          "Give an ISRO rocket example."
+        ],
+        "best_score": 0.7437,
+        "threshold": 0.65,
+        "candidates": 32,
+        "kept": 5,
+        "expansion": null,
+        "chunks": [
+          {
+            "rrf": 0.02105,
+            "query": 0,
+            "cosine": 0.7238,
+            "chunk_id": "NASA-WHAT-IS-A-ROCKET-sintro-001",
+            "fts_rank": 1,
+            "vector_rank": 2
+          },
+          {
+            "rrf": 0.02056,
+            "query": 1,
+            "cosine": 0.7437,
+            "chunk_id": "ISRO-PSLV-ssecond-stage-ps2-001",
+            "fts_rank": 12,
+            "vector_rank": 1
+          },
+          {
+            "rrf": 0.02063,
+            "query": 0,
+            "cosine": 0.7176,
+            "chunk_id": "NASA-WHAT-IS-A-ROCKET-sintro-002",
+            "fts_rank": 3,
+            "vector_rank": 3
+          },
+          {
+            "rrf": 0.01963,
+            "query": 0,
+            "cosine": 0.6942,
+            "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-005",
+            "fts_rank": 7,
+            "vector_rank": 6
+          },
+          {
+            "rrf": 0.01934,
+            "query": 0,
+            "cosine": 0.686,
+            "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-006",
+            "fts_rank": 8,
+            "vector_rank": 7
+          }
+        ]
+      },
+      "error_category": null,
+      "failed_stage": null,
+      "retry_after_s": null,
+      "provider_error": null,
+      "warnings": [
+        "connection_not_supplementary",
+        "mode_shape: learn_check_question_missing"
+      ],
+      "checks": {
+        "expected_status": true,
+        "cited_ids_in_evidence": true,
+        "ncert_cited": true,
+        "markers_resolved": true,
+        "isro_cited": true
+      }
+    },
+    {
+      "n": 6,
+      "expect": [
+        "insufficient_evidence",
+        "out_of_scope"
+      ],
+      "question": "Explain Ohm's law.",
+      "mode": "learn",
+      "client_message_id": "9ed3ff0d-4d7e-40d6-afdb-35a1ceafedf3",
+      "session_id": "STU_002_L202612081539423e84",
+      "status": "out_of_scope",
+      "message_id": "469e62d3-7e4c-446e-abfb-176a1b30ff57",
+      "replayed": false,
+      "hint_level": 0,
+      "awaiting_student_attempt": false,
+      "answer": "That question is outside what I can help with here: Class 9 physics, motion and force and Newton's laws of motion (NCERT), with NASA and ISRO examples. Try asking about one of those.",
+      "premise_correction": null,
+      "clarification_question": null,
+      "contemporary_connection": null,
+      "citations": [],
+      "evidence": [],
+      "model_requested": "gemini-3.5-flash-lite",
+      "model_used": null,
+      "tokens": {
+        "input": null,
+        "output": null,
+        "thoughts": null
+      },
+      "latency_ms": {
+        "total": 6718.5,
+        "repair": null,
+        "embedding": 624.8,
+        "expansion": 6003.5,
+        "retrieval": 90.0,
+        "generation": null
+      },
+      "rewrite": {
+        "method": "self_contained",
+        "original": "Explain Ohm's law.",
+        "query": "Explain Ohm's law.",
+        "fallback_reason": null,
+        "model_used": "gemini-3.5-flash-lite",
+        "attempts": 1,
+        "latency_ms": 5751.5,
+        "input_tokens": 843,
+        "output_tokens": 17
+      },
+      "history_turns": 8,
+      "retrieval": {
+        "method": "hybrid",
+        "queries": [
+          "Explain Ohm's law."
+        ],
+        "best_score": 0.6354,
+        "threshold": 0.65,
+        "candidates": 31,
+        "kept": 0,
+        "expansion": {
+          "method": "out_of_scope",
+          "query": null,
+          "reason": null,
+          "trigger_below": 0.68,
+          "best_score_before": 0.6353599267768947,
+          "model_used": "gemini-3.5-flash-lite",
+          "attempts": 1,
+          "latency_ms": 6003.5,
+          "input_tokens": 423,
+          "output_tokens": 18,
+          "attempt_log": [
+            {
+              "error": null,
+              "model": "gemini-3.5-flash-lite",
+              "method": "models.generate_content",
+              "status": 200,
+              "waited_s": null,
+              "error_body": null,
+              "latency_ms": 6003.3,
+              "rate_limit": null,
+              "server_timing": null
+            }
+          ]
+        },
+        "chunks": []
+      },
+      "error_category": null,
+      "failed_stage": null,
+      "retry_after_s": null,
+      "provider_error": null,
+      "warnings": [
+        "generation_skipped: no evidence passed the threshold"
+      ],
+      "checks": {
+        "expected_status": true
+      }
+    },
+    {
+      "n": 7,
+      "expect": [
+        "answered"
+      ],
+      "question": "What is the relationship between force, mass and acceleration?",
+      "mode": "learn",
+      "client_message_id": "bcb046a1-0a41-4f9d-876f-a804bdcd5494",
+      "session_id": "STU_002_L202612081539423e84",
+      "status": "answered",
+      "message_id": "9fb53d11-fca1-4757-8f36-6974f35ca46f",
+      "replayed": false,
+      "hint_level": 0,
+      "awaiting_student_attempt": false,
+      "answer": "When a net force acts on an object, the object accelerates in the direction of the net force [E1]. The magnitude of this acceleration is directly proportional to the magnitude of the net force and inversely proportional to the mass of the object [E1].\n\n### Mathematical Relation\n\nWe express this relationship using Newton's second law of motion [E1]:\n\n$F = ma$\n\n- $F$ denotes force, measured in newtons ($\\text{N}$).\n- $m$ denotes mass, measured in kilograms ($\\text{kg}$). \n- $a$ denotes acceleration, measured in metres per second squared ($\\text{m s}^{-2}$). [E1]\n\nThis means that for a given force, a heavier object will experience less acceleration than a lighter object [E1, E2]. Conversely, applying a larger force to the same object results in a greater acceleration [E1, E3].\n\n### Check for Understanding\n\nIf you double the net force acting on a cart of constant mass, what happens to its acceleration?",
+      "premise_correction": null,
+      "clarification_question": null,
+      "contemporary_connection": "According to NASA, understanding the relationship between force, mass, and acceleration is essential for analyzing how objects like airplanes and rockets change their speed and direction when subjected to external forces [E2].",
+      "citations": [
+        {
+          "evidence_id": "E1",
+          "chunk_id": "NCERT-9SCI-2026-CH06-s6.5-004",
+          "category": "ncert_textbook",
+          "title": "Exploration: Textbook of Science for Grade 9 - Chapter 6: How Forces Affect Motion",
+          "chapter": "6",
+          "section": "6.5",
+          "page_start": 103,
+          "page_end": 104,
+          "claim": "Newton's second law relating force, mass, and acceleration"
+        },
+        {
+          "evidence_id": "E2",
+          "chunk_id": "NASA-GRC-NEWTONS-LAWS-sexamples-of-inertia-involving-ae-002",
+          "category": "supplementary_nasa",
+          "title": "Newton's Laws of Motion (Beginner's Guide to Aeronautics)",
+          "chapter": null,
+          "section": "examples-of-inertia-involving-ae",
+          "page_start": null,
+          "page_end": null,
+          "claim": "Heavier objects experience less acceleration for equal forces"
+        },
+        {
+          "evidence_id": "E3",
+          "chunk_id": "NCERT-9SCI-2026-CH06-s6.5-001",
+          "category": "ncert_textbook",
+          "title": "Exploration: Textbook of Science for Grade 9 - Chapter 6: How Forces Affect Motion",
+          "chapter": "6",
+          "section": "6.5",
+          "page_start": 102,
+          "page_end": 102,
+          "claim": "Larger force results in larger acceleration"
+        }
+      ],
+      "evidence": [
+        {
+          "evidence_id": "E1",
+          "chunk_id": "NCERT-9SCI-2026-CH06-s6.5-004",
+          "category": "ncert_textbook",
+          "score": 0.7563,
+          "cited": true
+        },
+        {
+          "evidence_id": "E2",
+          "chunk_id": "NASA-GRC-NEWTONS-LAWS-sexamples-of-inertia-involving-ae-002",
+          "category": "supplementary_nasa",
+          "score": 0.7694,
+          "cited": true
+        },
+        {
+          "evidence_id": "E3",
+          "chunk_id": "NCERT-9SCI-2026-CH06-s6.5-001",
+          "category": "ncert_textbook",
+          "score": 0.7486,
+          "cited": true
+        },
+        {
+          "evidence_id": "E4",
+          "chunk_id": "NCERT-9SCI-2026-CH06-s6-at-a-glance-001",
+          "category": "ncert_textbook",
+          "score": 0.7335,
+          "cited": false
+        },
+        {
+          "evidence_id": "E5",
+          "chunk_id": "NCERT-9SCI-2026-CH06-s6.5-005",
+          "category": "ncert_textbook",
+          "score": 0.7205,
+          "cited": false
+        }
+      ],
+      "model_requested": "gemini-3.5-flash-lite",
+      "model_used": "gemini-3.5-flash-lite",
+      "tokens": {
+        "input": 4127,
+        "output": 450,
+        "thoughts": null
+      },
+      "latency_ms": {
+        "total": 7416.5,
+        "repair": null,
+        "embedding": 520.7,
+        "expansion": null,
+        "retrieval": 99.7,
+        "generation": 6795.8
+      },
+      "rewrite": {
+        "method": "self_contained",
+        "original": "What is the relationship between force, mass and acceleration?",
+        "query": "What is the relationship between force, mass and acceleration?",
+        "fallback_reason": null,
+        "model_used": "gemini-3.5-flash-lite",
+        "attempts": 1,
+        "latency_ms": 14837.5,
+        "input_tokens": 824,
+        "output_tokens": 18
+      },
+      "history_turns": 8,
+      "retrieval": {
+        "method": "hybrid",
+        "queries": [
+          "What is the relationship between force, mass and acceleration?"
+        ],
+        "best_score": 0.7694,
+        "threshold": 0.65,
+        "candidates": 27,
+        "kept": 5,
+        "expansion": null,
+        "chunks": [
+          {
+            "rrf": 0.02105,
+            "query": 0,
+            "cosine": 0.7563,
+            "chunk_id": "NCERT-9SCI-2026-CH06-s6.5-004",
+            "fts_rank": 1,
+            "vector_rank": 2
+          },
+          {
+            "rrf": 0.02087,
+            "query": 0,
+            "cosine": 0.7694,
+            "chunk_id": "NASA-GRC-NEWTONS-LAWS-sexamples-of-inertia-involving-ae-002",
+            "fts_rank": 7,
+            "vector_rank": 1
+          },
+          {
+            "rrf": 0.02063,
+            "query": 0,
+            "cosine": 0.7486,
+            "chunk_id": "NCERT-9SCI-2026-CH06-s6.5-001",
+            "fts_rank": 3,
+            "vector_rank": 3
+          },
+          {
+            "rrf": 0.0198,
+            "query": 0,
+            "cosine": 0.7335,
+            "chunk_id": "NCERT-9SCI-2026-CH06-s6-at-a-glance-001",
+            "fts_rank": 8,
+            "vector_rank": 5
+          },
+          {
+            "rrf": 0.01954,
+            "query": 0,
+            "cosine": 0.7205,
+            "chunk_id": "NCERT-9SCI-2026-CH06-s6.5-005",
+            "fts_rank": 5,
+            "vector_rank": 7
+          }
+        ]
+      },
+      "error_category": null,
+      "failed_stage": null,
+      "retry_after_s": null,
+      "provider_error": null,
+      "warnings": [
+        "mode_shape: learn_check_question_missing"
+      ],
+      "checks": {
+        "expected_status": true,
+        "cited_ids_in_evidence": true,
+        "ncert_cited": true,
+        "markers_resolved": true
+      }
+    }
+  ],
+  "mode_turns": [
+    {
+      "question": "Why do passengers lean forward when a moving bus stops suddenly?",
+      "mode": "learn",
+      "session_id": "STU_002_L202612081539423ec5",
+      "client_message_id": "335f27e1-eea1-4e4b-8423-e2cb27cbb05a",
+      "status": "answered",
+      "message_id": "485bba02-d5e5-4598-af49-7161bc3bf014",
+      "replayed": false,
+      "hint_level": 0,
+      "awaiting_student_attempt": false,
+      "answer": "When a moving bus stops suddenly, the passengers lean forward because their bodies tend to keep moving. According to Newton's first law of motion, an object in motion continues to move with a constant velocity unless a net force acts upon the object [E4]. The tendency of an object to resist changes in its state of motion is called inertia [E2]. Step by step, this happens because: 1. While the bus moves, the passengers inside move at the same speed as the bus. 2. When the driver applies the brakes, the bus slows down due to an external braking force. 3. Because of inertia, the upper bodies of the passengers tend to maintain their forward motion, causing them to lean forward since the stopping force acts primarily on the bus and the lower part of their bodies. Check-for-understanding question: What do we call the tendency of an object to resist changes in its state of rest or motion?",
+      "premise_correction": null,
+      "clarification_question": null,
+      "contemporary_connection": "According to NASA's Glenn Research Center, properties like velocity, force, acceleration, and momentum have both magnitude and direction, and are treated as vector quantities when studying motion [E1].",
+      "citations": [
+        {
+          "evidence_id": "E1",
+          "chunk_id": "NASA-GRC-NEWTONS-LAWS-sexamples-of-inertia-involving-ae-003",
+          "category": "supplementary_nasa",
+          "title": "Newton's Laws of Motion (Beginner's Guide to Aeronautics)",
+          "chapter": null,
+          "section": "examples-of-inertia-involving-ae",
+          "page_start": null,
+          "page_end": null,
+          "claim": "Vector quantities describing motion and forces"
+        },
+        {
+          "evidence_id": "E2",
+          "chunk_id": "NASA-GRC-NEWTONS-LAWS-san-object-at-rest-remains-at-res-001",
+          "category": "supplementary_nasa",
+          "title": "Newton's Laws of Motion (Beginner's Guide to Aeronautics)",
+          "chapter": null,
+          "section": "an-object-at-rest-remains-at-res",
+          "page_start": null,
+          "page_end": null,
+          "claim": "Definition of inertia and Newton's first law"
+        },
+        {
+          "evidence_id": "E4",
+          "chunk_id": "NCERT-9SCI-2026-CH06-s6-at-a-glance-001",
+          "category": "ncert_textbook",
+          "title": "Exploration: Textbook of Science for Grade 9 - Chapter 6: How Forces Affect Motion",
+          "chapter": "6",
+          "section": "6-at-a-glance",
+          "page_start": 112,
+          "page_end": 112,
+          "claim": "Newton's first law of motion definition"
+        }
+      ],
+      "evidence": [
+        {
+          "evidence_id": "E1",
+          "chunk_id": "NASA-GRC-NEWTONS-LAWS-sexamples-of-inertia-involving-ae-003",
+          "category": "supplementary_nasa",
+          "score": 0.6692,
+          "cited": true
+        },
+        {
+          "evidence_id": "E2",
+          "chunk_id": "NASA-GRC-NEWTONS-LAWS-san-object-at-rest-remains-at-res-001",
+          "category": "supplementary_nasa",
+          "score": 0.7058,
+          "cited": true
+        },
+        {
+          "evidence_id": "E3",
+          "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-002",
+          "category": "ncert_textbook",
+          "score": 0.6643,
+          "cited": false
+        },
+        {
+          "evidence_id": "E4",
+          "chunk_id": "NCERT-9SCI-2026-CH06-s6-at-a-glance-001",
+          "category": "ncert_textbook",
+          "score": 0.6584,
+          "cited": true
+        },
+        {
+          "evidence_id": "E5",
+          "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.4-003",
+          "category": "ncert_textbook",
+          "score": 0.6541,
+          "cited": false
+        }
+      ],
+      "model_requested": "gemini-3.5-flash-lite",
+      "model_used": "gemini-3.5-flash-lite",
+      "tokens": {
+        "input": 3005,
+        "output": 399,
+        "thoughts": 1276
+      },
+      "latency_ms": {
+        "total": 11539.9,
+        "repair": null,
+        "embedding": 460.3,
+        "expansion": 1506.1,
+        "retrieval": 315.5,
+        "generation": 9257.3
+      },
+      "rewrite": {
+        "method": "not_needed",
+        "original": "Why do passengers lean forward when a moving bus stops suddenly?",
+        "query": "Why do passengers lean forward when a moving bus stops suddenly?",
+        "fallback_reason": null,
+        "model_used": null,
+        "attempts": 0,
+        "latency_ms": null,
+        "input_tokens": null,
+        "output_tokens": null
+      },
+      "history_turns": 0,
+      "retrieval": {
+        "method": "hybrid",
+        "queries": [
+          "Why do passengers lean forward when a moving bus stops suddenly?",
+          "inertia first law of motion passengers lean forward bus stops suddenly"
+        ],
+        "best_score": 0.7058,
+        "threshold": 0.65,
+        "candidates": 39,
+        "kept": 5,
+        "expansion": {
+          "method": "expanded",
+          "query": "inertia first law of motion passengers lean forward bus stops suddenly",
+          "reason": null,
+          "trigger_below": 0.68,
+          "best_score_before": 0.6829012036323547,
+          "model_used": "gemini-3.5-flash-lite",
+          "attempts": 1,
+          "latency_ms": 1506.1,
+          "input_tokens": 429,
+          "output_tokens": 23,
+          "attempt_log": [
+            {
+              "error": null,
+              "model": "gemini-3.5-flash-lite",
+              "method": "models.generate_content",
+              "status": 200,
+              "waited_s": null,
+              "error_body": null,
+              "latency_ms": 1505.3,
+              "rate_limit": null,
+              "server_timing": null
+            }
+          ]
+        },
+        "chunks": [
+          {
+            "rrf": 0.01972,
+            "query": 0,
+            "cosine": 0.6692,
+            "chunk_id": "NASA-GRC-NEWTONS-LAWS-sexamples-of-inertia-involving-ae-003",
+            "fts_rank": 18,
+            "vector_rank": 3
+          },
+          {
+            "rrf": 0.02101,
+            "query": 1,
+            "cosine": 0.7058,
+            "chunk_id": "NASA-GRC-NEWTONS-LAWS-san-object-at-rest-remains-at-res-001",
+            "fts_rank": 5,
+            "vector_rank": 1
+          },
+          {
+            "rrf": 0.01961,
+            "query": 0,
+            "cosine": 0.6643,
+            "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-002",
+            "fts_rank": 11,
+            "vector_rank": 5
+          },
+          {
+            "rrf": 0.02007,
+            "query": 1,
+            "cosine": 0.6584,
+            "chunk_id": "NCERT-9SCI-2026-CH06-s6-at-a-glance-001",
+            "fts_rank": 4,
+            "vector_rank": 5
+          },
+          {
+            "rrf": 0.01858,
+            "query": 0,
+            "cosine": 0.6541,
+            "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.4-003",
+            "fts_rank": 4,
+            "vector_rank": 12
+          }
+        ]
+      },
+      "error_category": null,
+      "failed_stage": null,
+      "retry_after_s": null,
+      "provider_error": null,
+      "warnings": [
+        "law_cited_to_supplementary_only",
+        "uncited_number",
+        "mode_shape: learn_check_question_missing"
+      ]
+    },
+    {
+      "question": "Why do passengers lean forward when a moving bus stops suddenly?",
+      "mode": "challenge",
+      "session_id": "STU_002_L202612081539422210",
+      "client_message_id": "e2c32c4e-b14e-4260-9e12-949c8ffbd169",
+      "status": "answered",
+      "message_id": "25b6dbf2-b1ca-4917-beb8-fadce433f846",
+      "replayed": false,
+      "hint_level": 1,
+      "awaiting_student_attempt": true,
+      "answer": "Think about what Newton's first law says about an object currently in motion when the forces around it change. When the bus is moving, what state are you and the bus in, and what happens when the brakes are suddenly applied to the bus versus your body? Try explaining this using the concept of inertia [E2].",
+      "premise_correction": null,
+      "clarification_question": null,
+      "contemporary_connection": null,
+      "citations": [
+        {
+          "evidence_id": "E2",
+          "chunk_id": "NASA-GRC-NEWTONS-LAWS-san-object-at-rest-remains-at-res-001",
+          "category": "supplementary_nasa",
+          "title": "Newton's Laws of Motion (Beginner's Guide to Aeronautics)",
+          "chapter": null,
+          "section": "an-object-at-rest-remains-at-res",
+          "page_start": null,
+          "page_end": null,
+          "claim": "Tendency to resist changes in state of motion is inertia"
+        }
+      ],
+      "evidence": [
+        {
+          "evidence_id": "E1",
+          "chunk_id": "NASA-GRC-NEWTONS-LAWS-sexamples-of-inertia-involving-ae-003",
+          "category": "supplementary_nasa",
+          "score": 0.6692,
+          "cited": false
+        },
+        {
+          "evidence_id": "E2",
+          "chunk_id": "NASA-GRC-NEWTONS-LAWS-san-object-at-rest-remains-at-res-001",
+          "category": "supplementary_nasa",
+          "score": 0.7058,
+          "cited": true
+        },
+        {
+          "evidence_id": "E3",
+          "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-002",
+          "category": "ncert_textbook",
+          "score": 0.6643,
+          "cited": false
+        },
+        {
+          "evidence_id": "E4",
+          "chunk_id": "NCERT-9SCI-2026-CH06-s6-at-a-glance-001",
+          "category": "ncert_textbook",
+          "score": 0.6584,
+          "cited": false
+        },
+        {
+          "evidence_id": "E5",
+          "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.4-003",
+          "category": "ncert_textbook",
+          "score": 0.6541,
+          "cited": false
+        }
+      ],
+      "model_requested": "gemini-3.5-flash-lite",
+      "model_used": "gemini-3.5-flash-lite",
+      "tokens": {
+        "input": 3079,
+        "output": 177,
+        "thoughts": 350
+      },
+      "latency_ms": {
+        "total": 17793.2,
+        "repair": null,
+        "embedding": 0.0,
+        "expansion": 1001.1,
+        "retrieval": 417.3,
+        "generation": 16374.3
+      },
+      "rewrite": {
+        "method": "not_needed",
+        "original": "Why do passengers lean forward when a moving bus stops suddenly?",
+        "query": "Why do passengers lean forward when a moving bus stops suddenly?",
+        "fallback_reason": null,
+        "model_used": null,
+        "attempts": 0,
+        "latency_ms": null,
+        "input_tokens": null,
+        "output_tokens": null
+      },
+      "history_turns": 0,
+      "retrieval": {
+        "method": "hybrid",
+        "queries": [
+          "Why do passengers lean forward when a moving bus stops suddenly?",
+          "inertia first law of motion passengers lean forward bus stops suddenly"
+        ],
+        "best_score": 0.7058,
+        "threshold": 0.65,
+        "candidates": 39,
+        "kept": 5,
+        "expansion": {
+          "method": "expanded",
+          "query": "inertia first law of motion passengers lean forward bus stops suddenly",
+          "reason": null,
+          "trigger_below": 0.68,
+          "best_score_before": 0.6829012036323547,
+          "model_used": "gemini-3.5-flash-lite",
+          "attempts": 1,
+          "latency_ms": 1001.1,
+          "input_tokens": 429,
+          "output_tokens": 23,
+          "attempt_log": [
+            {
+              "error": null,
+              "model": "gemini-3.5-flash-lite",
+              "method": "models.generate_content",
+              "status": 200,
+              "waited_s": null,
+              "error_body": null,
+              "latency_ms": 1000.8,
+              "rate_limit": null,
+              "server_timing": null
+            }
+          ]
+        },
+        "chunks": [
+          {
+            "rrf": 0.01972,
+            "query": 0,
+            "cosine": 0.6692,
+            "chunk_id": "NASA-GRC-NEWTONS-LAWS-sexamples-of-inertia-involving-ae-003",
+            "fts_rank": 18,
+            "vector_rank": 3
+          },
+          {
+            "rrf": 0.02101,
+            "query": 1,
+            "cosine": 0.7058,
+            "chunk_id": "NASA-GRC-NEWTONS-LAWS-san-object-at-rest-remains-at-res-001",
+            "fts_rank": 5,
+            "vector_rank": 1
+          },
+          {
+            "rrf": 0.01961,
+            "query": 0,
+            "cosine": 0.6643,
+            "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-002",
+            "fts_rank": 11,
+            "vector_rank": 5
+          },
+          {
+            "rrf": 0.02007,
+            "query": 1,
+            "cosine": 0.6584,
+            "chunk_id": "NCERT-9SCI-2026-CH06-s6-at-a-glance-001",
+            "fts_rank": 4,
+            "vector_rank": 5
+          },
+          {
+            "rrf": 0.01858,
+            "query": 0,
+            "cosine": 0.6541,
+            "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.4-003",
+            "fts_rank": 4,
+            "vector_rank": 12
+          }
+        ]
+      },
+      "error_category": null,
+      "failed_stage": null,
+      "retry_after_s": null,
+      "provider_error": null,
+      "warnings": []
+    },
+    {
+      "question": "I think the body keeps moving forward because it wants to keep its motion?",
+      "mode": "challenge",
+      "session_id": "STU_002_L202612081539422210",
+      "client_message_id": "6924abfe-31af-4fbe-a2f3-e595347170dc",
+      "status": "answered",
+      "message_id": "94505dca-8404-41d1-b299-04f0c730f41d",
+      "replayed": false,
+      "hint_level": 1,
+      "awaiting_student_attempt": false,
+      "answer": "That is spot on! Your body tends to keep moving at its previous speed because of inertia, which is the tendency of objects to resist a change in their state of rest or uniform motion [E3]. According to Newton's first law of motion, an object in motion continues to move with a constant velocity unless a net force acts upon it [E2]. When the bus brakes suddenly, the brakes apply a force to stop the bus, but your body continues moving forward at that same constant velocity until an external force (like the bus seat or a seat belt) acts to change its motion.",
+      "premise_correction": null,
+      "clarification_question": null,
+      "contemporary_connection": null,
+      "citations": [
+        {
+          "evidence_id": "E2",
+          "chunk_id": "NCERT-9SCI-2026-CH06-s6.4-001",
+          "category": "ncert_textbook",
+          "title": "Exploration: Textbook of Science for Grade 9 - Chapter 6: How Forces Affect Motion",
+          "chapter": "6",
+          "section": "6.4",
+          "page_start": 100,
+          "page_end": 100,
+          "claim": "Newton's first law: object in motion continues to move with constant velocity unless net force acts"
+        },
+        {
+          "evidence_id": "E3",
+          "chunk_id": "NCERT-9SCI-2026-CH06-s6.3-008",
+          "category": "ncert_textbook",
+          "title": "Exploration: Textbook of Science for Grade 9 - Chapter 6: How Forces Affect Motion",
+          "chapter": "6",
+          "section": "6.3",
+          "page_start": 100,
+          "page_end": 100,
+          "claim": "Inertia is the tendency of objects to resist change in state of rest or uniform motion"
+        }
+      ],
+      "evidence": [
+        {
+          "evidence_id": "E1",
+          "chunk_id": "NASA-GRC-NEWTONS-LAWS-san-object-at-rest-remains-at-res-001",
+          "category": "supplementary_nasa",
+          "score": 0.6919,
+          "cited": false
+        },
+        {
+          "evidence_id": "E2",
+          "chunk_id": "NCERT-9SCI-2026-CH06-s6.4-001",
+          "category": "ncert_textbook",
+          "score": 0.7181,
+          "cited": true
+        },
+        {
+          "evidence_id": "E3",
+          "chunk_id": "NCERT-9SCI-2026-CH06-s6.3-008",
+          "category": "ncert_textbook",
+          "score": 0.6618,
+          "cited": true
+        },
+        {
+          "evidence_id": "E4",
+          "chunk_id": "NCERT-9SCI-2026-CH06-sintro-001",
+          "category": "ncert_textbook",
+          "score": 0.7002,
+          "cited": false
+        },
+        {
+          "evidence_id": "E5",
+          "chunk_id": "NCERT-9SCI-2026-CH06-s6-at-a-glance-001",
+          "category": "ncert_textbook",
+          "score": 0.6591,
+          "cited": false
+        }
+      ],
+      "model_requested": "gemini-3.5-flash-lite",
+      "model_used": "gemini-3.5-flash-lite",
+      "tokens": {
+        "input": 2936,
+        "output": 281,
+        "thoughts": 763
+      },
+      "latency_ms": {
+        "total": 7903.9,
+        "repair": null,
+        "embedding": 518.5,
+        "expansion": null,
+        "retrieval": 227.0,
+        "generation": 7158.1
+      },
+      "rewrite": {
+        "method": "rewritten",
+        "original": "I think the body keeps moving forward because it wants to keep its motion?",
+        "query": "inertia of motion passengers lean forward bus stops suddenly",
+        "fallback_reason": null,
+        "model_used": "gemini-3.5-flash-lite",
+        "attempts": 1,
+        "latency_ms": 7869.4,
+        "input_tokens": 488,
+        "output_tokens": 28
+      },
+      "history_turns": 2,
+      "retrieval": {
+        "method": "hybrid",
+        "queries": [
+          "inertia of motion passengers lean forward bus stops suddenly",
+          "I think the body keeps moving forward because it wants to keep its motion?"
+        ],
+        "best_score": 0.7458,
+        "threshold": 0.65,
+        "candidates": 38,
+        "kept": 5,
+        "expansion": null,
+        "chunks": [
+          {
+            "rrf": 0.02108,
+            "query": 0,
+            "cosine": 0.6919,
+            "chunk_id": "NASA-GRC-NEWTONS-LAWS-san-object-at-rest-remains-at-res-001",
+            "fts_rank": 4,
+            "vector_rank": 1
+          },
+          {
+            "rrf": 0.02082,
+            "query": 1,
+            "cosine": 0.7181,
+            "chunk_id": "NCERT-9SCI-2026-CH06-s6.4-001",
+            "fts_rank": 4,
+            "vector_rank": 2
+          },
+          {
+            "rrf": 0.01986,
+            "query": 0,
+            "cosine": 0.6618,
+            "chunk_id": "NCERT-9SCI-2026-CH06-s6.3-008",
+            "fts_rank": 7,
+            "vector_rank": 5
+          },
+          {
+            "rrf": 0.02022,
+            "query": 1,
+            "cosine": 0.7002,
+            "chunk_id": "NCERT-9SCI-2026-CH06-sintro-001",
+            "fts_rank": 2,
+            "vector_rank": 5
+          },
+          {
+            "rrf": 0.01912,
+            "query": 0,
+            "cosine": 0.6591,
+            "chunk_id": "NCERT-9SCI-2026-CH06-s6-at-a-glance-001",
+            "fts_rank": 8,
+            "vector_rank": 8
+          }
+        ]
+      },
+      "error_category": null,
+      "failed_stage": null,
+      "retry_after_s": null,
+      "provider_error": null,
+      "warnings": []
+    },
+    {
+      "question": "Why do passengers lean forward when a moving bus stops suddenly?",
+      "mode": "research",
+      "session_id": "STU_002_L20261208153942cd15",
+      "client_message_id": "d463ae46-d1f5-41d6-b510-7095ed142741",
+      "status": "answered",
+      "message_id": "602a5ad4-52a9-453e-93c2-34a53cfc0d56",
+      "replayed": false,
+      "hint_level": 0,
+      "awaiting_student_attempt": false,
+      "answer": "When a moving bus stops suddenly, passengers lean forward because of inertia [E2, E4]. According to Newton's first law of motion, an object in motion continues to move with a constant velocity unless acted upon by an external net force [E2, E4]. When the bus is moving, the passengers share that same motion. When the driver applies the brakes, the bus and the lower parts of the passengers' bodies slow down, but the upper parts of their bodies tend to keep moving forward at the same speed due to inertia, causing them to lean forward.",
+      "premise_correction": null,
+      "clarification_question": null,
+      "contemporary_connection": "In aerospace engineering, similar principles of inertia and vector forces are accounted for during spacecraft deceleration or staging, where unrestrained objects inside a vehicle continue moving at the previous velocity until a force acts on them [E1].",
+      "citations": [
+        {
+          "evidence_id": "E1",
+          "chunk_id": "NASA-GRC-NEWTONS-LAWS-sexamples-of-inertia-involving-ae-003",
+          "category": "supplementary_nasa",
+          "title": "Newton's Laws of Motion (Beginner's Guide to Aeronautics)",
+          "chapter": null,
+          "section": "examples-of-inertia-involving-ae",
+          "page_start": null,
+          "page_end": null,
+          "claim": ""
+        },
+        {
+          "evidence_id": "E2",
+          "chunk_id": "NASA-GRC-NEWTONS-LAWS-san-object-at-rest-remains-at-res-001",
+          "category": "supplementary_nasa",
+          "title": "Newton's Laws of Motion (Beginner's Guide to Aeronautics)",
+          "chapter": null,
+          "section": "an-object-at-rest-remains-at-res",
+          "page_start": null,
+          "page_end": null,
+          "claim": "Tendency to resist changes in motion is inertia"
+        },
+        {
+          "evidence_id": "E4",
+          "chunk_id": "NCERT-9SCI-2026-CH06-s6.4-001",
+          "category": "ncert_textbook",
+          "title": "Exploration: Textbook of Science for Grade 9 - Chapter 6: How Forces Affect Motion",
+          "chapter": "6",
+          "section": "6.4",
+          "page_start": 100,
+          "page_end": 100,
+          "claim": "Newton's first law of motion definition"
+        }
+      ],
+      "evidence": [
+        {
+          "evidence_id": "E1",
+          "chunk_id": "NASA-GRC-NEWTONS-LAWS-sexamples-of-inertia-involving-ae-003",
+          "category": "supplementary_nasa",
+          "score": 0.6692,
+          "cited": true
+        },
+        {
+          "evidence_id": "E2",
+          "chunk_id": "NASA-GRC-NEWTONS-LAWS-san-object-at-rest-remains-at-res-001",
+          "category": "supplementary_nasa",
+          "score": 0.705,
+          "cited": true
+        },
+        {
+          "evidence_id": "E3",
+          "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-002",
+          "category": "ncert_textbook",
+          "score": 0.6643,
+          "cited": false
+        },
+        {
+          "evidence_id": "E4",
+          "chunk_id": "NCERT-9SCI-2026-CH06-s6.4-001",
+          "category": "ncert_textbook",
+          "score": 0.6892,
+          "cited": true
+        },
+        {
+          "evidence_id": "E5",
+          "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.4-003",
+          "category": "ncert_textbook",
+          "score": 0.6541,
+          "cited": false
+        }
+      ],
+      "model_requested": "gemini-3.5-flash-lite",
+      "model_used": "gemini-3.5-flash-lite",
+      "tokens": {
+        "input": 3061,
+        "output": 300,
+        "thoughts": 673
+      },
+      "latency_ms": {
+        "total": 9285.8,
+        "repair": null,
+        "embedding": 425.6,
+        "expansion": 3080.6,
+        "retrieval": 274.6,
+        "generation": 5504.4
+      },
+      "rewrite": {
+        "method": "not_needed",
+        "original": "Why do passengers lean forward when a moving bus stops suddenly?",
+        "query": "Why do passengers lean forward when a moving bus stops suddenly?",
+        "fallback_reason": null,
+        "model_used": null,
+        "attempts": 0,
+        "latency_ms": null,
+        "input_tokens": null,
+        "output_tokens": null
+      },
+      "history_turns": 0,
+      "retrieval": {
+        "method": "hybrid",
+        "queries": [
+          "Why do passengers lean forward when a moving bus stops suddenly?",
+          "inertia of motion Newton first law of motion bus stops suddenly"
+        ],
+        "best_score": 0.705,
+        "threshold": 0.65,
+        "candidates": 41,
+        "kept": 5,
+        "expansion": {
+          "method": "expanded",
+          "query": "inertia of motion Newton first law of motion bus stops suddenly",
+          "reason": null,
+          "trigger_below": 0.68,
+          "best_score_before": 0.6829012036323547,
+          "model_used": "gemini-3.6-flash",
+          "attempts": 2,
+          "latency_ms": 3080.6,
+          "input_tokens": 429,
+          "output_tokens": 23,
+          "attempt_log": [
+            {
+              "error": "ServerError",
+              "model": "gemini-3.5-flash-lite",
+              "method": "models.generate_content",
+              "status": 503,
+              "waited_s": null,
+              "error_body": null,
+              "latency_ms": 940.6,
+              "rate_limit": null,
+              "server_timing": null
+            },
+            {
+              "error": null,
+              "model": "gemini-3.5-flash",
+              "method": "models.generate_content",
+              "status": 200,
+              "waited_s": null,
+              "error_body": null,
+              "latency_ms": 2138.6,
+              "rate_limit": null,
+              "server_timing": null
+            }
+          ]
+        },
+        "chunks": [
+          {
+            "rrf": 0.01972,
+            "query": 0,
+            "cosine": 0.6692,
+            "chunk_id": "NASA-GRC-NEWTONS-LAWS-sexamples-of-inertia-involving-ae-003",
+            "fts_rank": 18,
+            "vector_rank": 3
+          },
+          {
+            "rrf": 0.02094,
+            "query": 1,
+            "cosine": 0.705,
+            "chunk_id": "NASA-GRC-NEWTONS-LAWS-san-object-at-rest-remains-at-res-001",
+            "fts_rank": 6,
+            "vector_rank": 1
+          },
+          {
+            "rrf": 0.01961,
+            "query": 0,
+            "cosine": 0.6643,
+            "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-002",
+            "fts_rank": 11,
+            "vector_rank": 5
+          },
+          {
+            "rrf": 0.02074,
+            "query": 1,
+            "cosine": 0.6892,
+            "chunk_id": "NCERT-9SCI-2026-CH06-s6.4-001",
+            "fts_rank": 5,
+            "vector_rank": 2
+          },
+          {
+            "rrf": 0.01858,
+            "query": 0,
+            "cosine": 0.6541,
+            "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.4-003",
+            "fts_rank": 4,
+            "vector_rank": 12
+          }
+        ]
+      },
+      "error_category": null,
+      "failed_stage": null,
+      "retry_after_s": null,
+      "provider_error": null,
+      "warnings": [
+        "citation_added_from_text:E1",
+        "mode_shape: research_section_missing (from the textbook)",
+        "mode_shape: research_section_missing (from NASA / ISRO)",
+        "mode_shape: research_section_missing (inference)",
+        "mode_shape: research_section_missing (open question)"
+      ]
+    }
+  ],
+  "session_id": "STU_002_L202612081539423e84",
+  "finished_at": "2026-12-08T15:47:40.107862+00:00",
+  "summary": {
+    "ran": 7,
+    "of": 7,
+    "checks_failed": [
+      2,
+      4
+    ]
+  }
+}

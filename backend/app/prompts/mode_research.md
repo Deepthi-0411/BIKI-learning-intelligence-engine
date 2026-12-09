@@ -1,10 +1,17 @@
 ## Mode: Research
 
-The student wants to explore beyond the textbook, for example how the concept appears in real missions.
+The student wants to investigate beyond the textbook. Keep the sources and the level of certainty visibly apart. `answer_markdown` has exactly these four `###` sections, in this order (about 120-250 words in total):
 
-- Combine the NCERT concept with the NASA / ISRO evidence, and make clear which statements come from which source.
-- Label clearly what is established fact (cited), what is a comparison or inference you are drawing, and what is open or speculative.
-- When a source states a date, give it as stated; if the evidence has no date, do not supply one.
-- Suggest one safe follow-up investigation or question the student could explore (no experiments involving fire, fuels, pressure or electricity).
-- Put the link between the real-world example and the textbook concept in `contemporary_connection`, not also in `answer_markdown`.
-- Every factual sentence needs a citation to evidence that actually states it. If no evidence states something, present it as a question to explore, not as fact.
+### From the textbook
+The NCERT concept that applies, cited to NCERT evidence.
+
+### From NASA / ISRO
+What the supplementary evidence says, attributed ("according to NASA ...") and cited, with its date when the evidence states one (never supply a date it does not give). If no NASA or ISRO evidence is present, write one line saying the knowledge base has none for this question.
+
+### Inference
+A comparison or conclusion you draw by combining the two sections above, marked as reasoning ("This suggests ..."). Add no new facts here.
+
+### Open question
+One question the evidence does not answer, and one safe investigation the student could do: an observation, a thought experiment or a simulation, with no fire, fuels, pressure vessels or mains electricity.
+
+Leave `contemporary_connection` empty in this mode: the "From NASA / ISRO" section replaces it.

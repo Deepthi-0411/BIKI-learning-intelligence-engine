@@ -27,6 +27,15 @@ Checks per answered reply:
 * expected_status: the status matches what the knowledge base supports (Ohm's law is not in the
   two Class 9 chapters indexed, so it must NOT be "answered").
 * isro_cited (question 5 only): an ISRO source is cited, or the answer says none was found.
+* precise_grounding: the server raised none of the grounding warnings of
+  app.services.grounding_check (textbook not cited, a law cited only to NASA / ISRO, an uncited
+  number, a named example missing from the evidence, a connection without supplementary citation).
+* mode_shape: no ``mode_shape:`` warning (Learn check question, Research sections, length).
+
+With --modes, the same bus question runs in Learn, Challenge and Research (one session each), plus
+one Challenge attempt. Their checks: precise_grounding and mode_shape, and for Challenge
+withholds_answer (the first reply waits for the student's attempt) and verdict_first (the reply
+to the attempt opens with **Correct.**, **Partly correct.** or **Not quite.**).
 
 Exit codes: 0 every question ran and passed its checks, 1 a check failed, 3 stopped early
 (rate limit / provider error: rerun later with --resume), 2 configuration or HTTP error.
@@ -68,6 +77,14 @@ MODE_QUESTION = "Why do passengers lean forward when a moving bus stops suddenly
 CHALLENGE_ATTEMPT = "I think the body keeps moving forward because it wants to keep its motion?"
 
 FINAL = {"answered", "clarification_needed", "insufficient_evidence", "out_of_scope"}
+GROUNDING_WARNINGS = {
+    "primary_source_not_cited",
+    "law_cited_to_supplementary_only",
+    "uncited_number",
+    "named_example_not_in_evidence",
+    "connection_not_supplementary",
+}
+VERDICT = re.compile(r"^\s*\*\*(Correct|Partly correct|Not quite)\.\*\*")
 
 
 class Stop(Exception):
@@ -166,12 +183,32 @@ def _checks(turn: dict[str, Any]) -> dict[str, bool]:
     checks["cited_ids_in_evidence"] = cited <= evidence_ids
     checks["ncert_cited"] = any(c["category"].startswith("ncert") for c in turn["citations"])
     checks["markers_resolved"] = markers <= cited
+    checks.update(_precision_checks(turn))
     if turn.get("n") == 5:
         isro = any(c["category"] == "supplementary_isro" for c in turn["citations"])
         says_none = bool(
             re.search(r"no (ISRO|.*example)|does not (include|contain|describe)", turn["answer"], re.I)
         )
         checks["isro_cited"] = isro or says_none
+    return checks
+
+
+def _precision_checks(turn: dict[str, Any]) -> dict[str, bool]:
+    warnings = turn.get("warnings") or []
+    return {
+        "precise_grounding": not any(w.split(":")[0] in GROUNDING_WARNINGS for w in warnings),
+        "mode_shape": not any(w.startswith("mode_shape") for w in warnings),
+    }
+
+
+def _mode_checks(turn: dict[str, Any]) -> dict[str, bool]:
+    if turn["status"] != "answered":
+        return {"answered": False}
+    checks = _precision_checks(turn)
+    if turn.get("mode_role") == "new" and turn["mode"] == "challenge":
+        checks["withholds_answer"] = bool(turn.get("awaiting_student_attempt"))
+    if turn.get("mode_role") == "attempt":
+        checks["verdict_first"] = bool(VERDICT.match(turn["answer"]))
     return checks
 
 
@@ -225,8 +262,11 @@ def _run_turns(
             raise Stop(
                 f"{turn['status']} ({turn['error_category']}); provider retry-after: {turn['retry_after_s']}s"
             )
+        turn["words"] = len(MARKER.sub("", turn["answer"]).split())
         if "expect" in turn:
             turn["checks"] = _checks(turn)
+        elif "mode_role" in turn:
+            turn["checks"] = _mode_checks(turn)
         _print_turn(turn)
 
 
@@ -279,6 +319,7 @@ def main() -> int:
                         {
                             "question": MODE_QUESTION,
                             "mode": mode,
+                            "mode_role": "new",
                             "session_id": sid,
                             "client_message_id": str(uuid.uuid4()),
                         }
@@ -288,6 +329,7 @@ def main() -> int:
                             {
                                 "question": CHALLENGE_ATTEMPT,
                                 "mode": mode,
+                                "mode_role": "attempt",
                                 "session_id": sid,
                                 "client_message_id": str(uuid.uuid4()),
                             }
@@ -308,13 +350,25 @@ def main() -> int:
             code = 2
 
     failed = [t for t in report["turns"] if t.get("checks") and not all(t["checks"].values())]
-    if code == 0 and failed:
+    mode_failed = [
+        f"{t['mode']}:{t.get('mode_role')}"
+        for t in report["mode_turns"]
+        if t.get("checks") and not all(t["checks"].values())
+    ]
+    if code == 0 and (failed or mode_failed):
         code = 1
+    warning_counts: dict[str, int] = {}
+    for t in report["turns"] + report["mode_turns"]:
+        for w in t.get("warnings") or []:
+            kind = w.split(" (")[0]
+            warning_counts[kind] = warning_counts.get(kind, 0) + 1
     report["finished_at"] = datetime.now(UTC).isoformat()
     report["summary"] = {
         "ran": sum(1 for t in report["turns"] if t.get("status") in FINAL),
         "of": len(report["turns"]),
         "checks_failed": [t["n"] for t in failed],
+        "mode_checks_failed": mode_failed,
+        "warning_counts": dict(sorted(warning_counts.items())),
     }
     for t in report["turns"] + report["mode_turns"]:
         if "expect" in t:
