@@ -66,7 +66,7 @@ function TutorExtras({ r, cite }: { r: TutorResponse; cite: CiteProps }) {
         <div className="flex gap-2 rounded-md border border-line-soft bg-page px-3 py-2 text-sm text-ink">
           <Telescope aria-hidden className="mt-0.5 size-4 shrink-0 text-navy" />
           <div>
-            <span className="font-semibold">Real-world connection: </span>
+            <span className="font-semibold">Beyond the textbook: </span>
             <Markdown text={r.contemporary_connection} className={INLINE_MD} {...cite} />
           </div>
         </div>

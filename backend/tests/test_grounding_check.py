@@ -77,10 +77,14 @@ def test_named_examples_must_appear_in_the_evidence() -> None:
     assert _check("learn", answer, ("E1", "E3")) == ["named_example_not_in_evidence: LVM3"]
 
 
-def test_connection_must_cite_supplementary_evidence_and_hold_no_question() -> None:
+def test_connection_must_cite_evidence_and_hold_no_question() -> None:
     w = _check("learn", LEARN_OK, ("E1",), connection="The laws matter in everyday life. Can you name one?")
-    assert w == ["connection_not_supplementary", "mode_shape: question_in_connection"]
+    assert w == ["connection_uncited", "mode_shape: question_in_connection"]
     assert _check("learn", LEARN_OK, ("E1", "E2"), connection="NASA vehicles show inertia [E2].") == []
+    # An everyday application (seat belts) rests on the NCERT law it applies.
+    seat_belt = "A seat belt supplies the force that stops your body, which tends to keep moving [E1]."
+    assert _check("learn", LEARN_OK, ("E1",), connection=seat_belt) == []
+    assert _check("learn", LEARN_OK, ("E1",), connection="Seat belts use it [E7].") == ["connection_uncited"]
 
 
 @pytest.mark.parametrize(

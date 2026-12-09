@@ -13,7 +13,7 @@ import type { Conversation } from "@/hooks/useConversation";
 const MODE_NAME = { learn: "Learn", challenge: "Challenge", research: "Research" } as const;
 const DRAFT_TEXT = {
   learn:
-    "Ask any Class 9 Physics question about motion, force or Newton’s laws, for example “Why does a rocket move upward?” BIKI explains it step by step.",
+    "Ask anything about motion, force or Newton’s laws, for example “Why do we jerk forward when a bus brakes?” Then keep asking: every follow-up builds on the last answer.",
   challenge:
     "Name a topic to be tested on, for example “Test me on Newton’s third law.” BIKI asks you a question and gives hints until you get it.",
   research:

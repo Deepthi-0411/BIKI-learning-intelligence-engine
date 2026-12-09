@@ -6,17 +6,17 @@ const MODES: { value: LearningMode; label: string; help: string }[] = [
   {
     value: "learn",
     label: "Learn",
-    help: "BIKI explains your question in simple steps, with an example and a quick check question.",
+    help: "Curious why things move the way they do? Ask, then ask again: BIKI builds the idea with you until it clicks.",
   },
   {
     value: "challenge",
     label: "Challenge",
-    help: "BIKI asks you to try first and gives a hint after each try. Ask for the answer whenever you like.",
+    help: "Think first, peek later. BIKI asks the questions, and hints nudge you until you crack it yourself.",
   },
   {
     value: "research",
     label: "Research",
-    help: "Links the NCERT concept to NASA / ISRO sources, separating cited fact from inference.",
+    help: "Rockets, missions and experiments you can safely try, with what the sources say kept apart from guesses.",
   },
 ];
 
@@ -68,7 +68,7 @@ export function LearningModeSelector({
         ))}
       </div>
       <p id={helpId} className="mt-1.5 text-xs text-muted">
-        {help} Choosing a mode opens a new conversation; earlier ones stay in the session list.
+        {help}
       </p>
     </fieldset>
   );

@@ -82,7 +82,7 @@ GROUNDING_WARNINGS = {
     "law_cited_to_supplementary_only",
     "uncited_number",
     "named_example_not_in_evidence",
-    "connection_not_supplementary",
+    "connection_uncited",
 }
 VERDICT = re.compile(r"^\s*\*\*(Correct|Partly correct|Not quite)\.\*\*")
 

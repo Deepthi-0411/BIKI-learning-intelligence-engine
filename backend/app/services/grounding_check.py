@@ -16,7 +16,8 @@ Checks (each adds one warning):
 * ``uncited_number``: a sentence with a number (outside LaTeX) and no citation.
 * ``named_example_not_in_evidence: X``: a rocket, mission or organisation name that no evidence
   block of this request mentions (the prompt forbids naming examples from memory).
-* ``connection_not_supplementary``: ``contemporary_connection`` cites no NASA / ISRO evidence.
+* ``connection_uncited``: ``contemporary_connection`` cites no evidence of this request (a NASA /
+  ISRO application cites that evidence; an everyday application cites the NCERT law it rests on).
 * ``mode_shape: ...``: the answer misses the shape its mode prompt asks for (Learn check
   question, Research sections, Challenge length) or exceeds the mode's word budget.
 
@@ -134,11 +135,12 @@ def check_grounding(
         if named and name.lower() not in evidence_text:
             warnings.append(f"named_example_not_in_evidence: {name}")
 
-    # 3. The real-world connection is supplementary material, so it cites NASA / ISRO evidence.
+    # 3. The connection beyond the textbook rests on cited evidence: the NASA / ISRO evidence that
+    # describes the application, or the NCERT law that explains an everyday one (seat belts).
     if connection and connection.strip():
         connection_ids = _ids(connection)
-        if not any(eid in evidence and not is_primary(eid) for eid in connection_ids):
-            warnings.append("connection_not_supplementary")
+        if not any(eid in evidence for eid in connection_ids):
+            warnings.append("connection_uncited")
         if "?" in connection:
             warnings.append("mode_shape: question_in_connection")
 
