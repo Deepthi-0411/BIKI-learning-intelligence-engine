@@ -1,5 +1,7 @@
 # Retrieval Evaluation (Milestone 4)
 
+> Raw result files from the retired Groq / Cohere period and superseded early runs were removed from `backend/evaluation/results/` on 2026-12-09 (D49). File names below that no longer exist are in Git history at commit `b4a15c1`.
+
 Measured on 2026-12-07 with `gemini-embedding-2` at 768 dimensions over the 12 sources in
 [SOURCE_INVENTORY.md](SOURCE_INVENTORY.md). The raw reports are in `backend/evaluation/results/`.
 

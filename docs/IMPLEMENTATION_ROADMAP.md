@@ -1,5 +1,7 @@
 # Implementation Roadmap
 
+> Raw result files from the retired Groq / Cohere period and superseded early runs were removed from `backend/evaluation/results/` on 2026-12-09 (D49). File names below that no longer exist are in Git history at commit `b4a15c1`.
+
 Ordering principle: **build the foundation that can be verified without external services first** (DB, dataset, APIs). After that come the marks-heavy AI parts (retrieval at 15 marks, multi-turn at 20), then the UI at 5 marks. Level 2 starts only after the Level 1 acceptance checklist passes.
 
 Status legend: ☐ not started · ◐ in progress · ☑ verified

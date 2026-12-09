@@ -1,5 +1,7 @@
 # B.I.K.I. Academic AI — Project Context
 
+> Raw result files from the retired Groq / Cohere period and superseded early runs were removed from `backend/evaluation/results/` on 2026-12-09 (D49). File names below that no longer exist are in Git history at commit `b4a15c1`.
+
 Snapshot taken **2026-12-07** (updated during Milestone 6). It is a handover summary for whoever picks the work up next, human or AI. The authoritative design is in `docs/TECHNICAL_ARCHITECTURE.md`; this file is a map, not a replacement.
 
 ---

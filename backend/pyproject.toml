@@ -58,7 +58,7 @@ testpaths = ["tests"]
 pythonpath = ["."]
 addopts = "-ra"
 markers = [
-    "live: calls the real Groq and Cohere APIs; skipped unless RUN_LIVE_PROVIDERS=1 (see tests/live/)",
+    "live: calls the real Gemini API; skipped unless RUN_LIVE_PROVIDERS=1 (see tests/live/)",
 ]
 filterwarnings = [
     # FastAPI's TestClient wraps Starlette's, which now asks for httpx2; we keep httpx (approved stack). Exact message only.

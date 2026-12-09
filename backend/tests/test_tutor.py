@@ -568,7 +568,7 @@ NNBSP = "\u202f"  # the narrow no-break space seen before a marker in live outpu
 @pytest.mark.parametrize(
     ("text", "expected"),
     [
-        # As seen live (cohere_groq_single_turn_20261207T190740Z.json):
+        # As seen live on 2026-12-07:
         (
             f"for every action there is an equal and opposite reaction{NNBSP}"
             "[claim: Newton\u2019s third law makes the rocket move upward][E3]. The gas",
@@ -627,7 +627,7 @@ def test_claim_annotations_never_reach_the_student(chunks: list) -> None:
 
 
 def test_spaced_citation_markers_are_normalised_and_checked(chunks: list) -> None:
-    # Seen live on 2026-12-08 (hybrid_single_turn_20261208T022811Z.json): "[ E2 ]".
+    # Seen live on 2026-12-08: "[ E2 ]".
     out = _llm_json(
         answer_markdown="At rest stays at rest [ E2 ]. Both [ E1, E2 ] and [E1 ]. Unknown [ E9 ].",
         citations=[{"evidence_id": "E1", "claim": "a"}],

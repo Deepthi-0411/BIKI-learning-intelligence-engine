@@ -1,5 +1,7 @@
 # Milestone Reviews (Architect Log)
 
+> Raw result files from the retired Groq / Cohere period and superseded early runs were removed from `backend/evaluation/results/` on 2026-12-09 (D49). File names below that no longer exist are in Git history at commit `b4a15c1`.
+
 Evidence statuses: VERIFIED · IMPLEMENTED — UNVERIFIED · PARTIAL · MISSING · BLOCKED · NOT APPLICABLE.
 Reviews are based on the repository state observed on the stated date, not on claims.
 

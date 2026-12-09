@@ -560,7 +560,7 @@ Free hosting: two Vercel projects from this repository (the FastAPI backend as a
 
 ## Decisions and limitations
 
-The decisions, with the reason and the evidence for each, are in [docs/architect-review/DECISION_LOG.md](architect-review/DECISION_LOG.md) (D1–D48). The main ones: PostgreSQL + pgvector as the single store (maps to Cloud SQL); Gemini only, with a fallback model and a per-turn request budget; retrieval with the rewritten follow-up **and** the student's own words, interleaved by rank; evidence quoted as data in the prompt; server-side citation and grounding checks; the model is steered by prompts, not fine-tuned.
+The decisions, with the reason and the evidence for each, are in [docs/architect-review/DECISION_LOG.md](architect-review/DECISION_LOG.md) (D1–D49). The main ones: PostgreSQL + pgvector as the single store (maps to Cloud SQL); Gemini only, with a fallback model and a per-turn request budget; retrieval with the rewritten follow-up **and** the student's own words, interleaved by rank; evidence quoted as data in the prompt; server-side citation and grounding checks; the model is steered by prompts, not fine-tuned.
 
 Known limitations:
 - **Free-tier provider limits.** `gemini-3.5-flash-lite` returned 503s and the fallback hit its daily quota during the first benchmark pass; failed turns were rerun and disclosed. Answers are `provider_error` (retryable), never invented.
