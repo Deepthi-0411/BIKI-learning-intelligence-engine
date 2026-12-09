@@ -3,6 +3,7 @@ import { AppHeader } from "@/components/AppHeader";
 import { ConversationPanel } from "@/components/ConversationPanel";
 import { DiagnosticsPanel } from "@/components/DiagnosticsPanel";
 import { AnswerEvaluationPanel } from "@/components/AnswerEvaluationPanel";
+import { LearningIntelligencePanel } from "@/components/LearningIntelligencePanel";
 import { useBackendHealth } from "@/hooks/useBackendHealth";
 import { useConversation } from "@/hooks/useConversation";
 import { isHelpRequest, useLearning } from "@/hooks/useLearning";
@@ -84,13 +85,18 @@ export default function App() {
           aria-label="Diagnostics and learning intelligence"
         >
           <DiagnosticsPanel ref={diagRef} subject={c.subject} onReload={() => void c.reloadDiagnostics()} />
-          {/* Level 2 milestone A (answer evaluation). LearningIntelligencePanel adds misconceptions,
-              concept states and recommendations; it returns once milestone A is accepted. */}
+          {/* Level 2: this session's evaluated answers, then misconceptions and the next step. */}
           <AnswerEvaluationPanel
             l={learning}
             studentName={c.students.find((s) => s.student_id === c.studentId)?.display_name ?? null}
             sessionId={c.sessionId}
             unevaluated={unevaluated}
+          />
+          <LearningIntelligencePanel
+            l={learning}
+            studentName={c.students.find((s) => s.student_id === c.studentId)?.display_name ?? null}
+            onStartActivity={c.startActivity}
+            canStart={!!c.studentId && !c.creating && c.pending?.state !== "sending"}
           />
         </aside>
       </main>

@@ -22,9 +22,8 @@ interface Props {
  *
  * Every answer the student gives to a Challenge question is judged by the backend in the context
  * of the question, the earlier turns and the retrieved textbook passages. This panel shows that
- * judgement and its evidence: the student's own words (quoted) and the academic source. The other
- * Level 2 parts (misconceptions, concept states, recommendations) are built on top of this and
- * are shown again once this milestone is accepted (LearningIntelligencePanel, unchanged).
+ * judgement and its evidence: the student's own words (quoted) and the academic source. The
+ * misconceptions, concept history and next step built on it are in LearningIntelligencePanel.
  */
 export function AnswerEvaluationPanel({ l, studentName, sessionId, unevaluated }: Props) {
   const d = l.data;
