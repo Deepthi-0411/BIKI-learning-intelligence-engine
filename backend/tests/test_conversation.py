@@ -407,6 +407,25 @@ def test_history_skips_failed_turns_compresses_old_ones_and_is_bounded(world: tu
         assert tutors[-1].text.startswith("Thrust")  # the latest tutor turn is kept whole
 
 
+def test_each_mode_in_a_session_keeps_its_own_history(world: tuple) -> None:
+    # Owner, 2026-12-09: Learn, Challenge and Research each keep their own chat in one session.
+    c, _ = world
+    api = _install(
+        c.app,
+        _answer("Inertia resists change"),  # learn 1
+        _answer("Research view of rockets"),  # research 1: no history, so no rewrite
+        _answer("Thrust comes from exhaust"),  # research 2
+    )
+    sid = _new_session(c)
+    _post(c, sid, "LEARN-ONLY what is inertia?", mode="learn")
+    first = _post(c, sid, "How does a rocket lift off?", mode="research").json()
+    assert first["diagnostics"]["history_turns"] == 0  # the Learn turns are not Research context
+    second = _post(c, sid, "And in space?", mode="research").json()
+    assert second["diagnostics"]["history_turns"] == 2
+    assert "LEARN-ONLY" not in _contents(api.bodies()[-1])
+    assert "How does a rocket lift off?" in _contents(api.bodies()[-1])
+
+
 def test_injected_text_in_history_stays_quoted(world: tuple) -> None:
     c, _ = world
     api = _install(c.app, _answer("Inertia"), _rewrite("inertia mass"), _answer("Mass"))

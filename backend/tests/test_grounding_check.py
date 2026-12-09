@@ -44,8 +44,9 @@ LEARN_OK = (
     "**Check:** What stops the passenger in the end?"
 )
 RESEARCH_OK = (
-    "### From the textbook\nNewton's first law states that motion continues unless a force acts [E1].\n"
-    "### From NASA / ISRO\nAccording to NASA, aerospace vehicles show inertia too [E2].\n"
+    "### Answer\nAccording to NASA, aerospace vehicles show inertia too [E2].\n"
+    "### What you learned in your textbook\n"
+    "Newton's first law states that motion continues unless a force acts [E1].\n"
     "### Inference\nThis suggests the same law applies to a bus and a spacecraft.\n"
     "### Open question\nHow would a loose object move in a braking car? Watch a toy car on a tray."
 )
@@ -150,10 +151,10 @@ def test_connection_must_cite_evidence_and_hold_no_question() -> None:
         ("learn", "Inertia [E1]. " + "word " * 140, {}, ["mode_shape: too_long (142 words > 130)"]),
         (
             "research",
-            "### From the textbook\nInertia [E1].",
+            "### What you learned in your textbook\nInertia [E1].",
             {},
             [
-                "mode_shape: research_section_missing (from NASA / ISRO)",
+                "mode_shape: research_section_missing (answer)",
                 "mode_shape: research_section_missing (inference)",
                 "mode_shape: research_section_missing (open question)",
             ],

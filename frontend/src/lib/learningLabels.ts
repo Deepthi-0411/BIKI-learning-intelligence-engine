@@ -10,6 +10,28 @@ export const VERDICT: Record<Verdict, { label: string; tone: Tone }> = {
   correct_flawed_reasoning: { label: "Correct, flawed reasoning", tone: "warn" },
   insufficient_evidence: { label: "Not enough evidence", tone: "neutral" },
 };
+/** The five verdicts in the order the requirement lists them. */
+export const VERDICT_ORDER: Verdict[] = [
+  "correct",
+  "partially_correct",
+  "incorrect",
+  "correct_flawed_reasoning",
+  "insufficient_evidence",
+];
+/** One plain sentence per verdict, as the evaluator prompt defines it. */
+export const VERDICT_MEANING: Record<Verdict, string> = {
+  correct: "Correct: the answer is right and nothing in it is wrong.",
+  partially_correct: "Partially correct: some required parts are right, others are wrong or missing.",
+  incorrect: "Incorrect: the main claim is wrong.",
+  correct_flawed_reasoning:
+    "Correct, flawed reasoning: the result is right but the stated reason has a physics error.",
+  insufficient_evidence: "Not enough evidence: the answer is too vague or short to judge yet.",
+};
+export const REASONING: Record<"sound" | "flawed" | "absent", string> = {
+  sound: "given and correct",
+  flawed: "given but wrong",
+  absent: "not given",
+};
 export const STATUS: Record<MisconceptionStatus, { label: string; tone: Tone }> = {
   suspected: { label: "Suspected", tone: "warn" },
   confirmed: { label: "Confirmed", tone: "danger" },

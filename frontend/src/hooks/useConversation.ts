@@ -331,7 +331,8 @@ export function useConversation() {
     [timeline, sessions, sessionId],
   );
 
-  const entries: ChatEntry[] = useMemo(() => {
+  /** Every message of the session, all modes. */
+  const allEntries: ChatEntry[] = useMemo(() => {
     const fromTimeline =
       timeline && timeline.session.session_id === sessionId
         ? timeline.items.map((i) => itemToEntry(i, responses.current))
@@ -342,6 +343,17 @@ export function useConversation() {
     const seen = new Set(fromTimeline.map((e) => e.key));
     return [...merged, ...localEntries.filter((e) => !seen.has(e.key))];
   }, [timeline, localEntries, sessionId]);
+
+  /**
+   * The chat box of the selected mode (owner request, 2026-12-09): a live session holds a separate
+   * Learn, Challenge and Research conversation, and each mode shows only its own messages (the
+   * backend gives each mode only its own history too). A historical dataset session is shown whole.
+   */
+  const live = session?.origin === "live";
+  const entries: ChatEntry[] = useMemo(
+    () => (live ? allEntries.filter((e) => (e.mode ?? mode) === mode) : allEntries),
+    [allEntries, live, mode],
+  );
 
   // ------------------------------------------------------------------ actions
   const selectStudent = useCallback((id: string) => {
@@ -357,16 +369,19 @@ export function useConversation() {
   }, []);
 
   /**
-   * Choosing a learning mode opens a new, empty conversation in that mode (owner request): the chats
-   * of other modes are not shown and each mode keeps its own context. Older conversations stay in
-   * the session list. Nothing is created until the first message is sent.
+   * Choosing a learning mode switches to that mode's chat box in the selected session; its
+   * conversation is kept until a new session is created (owner request, 2026-12-09). With no session
+   * selected, it opens a blank page for that mode; the session is created with the first message.
    */
-  const setMode = useCallback((m: LearningMode) => {
-    setModeState(m);
-    setDraft(true);
-    setSessionId(null);
-    setCreateError(null);
-  }, []);
+  const setMode = useCallback(
+    (m: LearningMode) => {
+      setModeState(m);
+      setSelectedKey(null);
+      setCreateError(null);
+      if (!sessionId) setDraft(true);
+    },
+    [sessionId],
+  );
 
   const createSession = useCallback(
     async (topic?: string) => {
@@ -673,8 +688,9 @@ export function useConversation() {
 
   // Opening a live conversation restores the mode it was held in (its newest message's mode), so a
   // Challenge with an open question continues as Challenge. Runs once per opened session.
-  const sessionMode = session?.origin === "live" ? (entries.findLast((e) => e.mode)?.mode ?? null) : null;
+  const sessionMode = live ? (allEntries.findLast((e) => e.mode)?.mode ?? null) : null;
   const autoModeFor = useRef<string | null>(null);
+  const usedRemembered = useRef(false);
   // Every opening counts: reopening a conversation (e.g. the one just started from a mode page)
   // restores its mode again.
   useEffect(() => {
@@ -686,8 +702,14 @@ export function useConversation() {
     if (timelineState !== "ready" || !sessionId || loadedSessionId !== sessionId) return;
     if (autoModeFor.current === sessionId) return;
     autoModeFor.current = sessionId;
+    // A page reload reopens the remembered session in the mode chat box last chosen, once.
+    if (!usedRemembered.current && sessionId === initial.sessionId && initial.mode) {
+      usedRemembered.current = true;
+      return;
+    }
+    usedRemembered.current = true;
     if (sessionMode) setModeState(sessionMode);
-  }, [timelineState, sessionId, loadedSessionId, sessionMode]);
+  }, [timelineState, sessionId, loadedSessionId, sessionMode, initial.sessionId, initial.mode]);
 
   return {
     students,
@@ -712,6 +734,7 @@ export function useConversation() {
     timelineError,
     reloadTimeline: () => (sessionId && studentId ? loadTimeline(sessionId, studentId) : Promise.resolve()),
     entries,
+    allEntries,
 
     mode,
     setMode,

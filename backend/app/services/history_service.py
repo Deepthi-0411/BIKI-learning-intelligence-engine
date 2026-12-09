@@ -29,7 +29,14 @@ def _shorten(text: str, limit: int) -> str:
     return text if len(text) <= limit else text[: limit - 1].rstrip() + "…"
 
 
-def load_history(db: Session, session_id: str, before: datetime, settings: Settings) -> list[Turn]:
+def load_history(
+    db: Session, session_id: str, before: datetime, settings: Settings, mode: str | None = None
+) -> list[Turn]:
+    """The session's earlier completed turns, oldest first.
+
+    With ``mode``, only that mode's turns: one session holds a separate Learn, Challenge and
+    Research conversation (owner request, 2026-12-09), and each keeps its own context.
+    """
     limit = settings.history_max_messages
     if limit == 0:
         return []
@@ -40,6 +47,7 @@ def load_history(db: Session, session_id: str, before: datetime, settings: Setti
             .where(
                 Message.session_id == session_id,
                 Message.created_at < before,
+                (Message.mode == mode) if mode is not None else True,
                 ((Message.role == "student") & (Message.status == "complete"))
                 | ((Message.role == "tutor") & Message.status.in_(FINAL_TUTOR_STATUSES)),
             )

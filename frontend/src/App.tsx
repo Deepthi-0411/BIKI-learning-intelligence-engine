@@ -1,11 +1,12 @@
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { AppHeader } from "@/components/AppHeader";
 import { ConversationPanel } from "@/components/ConversationPanel";
 import { DiagnosticsPanel } from "@/components/DiagnosticsPanel";
-import { LearningIntelligencePanel } from "@/components/LearningIntelligencePanel";
+import { AnswerEvaluationPanel } from "@/components/AnswerEvaluationPanel";
 import { useBackendHealth } from "@/hooks/useBackendHealth";
 import { useConversation } from "@/hooks/useConversation";
 import { isHelpRequest, useLearning } from "@/hooks/useLearning";
+import { challengeAttempts } from "@/lib/challengeAttempts";
 
 export default function App() {
   const health = useBackendHealth();
@@ -31,6 +32,15 @@ export default function App() {
     evaluated.current.add(studentKey);
     void evaluate(sessionId, studentKey);
   }, [reply, entries, sessionId, evaluate]);
+
+  // This session's Challenge answers with no evaluation yet: Refresh evaluates them.
+  const { allEntries, session } = c;
+  const evaluations = learning.data?.evaluations;
+  const unevaluated = useMemo(() => {
+    if (session?.origin !== "live") return [];
+    const done = new Set((evaluations ?? []).map((e) => e.message_id));
+    return challengeAttempts(allEntries).filter((id) => !done.has(id));
+  }, [allEntries, session, evaluations]);
 
   const showDiagnostics = useCallback(
     (key: string) => {
@@ -74,11 +84,13 @@ export default function App() {
           aria-label="Diagnostics and learning intelligence"
         >
           <DiagnosticsPanel ref={diagRef} subject={c.subject} onReload={() => void c.reloadDiagnostics()} />
-          <LearningIntelligencePanel
+          {/* Level 2 milestone A (answer evaluation). LearningIntelligencePanel adds misconceptions,
+              concept states and recommendations; it returns once milestone A is accepted. */}
+          <AnswerEvaluationPanel
             l={learning}
             studentName={c.students.find((s) => s.student_id === c.studentId)?.display_name ?? null}
-            onStartActivity={c.startActivity}
-            canStart={!!c.studentId && !c.creating && c.pending?.state !== "sending"}
+            sessionId={c.sessionId}
+            unevaluated={unevaluated}
           />
         </aside>
       </main>

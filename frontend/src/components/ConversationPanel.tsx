@@ -34,6 +34,11 @@ export function ConversationPanel({ c, onShowDiagnostics }: Props) {
   const sending = c.pending?.state === "sending";
   const student = c.students.find((s) => s.student_id === c.studentId) ?? null;
   const session = c.session;
+  // The turn in flight (or failed) belongs to one mode's chat box.
+  const pendingHere =
+    !!c.pending &&
+    c.pending.sessionId === c.sessionId &&
+    (session?.origin !== "live" || c.pending.mode === c.mode);
 
   // Bring the newest turn into view: the end while waiting, the start of a new reply (long answers
   // should be read from the top).
@@ -104,7 +109,9 @@ export function ConversationPanel({ c, onShowDiagnostics }: Props) {
 
       <div className="flex min-h-0 flex-col rounded-xl border border-line bg-[#f7f9fc]">
         <div className="flex items-center justify-between gap-2 px-4 pb-1 pt-3">
-          <h3 className="text-[13px] font-semibold text-muted">Conversation history</h3>
+          <h3 className="text-[13px] font-semibold text-muted">
+            {session?.origin === "live" ? `${MODE_NAME[c.mode]} conversation` : "Conversation history"}
+          </h3>
           {session && (
             <span className="text-xs text-faint">
               {session.origin === "imported"
@@ -148,10 +155,10 @@ export function ConversationPanel({ c, onShowDiagnostics }: Props) {
               text="Create a new session to start a conversation with BIKI."
             />
           )}
-          {c.timelineState === "ready" && c.entries.length === 0 && !c.pending && (
+          {c.timelineState === "ready" && c.entries.length === 0 && !pendingHere && (
             <EmptyState
-              title="No messages yet"
-              text="Ask a Class 9 Physics question about motion, force or Newton’s laws of motion, for example “Why does a rocket move upward?”"
+              title={`No ${MODE_NAME[c.mode]} messages in this session yet`}
+              text={`${DRAFT_TEXT[c.mode]} Your other modes keep their own conversations; switch back any time.`}
             />
           )}
 
@@ -170,9 +177,7 @@ export function ConversationPanel({ c, onShowDiagnostics }: Props) {
               onShowDiagnostics={onShowDiagnostics}
             />
           ))}
-          {c.pending && c.pending.sessionId === c.sessionId && (
-            <PendingTurnView turn={c.pending} onRetry={c.retry} />
-          )}
+          {pendingHere && c.pending && <PendingTurnView turn={c.pending} onRetry={c.retry} />}
         </div>
       </div>
 

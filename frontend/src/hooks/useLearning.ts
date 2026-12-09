@@ -24,6 +24,9 @@ interface Store {
   evaluating: boolean;
   evalError: ApiFailure | null;
   selectedId: string | null;
+  /** When the state was last read or replaced (shown next to Refresh). */
+  updatedAt: number | null;
+  refreshing: boolean;
 }
 
 const empty = (studentId: string, state: LoadState = "loading"): Store => ({
@@ -34,6 +37,8 @@ const empty = (studentId: string, state: LoadState = "loading"): Store => ({
   evaluating: false,
   evalError: null,
   selectedId: null,
+  updatedAt: null,
+  refreshing: false,
 });
 
 /**
@@ -60,6 +65,7 @@ export function useLearning(studentId: string | null) {
         data: res,
         state: "ready",
         error: null,
+        updatedAt: Date.now(),
       }));
     } catch (err) {
       setStore((prev) => ({
@@ -87,6 +93,7 @@ export function useLearning(studentId: string | null) {
           state: "ready",
           selectedId: res.evaluation.evaluation_id,
           evaluating: false,
+          updatedAt: Date.now(),
         });
       } catch (err) {
         const failure = toApiFailure(err);
@@ -95,6 +102,26 @@ export function useLearning(studentId: string | null) {
       }
     },
     [patch],
+  );
+
+  /**
+   * Refresh: evaluate the session's answers that have no evaluation yet (one at a time, oldest
+   * first; an answer given before a page reload, or whose evaluation failed, is caught up here), then
+   * read the state again.
+   */
+  const refresh = useCallback(
+    async (sessionId: string | null, messageIds: string[]) => {
+      const sid = current.current;
+      if (!sid) return;
+      patch(sid, { refreshing: true, evalError: null, error: null });
+      for (const id of sessionId ? messageIds : []) {
+        if (current.current !== sid) return;
+        await evaluate(sessionId!, id);
+      }
+      await load(sid);
+      patch(sid, { refreshing: false });
+    },
+    [patch, evaluate, load],
   );
 
   const s = store && store.studentId === studentId ? store : null;
@@ -112,6 +139,9 @@ export function useLearning(studentId: string | null) {
       patch(studentId, { state: "loading", error: null });
       return load(studentId);
     },
+    refresh,
+    refreshing: s?.refreshing ?? false,
+    updatedAt: s?.updatedAt ?? null,
     evaluate,
     evaluating: s?.evaluating ?? false,
     evalError: s?.evalError ?? null,

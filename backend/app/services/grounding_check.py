@@ -115,8 +115,8 @@ def has_formula(answer: str) -> bool:
 
 
 RESEARCH_SECTIONS = (
-    ("from the textbook", r"from the textbook"),
-    ("from NASA / ISRO", r"from nasa\s*/?\s*(?:and\s*|or\s*)?/?\s*isro"),
+    ("answer", r"\banswer\b"),
+    ("textbook link", r"textbook"),
     ("inference", r"inference"),
     ("open question", r"open question"),
 )

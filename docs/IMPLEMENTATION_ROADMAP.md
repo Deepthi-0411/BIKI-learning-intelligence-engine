@@ -218,7 +218,7 @@ Done:
 - Reopening an open Challenge switches the mode to Challenge.
 - The session list shows the topic, and test runs are hidden.
 
-- Each learning-mode click opens a new conversation for that mode; old chats stay in the session list (D37).
+- Each learning-mode click opens a new conversation for that mode; old chats stay in the session list (D37). Replaced by D46: one session keeps a separate chat box per mode, cleared only by New session.
 - Mode behaviour aligned with the brief: Learn explains for understanding and handles follow-ups, "Beyond the textbook" connections, safety rule, Research evidence vs hypothesis, stricter Challenge verdicts (D38).
 - Learn kept simple: answer + one example, reasons only when asked why; README gained the frontend run step and the structured-output interface (D39).
 

@@ -62,7 +62,9 @@ class ConversationService:
             return self._response(student, reply, replayed=True)
 
         deadline = self.tutor.new_deadline()
-        history = load_history(db, session_id, before=student.created_at, settings=self.settings)
+        history = load_history(
+            db, session_id, before=student.created_at, settings=self.settings, mode=student.mode
+        )
         rewrite = self.rewriter.rewrite(student.content, history, deadline)
         answer = self.tutor.answer(
             db,
