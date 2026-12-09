@@ -98,6 +98,23 @@ def honest_hint_level(
     return level
 
 
+def closed_without_correct_attempt(
+    mode: str, output: TutorLLMOutput | None, history: Sequence[Turn], answer: str
+) -> bool:
+    """A Challenge question was open and this reply closes it without a "Correct." verdict.
+
+    BIKI never gives the answer away (D44): a question closes only after a correct attempt. The
+    text cannot be un-sent, so this is a warning in the diagnostics that makes a reveal measurable.
+    """
+    if output is None or mode != "challenge" or output.awaiting_student_attempt:
+        return False
+    previous = next((t for t in reversed(history) if t.role == "tutor"), None)
+    was_open = (
+        previous is not None and previous.mode == "challenge" and bool(previous.awaiting_student_attempt)
+    )
+    return was_open and not answer.lstrip().lower().startswith("**correct")
+
+
 class TutorService:
     def __init__(self, settings: Settings, embedder: GeminiEmbedder, llm: GenerationProvider) -> None:
         self.settings = settings
@@ -312,6 +329,8 @@ class TutorService:
                 and "request_budget_exhausted" not in warnings
             ):
                 warnings.append("request_budget_exhausted")
+            if closed_without_correct_attempt(mode, output, history, answer_text):
+                warnings.append("challenge_closed_without_correct_attempt")
             result = TutorAnswer(
                 mode=mode,
                 status=status,  # type: ignore[arg-type]

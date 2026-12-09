@@ -286,3 +286,26 @@ def test_help_requests_are_not_evaluated_as_answers() -> None:
         assert is_help_request(message), message
     for message in ("I don't know", "The answer is zero", "Hint: the forces are equal", "4 m/s2 from 12/3"):
         assert not is_help_request(message), message
+
+
+def test_help_request_is_refused_and_never_counts(
+    learning_db: sessionmaker[Session], service: LearningService, app_client: TestClient
+) -> None:
+    process(learning_db, service, ["STU_004"])
+    before = app_client.get("/students/STU_004/learning-state").json()
+    sid = app_client.post("/sessions", json={"student_id": "STU_004"}).json()["session_id"]
+    with learning_db() as db:
+        question = "What is F if m doubles?"
+        db.add(Message(session_id=sid, role="tutor", content=question, mode="challenge", status="answered"))
+        db.commit()
+        request = "Show me the answer, please."
+        db.add(Message(session_id=sid, role="student", content=request, mode="challenge", status="complete"))
+        db.commit()
+        mid = db.scalar(
+            select(Message.message_id).where(Message.session_id == sid, Message.role == "student")
+        )
+    r = app_client.post(f"/sessions/{sid}/messages/{mid}/evaluation", json={"student_id": "STU_004"})
+    assert r.status_code == 422 and r.json()["error"]["code"] == "not_an_attempt"
+    after = app_client.get("/students/STU_004/learning-state").json()
+    assert after["evaluated_answers"] == before["evaluated_answers"]
+    assert after["recommendations"] == before["recommendations"]

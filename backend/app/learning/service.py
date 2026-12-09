@@ -246,16 +246,22 @@ class LearningService:
 
     # ------------------------------------------------------------------ derived history
     def _evaluations(self, db: Session, student_id: str) -> list[AnswerEvaluation]:
-        return list(
-            db.scalars(
-                select(AnswerEvaluation)
-                .where(
-                    AnswerEvaluation.student_id == student_id,
-                    AnswerEvaluation.evaluator_version == self.version,
-                )
-                .order_by(AnswerEvaluation.occurred_at, AnswerEvaluation.evaluation_id)
+        """The student's evaluations for this evaluator version, oldest first.
+
+        A help request that was evaluated before help requests were refused (one live record on
+        2026-12-09: "Show me the answer, please.") is left out. The row stays in the table
+        (append-only), but it is not evidence of understanding, so it feeds no state, misconception
+        or recommendation: every derived row shown is filtered to these evaluations.
+        """
+        rows = db.scalars(
+            select(AnswerEvaluation)
+            .where(
+                AnswerEvaluation.student_id == student_id,
+                AnswerEvaluation.evaluator_version == self.version,
             )
+            .order_by(AnswerEvaluation.occurred_at, AnswerEvaluation.evaluation_id)
         )
+        return [e for e in rows if not (e.source == "live" and is_help_request(e.student_answer))]
 
     def _textbook_refs(self, db: Session, concept_id: str) -> list[dict[str, Any]]:
         sections = list(self.taxonomy.concept(concept_id).ncert_sections)

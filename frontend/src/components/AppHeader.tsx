@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 
 const STATE_TEXT: Record<BackendState, string> = {
   checking: "Connecting…",
-  ready: "Tutor online",
+  ready: "Tutor available 24/7",
   not_ready: "Tutor starting up",
   unreachable: "Tutor offline",
 };

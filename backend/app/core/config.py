@@ -125,8 +125,9 @@ class Settings(BaseSettings):
     # plus an answer with one retry or fallback (the live M6 demo needed at most 2 per turn); a
     # helper only runs when it leaves at least one request for the answer.
     tutor_max_generation_requests: int = Field(default=4, ge=1, le=20)
-    # Challenge mode: hints BIKI may give on one question before it shows the worked answer itself.
-    # The student can ask for the answer at any time. (Was a fixed 3 in the prompt and schema.)
+    # Challenge mode: hints on one question before BIKI stops adding hints and instead points to the
+    # textbook section and asks the smallest step. BIKI never gives the answer away (owner decision,
+    # 2026-12-09: "answer dumping should not be done"); it explains why only after a correct attempt.
     challenge_max_hints: int = Field(default=5, ge=1, le=10)
 
     # --- Conversation (M6) ---

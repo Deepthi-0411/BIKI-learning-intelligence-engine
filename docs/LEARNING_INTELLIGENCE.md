@@ -148,7 +148,7 @@ The TypeScript types in `frontend/src/types/api.ts` are checked field by field a
 The **Learning intelligence** panel, next to the AI diagnostics, has four sections. Each has loading, empty and error states.
 
 - **Recommended next activity:** the activity, its target concept, the rationale, evidence turn chips, NCERT links (for revisit), the **Start this activity** button, and the earlier recommendations.
-- **Student answer evaluation:** a chip for every evaluated answer, coloured by verdict. The selected answer shows its question, the quoted answer, verdict, reasoning, ✓/✗ quoted points, missing ideas, uncertainty, the follow-up, the academic references, and self-reported confidence marked "context only".
+- **Answer checks:** a compact list, newest first, like the retrieved-evidence list in the diagnostics. Each row shows the turn, the concept, the verdict and the student's answer. Opening a row shows what was right (quoted), what to work on, the next question to ask, and a one-line source (for example "NCERT 6.5, p. 103"). The full judgement (reasoning, error types, uncertainty, evidence ids, model) stays in the API and the report.
 - **Misconception analysis:** status, description, supporting answers (quoted), counter-evidence, and the status history with the rule for each change.
 - **Concept learning history:** the state for each concept with its NCERT section, the current rule, and the trail of changes (each turn clickable).
 
@@ -216,7 +216,7 @@ These are reported as found, and my expected outcomes were not edited afterwards
 - A verdict is one model judgement with server checks, not a grade. The checks catch unsupported or inconsistent judgements but cannot prove a judgement right.
 - Concepts with one or two questions give little evidence. "Secure" needs two explained correct answers.
 - The numeric check finds the expected values anywhere in the answer. It does not parse units or working.
-- Only answers to BIKI's own Challenge questions are evaluated live. Learn and Research turns are not treated as answers, and neither is a request for help ("Can I have a hint, please?"): the frontend does not send it, and the API refuses it with 422 `not_an_attempt`. "I don't know" is still evaluated, because it is evidence. Before this fix, one live help request ("Show me the answer, please.", STU_001 at 07:26 on 2026-12-09) was stored as an `insufficient_evidence` answer. It is still in the append-only history and is why STU_001's Force recommendation is a clarifying question.
+- Only answers to BIKI's own Challenge questions are evaluated live. Learn and Research turns are not treated as answers, and neither is a request for help ("Can I have a hint, please?"): the frontend does not send it, and the API refuses it with 422 `not_an_attempt`. "I don't know" is still evaluated, because it is evidence. Before this fix, one live help request ("Show me the answer, please.", STU_001 at 07:26 on 2026-12-09) was stored as an `insufficient_evidence` answer. The row stays in the append-only table, but help requests are now left out when the learning state and report are read, so it no longer affects STU_001's state, misconceptions or recommendations (D44).
 - The taxonomy covers the two chapters in scope. A misconception outside its 8 codes is recorded as an incorrect point without a code.
 - The expected outcomes used to benchmark the method are mine, not BIKI's.
 - The free-tier Gemini key's daily quota limits how many answers can be evaluated per day. Evaluations stop cleanly and resume.

@@ -8,12 +8,6 @@ import type { Learning } from "@/hooks/useLearning";
 import { ACTIVITY, STATE, STATUS, VERDICT } from "@/lib/learningLabels";
 import type { EvaluationOut, EvidenceRef, MisconceptionOut, RecommendationOut, TurnRef } from "@/types/api";
 
-const REASONING = {
-  sound: "reason given and correct",
-  flawed: "reason given but wrong",
-  absent: "no reason given",
-};
-
 interface Props {
   l: Learning;
   studentName: string | null;
@@ -66,9 +60,8 @@ export function LearningIntelligencePanel({ l, studentName, onStartActivity, can
       </div>
 
       <p className="mt-5 border-t border-line-soft pt-3 text-xs text-muted">
-        Verdicts come from one model judgement checked by server rules (exact quotes, valid citations,
-        numbers); statuses, states and recommendations come from documented rules over those verdicts.
-        Self-reported confidence is shown as context only.
+        BIKI checks each answer against the textbook. Progress and next steps are based on those checks, not
+        on how confident the student feels.
       </p>
       {reportOpen && d && (
         <LearningReportDialog studentId={d.student_id} onClose={() => setReportOpen(false)} />
@@ -275,109 +268,88 @@ function RecommendationCard({
   );
 }
 
-function Sources({ evidence }: { evidence: EvidenceRef[] }) {
-  if (!evidence.length)
-    return <p className="text-xs text-faint">No textbook passage was cited for this judgement.</p>;
+/** One short source line, like the chat bubble's: "NCERT 6.5, p. 103". No chunk ids. */
+function sourceLine(evidence: EvidenceRef[]): string | null {
+  const names = evidence.map((e) =>
+    e.category === "ncert_textbook"
+      ? `NCERT ${e.section ?? ""}${e.page_start ? `, p. ${e.page_start}` : ""}`.trim()
+      : e.category === "supplementary_isro"
+        ? "ISRO"
+        : "NASA",
+  );
+  const unique = [...new Set(names)];
+  return unique.length ? unique.join(" · ") : null;
+}
+
+function EvaluationRow({ e, open, onToggle }: { e: EvaluationOut; open: boolean; onToggle: () => void }) {
+  const right = e.correct_points.map((p) => p.quote);
+  const wrong = [...e.incorrect_points.map((p) => p.explanation), ...e.missing_ideas];
+  const source = sourceLine(e.evidence);
   return (
-    <ul className="flex flex-col gap-0.5 text-xs">
-      {evidence.map((e) => (
-        <li key={e.chunk_id}>
-          <a href={e.url} target="_blank" rel="noreferrer" className="text-accent hover:underline">
-            {e.category === "ncert_textbook" ? `NCERT ${e.section ?? ""} ${e.section_title ?? ""}` : e.title}
-            {e.page_start ? `, p. ${e.page_start}` : ""}
-          </a>
-          <span className="text-faint"> · {e.chunk_id}</span>
-        </li>
-      ))}
-    </ul>
+    <li className="px-3 py-2.5">
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={open}
+        className="flex w-full items-center gap-2 text-left"
+      >
+        <span className="rounded bg-page px-1.5 py-0.5 font-mono text-[11px] text-muted">{e.turn_label}</span>
+        <span className="min-w-0 flex-1 truncate text-sm text-ink">{e.concept_name}</span>
+        <Badge tone={VERDICT[e.verdict].tone}>{VERDICT[e.verdict].label}</Badge>
+      </button>
+      <p className={`mt-1 text-sm text-muted italic ${open ? "" : "truncate"}`}>“{e.student_answer}”</p>
+      {open && (
+        <div className="mt-2 flex flex-col gap-1.5 text-[13px]">
+          {right.length > 0 && (
+            <p>
+              <span className="font-medium text-ok">Right: </span>
+              <span className="text-ink">{right.map((q) => `“${q}”`).join(", ")}</span>
+            </p>
+          )}
+          {wrong.length > 0 && (
+            <div>
+              <span className="font-medium text-warn">To work on:</span>
+              <ul className="mt-0.5 list-disc pl-5 text-ink">
+                {wrong.map((w) => (
+                  <li key={w}>{w.charAt(0).toUpperCase() + w.slice(1).replace(/[.;]+$/, "")}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {e.follow_up_question && (
+            <p>
+              <span className="font-medium text-navy">Next question: </span>
+              <span className="text-ink">{e.follow_up_question}</span>
+            </p>
+          )}
+          {source && <p className="text-xs text-faint">Source: {source}</p>}
+        </div>
+      )}
+    </li>
   );
 }
 
 function EvaluationSection({ l }: { l: Learning }) {
   const d = l.data!;
-  const e: EvaluationOut | null = l.selected;
+  const selected = l.selected?.evaluation_id;
   return (
     <section aria-labelledby="l2-eval">
       <h3 id="l2-eval" className="text-[15px] font-semibold text-ink">
-        Student answer evaluation
+        Answer checks
       </h3>
-      <ul className="mt-1 flex max-h-24 flex-wrap gap-1 overflow-y-auto" aria-label="Evaluated answers">
-        {d.evaluations.toReversed().map((x) => (
-          <li key={x.evaluation_id}>
-            <button
-              type="button"
-              aria-pressed={x.evaluation_id === e?.evaluation_id}
-              onClick={() => l.select(x.evaluation_id)}
-              className={`rounded-md ${x.evaluation_id === e?.evaluation_id ? "ring-2 ring-accent" : ""}`}
-            >
-              <Badge tone={VERDICT[x.verdict].tone}>{x.turn_label}</Badge>
-            </button>
-          </li>
+      <ul
+        aria-label="Checked answers, newest first"
+        className="mt-1.5 max-h-96 divide-y divide-line-soft overflow-y-auto rounded-xl border border-line-soft"
+      >
+        {d.evaluations.toReversed().map((e) => (
+          <EvaluationRow
+            key={e.evaluation_id}
+            e={e}
+            open={e.evaluation_id === selected}
+            onToggle={() => l.select(e.evaluation_id)}
+          />
         ))}
       </ul>
-      {e && (
-        <div className="mt-2 rounded-xl border border-line-soft p-3 text-sm">
-          <p className="text-xs text-muted">
-            {e.turn_label} · {e.concept_name}
-            {e.self_reported_confidence
-              ? ` · said confidence: ${e.self_reported_confidence} (context only)`
-              : ""}
-          </p>
-          <p className="mt-1 text-xs text-muted">Question: {e.question}</p>
-          <blockquote className="mt-1.5 border-l-2 border-line pl-2 text-ink">
-            “{e.student_answer}”
-          </blockquote>
-          <div className="mt-2 flex flex-wrap items-center gap-1.5">
-            <Badge tone={VERDICT[e.verdict].tone}>{VERDICT[e.verdict].label}</Badge>
-            <span className="text-xs text-muted">Reasoning: {REASONING[e.reasoning]}</span>
-            {e.error_type !== "none" && <Badge tone="neutral">{e.error_type.replace(/_/g, " ")}</Badge>}
-            {e.uncertainty !== "low" && <Badge tone="info">uncertainty: {e.uncertainty}</Badge>}
-          </div>
-          {e.feedback && <p className="mt-1.5 text-muted">{e.feedback}</p>}
-          {e.correct_points.length > 0 && (
-            <ul className="mt-1.5 flex flex-col gap-0.5">
-              {e.correct_points.map((p) => (
-                <li key={`c-${p.quote}`} className="text-xs">
-                  <span className="font-medium text-ok">✓ “{p.quote}”</span>{" "}
-                  <span className="text-muted">{p.explanation}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-          {e.incorrect_points.length > 0 && (
-            <ul className="mt-1 flex flex-col gap-0.5">
-              {e.incorrect_points.map((p) => (
-                <li key={`i-${p.quote}`} className="text-xs">
-                  <span className="font-medium text-danger">✗ “{p.quote}”</span>{" "}
-                  <span className="text-muted">
-                    {p.explanation}
-                    {p.error_type ? ` (${p.error_type.replace(/_/g, " ")})` : ""}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-          {e.missing_ideas.length > 0 && (
-            <p className="mt-1 text-xs text-muted">Not shown yet: {e.missing_ideas.join("; ")}</p>
-          )}
-          {e.uncertainty_reason && (
-            <p className="mt-1 text-xs text-muted">Uncertain because: {e.uncertainty_reason}</p>
-          )}
-          {e.follow_up_question && (
-            <p className="mt-1.5 rounded-lg bg-page px-2 py-1.5 text-xs text-ink">
-              <span className="font-semibold">Follow-up to clarify:</span> {e.follow_up_question}
-            </p>
-          )}
-          <div className="mt-2">
-            <FieldLabel>Academic references</FieldLabel>
-            <Sources evidence={e.evidence} />
-          </div>
-          <p className="mt-1.5 text-[11px] text-faint">
-            {e.model ?? "model unknown"} · evaluator {e.evaluator_version}
-            {e.warnings.length ? ` · ${e.warnings.length} server check note(s)` : ""}
-          </p>
-        </div>
-      )}
     </section>
   );
 }

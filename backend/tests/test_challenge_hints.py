@@ -7,7 +7,7 @@ import pytest
 from app.core.config import Settings
 from app.schemas.tutor import TutorLLMOutput
 from app.services.prompt_builder import Turn, build_prompt, prompt_version
-from app.services.tutor_service import honest_hint_level
+from app.services.tutor_service import closed_without_correct_attempt, honest_hint_level
 
 
 def _out(hint_level: int, awaiting: bool = True) -> TutorLLMOutput:
@@ -59,9 +59,30 @@ def test_challenge_prompt_states_the_configured_limit_and_no_fixed_three() -> No
     system = build_prompt("challenge", "q", [], max_hints=6).system_instruction
     assert "`hint_level` has reached 6" in system and "{max_hints}" not in system
     assert "at most 3" not in system and "reached 3" not in system
-    assert "answer it directly and completely" in system  # after a finished question (M8 MT3 t4)
+    assert "answer it directly" in system  # after a finished question (M8 MT3 t4)
     assert "{max_hints}" not in build_prompt("learn", "q", []).system_instruction
     assert prompt_version().startswith("sha256:")
+
+
+def test_challenge_never_gives_the_answer_away() -> None:
+    # Owner, 2026-12-09: "answer dumping should not be done so remove show answer completely".
+    system = build_prompt("challenge", "q", [], max_hints=5).system_instruction
+    assert "Never give the answer away" in system
+    assert "as soon as the student asks for the answer" not in system
+    assert "Reveal" not in system
+
+
+def test_closing_an_open_question_without_a_correct_attempt_is_flagged() -> None:
+    open_q = [_tutor(2)]
+    assert closed_without_correct_attempt(
+        "challenge", _out(2, awaiting=False), open_q, "The answer is 4 m/s²."
+    )
+    assert not closed_without_correct_attempt(
+        "challenge", _out(2, awaiting=False), open_q, "**Correct.** Yes."
+    )
+    assert not closed_without_correct_attempt("challenge", _out(3), open_q, "Here is a smaller step...")
+    assert not closed_without_correct_attempt("challenge", _out(0, awaiting=False), [], "Answer.")
+    assert not closed_without_correct_attempt("learn", _out(0, awaiting=False), open_q, "Answer.")
 
 
 def test_setting_default_and_bounds() -> None:
