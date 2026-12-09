@@ -143,6 +143,20 @@ def test_an_exhausted_daily_quota_sends_later_turns_to_the_fallback_without_requ
     assert api.models_sent() == [GEN_MODEL, FALLBACK_MODEL, FALLBACK_MODEL, FALLBACK_MODEL]
 
 
+def test_a_fallback_out_for_the_day_does_not_hide_a_briefly_busy_primary() -> None:
+    quota = HttpError(429, "RESOURCE_EXHAUSTED", quota_ids=("GenerateRequestsPerDay-FreeTier",))
+    router, api = _router({GEN_MODEL: [unavailable()] * 4 + [OK], FALLBACK_MODEL: [quota]})
+    for _ in range(2):  # the second turn's fallback is refused locally (its quota cooldown)
+        err = _fails(router)
+        assert err.kind == "unavailable" and err.model_requested == GEN_MODEL
+        assert err.retry_after_s is None  # not the fallback's hours-long wait
+    assert [a.status for a in err.attempts] == [503, 503]
+    # The primary's breaker is now open, but nothing else can answer today: it is still tried.
+    assert router.breaker_states()[GEN_MODEL] == "open"
+    assert _generate(router).model_requested == GEN_MODEL
+    assert api.models_sent().count(FALLBACK_MODEL) == 1
+
+
 def test_no_fallback_when_the_deadline_is_spent() -> None:
     clock = Clock()
 

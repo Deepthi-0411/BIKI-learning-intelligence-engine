@@ -145,15 +145,23 @@ class GenerationRouter:
             if deadline is not None and deadline.requests.exhausted():
                 first_error.provider_fallback_reason = "request_budget"
                 raise
-            if second == self.primary_model and not self.breakers[second].allow():
+            # A fallback out of quota for the day cannot stand in for the primary, so the primary is
+            # tried even while its breaker is open: waiting for the quota would take hours.
+            out_for_the_day = first_error.kind == "quota_exhausted"
+            if second == self.primary_model and not out_for_the_day and not self.breakers[second].allow():
                 raise  # both models are in an outage window
             try:
                 result = self.generate_json_on(second, **arguments)
             except ProviderError as second_error:
-                second_error.provider_fallback_reason = first_error.kind
-                second_error.attempts = [*first_error.attempts, *second_error.attempts]
-                second_error.primary_error_kind = first_error.kind
-                raise second_error from first_error
+                # Report the model that can answer first: a fallback that is out for the day must not
+                # tell the student to wait hours when the primary is only briefly busy.
+                error = second_error
+                if second_error.kind == "quota_exhausted" and first_error.kind != "quota_exhausted":
+                    error = first_error
+                error.provider_fallback_reason = first_error.kind
+                error.attempts = [*first_error.attempts, *second_error.attempts]
+                error.primary_error_kind = first_error.kind
+                raise error from (first_error if error is second_error else second_error)
             result.provider_fallback_reason = first_error.kind
             result.attempts = [*first_error.attempts, *result.attempts]
             result.latency_ms = (time.perf_counter() - started) * 1000
