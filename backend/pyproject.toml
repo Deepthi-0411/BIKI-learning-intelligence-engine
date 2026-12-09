@@ -29,7 +29,7 @@ dev = [
 ]
 
 [tool.vercel]
-# Vercel deployment entry point (README "Deploy to Vercel"); unused locally.
+# Vercel deployment entry point (docs/DETAILED_GUIDE.md "Deploy to Vercel"); unused locally.
 entrypoint = "vercel_app:app"
 
 [tool.uv]

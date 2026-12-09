@@ -1,6 +1,6 @@
 # Demo script (≤ 3 minutes)
 
-Run locally first: `docker compose up -d`, backend (README step 8), frontend (step 8b). Use a paid or fresh Gemini key so quota limits do not interrupt the recording.
+Run locally first: `docker compose up -d`, backend and frontend (README "Run it on your computer", steps 4 and 5). Use a paid or fresh Gemini key so quota limits do not interrupt the recording.
 
 | Time | Show | What to point out |
 |---|---|---|

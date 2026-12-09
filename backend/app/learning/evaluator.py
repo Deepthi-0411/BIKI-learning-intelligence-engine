@@ -1,6 +1,6 @@
 """Student answer evaluation: one structured Gemini call, then deterministic server checks.
 
-Method (README "Adaptive learning intelligence"):
+Method (docs/LEARNING_INTELLIGENCE.md):
 
 1. **Concept.** A known curriculum item (the ten dataset prompts in ``concepts.yaml``) gives the
    concept directly; any other question is mapped by the model to one taxonomy concept (enum).
