@@ -76,10 +76,15 @@ def test_child_deadline_is_shorter_and_shares_the_request_budget() -> None:
     assert parent.requests.used == 1
 
 
+# A database URL of its own: with _env_file=None nothing else configures one (a fresh clone has no
+# database variables in the environment).
+NO_ENV = {"_env_file": None, "database_url": "postgresql+psycopg://user:pw@localhost:5432/db"}
+
+
 def test_setting_is_bounded_and_defaults_to_four() -> None:
-    assert Settings(_env_file=None).tutor_max_generation_requests == 4  # type: ignore[call-arg]
+    assert Settings(**NO_ENV).tutor_max_generation_requests == 4  # type: ignore[arg-type]
     with pytest.raises(ValueError):
-        Settings(_env_file=None, tutor_max_generation_requests=0)  # type: ignore[call-arg]
+        Settings(**NO_ENV, tutor_max_generation_requests=0)  # type: ignore[arg-type]
 
 
 # --------------------------------------------------------------------------- client
