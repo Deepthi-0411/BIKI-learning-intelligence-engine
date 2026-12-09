@@ -71,6 +71,11 @@ export function StudentSessionSelector({ c, locked }: { c: Conversation; locked:
               {c.sessionsState === "ready" && c.sessions.length === 0 && (
                 <option value="">No sessions yet</option>
               )}
+              {c.draft && (
+                <option value="">
+                  New {c.mode.charAt(0).toUpperCase() + c.mode.slice(1)} conversation (not saved yet)
+                </option>
+              )}
               {visibleSessions.map((s) => (
                 <option key={s.session_id} value={s.session_id}>
                   {sessionOptionLabel(s)}

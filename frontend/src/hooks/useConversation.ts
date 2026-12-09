@@ -4,6 +4,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, ApiFailure, newClientMessageId, toApiFailure } from "@/services/api";
+import { isTestRun } from "@/lib/format";
 import type {
   LearningMode,
   MessageDiagnostics,
@@ -166,6 +167,19 @@ function replyEntries(turn: PendingTurn, reply: TutorResponse): ChatEntry[] {
   ];
 }
 
+const MODE_LABEL: Record<LearningMode, string> = {
+  learn: "Learn",
+  challenge: "Challenge",
+  research: "Research",
+};
+
+/** Name of a conversation started from a mode page: "Challenge · Test me on friction". */
+function draftTopic(mode: LearningMode, firstMessage: string): string {
+  const words = firstMessage.replace(/\s+/g, " ").trim();
+  const short = words.length > 80 ? `${words.slice(0, 79).trimEnd()}…` : words;
+  return `${MODE_LABEL[mode]} · ${short}`;
+}
+
 interface StoredDiag {
   state: LoadState;
   data: MessageDiagnostics | null;
@@ -191,6 +205,10 @@ export function useConversation() {
   const [localEntries, setLocalEntries] = useState<ChatEntry[]>([]);
 
   const [mode, setModeState] = useState<LearningMode>(initial.mode ?? "learn");
+  /** A blank page for `mode`: no session yet; one is created when the first message is sent. */
+  const [draft, setDraft] = useState(false);
+  /** The session just created from a draft: its (empty) timeline is set locally, not fetched. */
+  const justCreated = useRef<string | null>(null);
   const [pending, setPending] = useState<PendingTurn | null>(null);
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState<ApiFailure | null>(null);
@@ -241,7 +259,7 @@ export function useConversation() {
           for (const candidate of [prefer, current, initial.sessionId]) {
             if (candidate && list.some((s) => s.session_id === candidate)) return candidate;
           }
-          return list[0]?.session_id ?? null;
+          return (list.find((s) => !isTestRun(s)) ?? list[0])?.session_id ?? null;
         });
       } catch (err) {
         if (req !== sessionsReq.current) return;
@@ -282,6 +300,10 @@ export function useConversation() {
   }, []);
 
   useEffect(() => {
+    if (sessionId && justCreated.current === sessionId) {
+      justCreated.current = null;
+      return;
+    }
     setSelectedKey(null);
     setPending(null);
     setLocalEntries([]);
@@ -323,16 +345,28 @@ export function useConversation() {
 
   // ------------------------------------------------------------------ actions
   const selectStudent = useCallback((id: string) => {
+    setDraft(false);
     setStudentId(id);
     setCreateError(null);
   }, []);
 
   const selectSession = useCallback((id: string) => {
+    setDraft(false);
     setSessionId(id);
     setCreateError(null);
   }, []);
 
-  const setMode = useCallback((m: LearningMode) => setModeState(m), []);
+  /**
+   * Choosing a learning mode opens a new, empty conversation in that mode (owner request): the chats
+   * of other modes are not shown and each mode keeps its own context. Older conversations stay in
+   * the session list. Nothing is created until the first message is sent.
+   */
+  const setMode = useCallback((m: LearningMode) => {
+    setModeState(m);
+    setDraft(true);
+    setSessionId(null);
+    setCreateError(null);
+  }, []);
 
   const createSession = useCallback(
     async (topic?: string) => {
@@ -345,6 +379,7 @@ export function useConversation() {
           ...(topic && topic.trim() ? { topic: topic.trim() } : {}),
         });
         await loadSessions(studentId, created.session_id);
+        setDraft(false);
         setSessionId(created.session_id);
       } catch (err) {
         setCreateError(toApiFailure(err));
@@ -425,9 +460,51 @@ export function useConversation() {
     [studentId],
   );
 
+  const startFromDraft = useCallback(
+    async (text: string) => {
+      if (!studentId) return;
+      setCreating(true);
+      setCreateError(null);
+      try {
+        const created = await api.createSession({ student_id: studentId, topic: draftTopic(mode, text) });
+        justCreated.current = created.session_id;
+        setSessions((prev) => [created, ...prev.filter((s) => s.session_id !== created.session_id)]);
+        setTimeline({ session: created, items: [] });
+        setTimelineState("ready");
+        setTimelineError(null);
+        setLocalEntries([]);
+        setSelectedKey(null);
+        setDraft(false);
+        setSessionId(created.session_id);
+        void runTurn({
+          clientMessageId: newClientMessageId(),
+          sessionId: created.session_id,
+          content: text,
+          mode,
+          state: "sending",
+          startedAt: Date.now(),
+          endedAt: null,
+          attempts: 1,
+          failure: null,
+          reply: null,
+        });
+      } catch (err) {
+        setCreateError(toApiFailure(err));
+      } finally {
+        setCreating(false);
+      }
+    },
+    [studentId, mode, runTurn],
+  );
+
   const send = useCallback(
     (content: string) => {
       const text = content.trim();
+      if (text && draft) {
+        if (creating || pending?.state === "sending") return false;
+        void startFromDraft(text);
+        return true;
+      }
       if (!text || !sessionId || !session?.writable) return false;
       if (pending?.state === "sending") return false;
       if (pending?.state === "failed") {
@@ -470,7 +547,7 @@ export function useConversation() {
       });
       return true;
     },
-    [sessionId, session, pending, mode, runTurn],
+    [sessionId, session, pending, mode, runTurn, draft, creating, startFromDraft],
   );
 
   /** Resend the failed turn with the SAME client_message_id, content and mode (idempotent). */
@@ -583,18 +660,23 @@ export function useConversation() {
     lastTutor?.response?.awaiting_student_attempt ?? lastTutor?.awaitingAttempt ?? false;
   const lastHintLevel = awaitingAttempt ? (lastTutor?.response?.hint_level ?? lastTutor?.hintLevel ?? 0) : 0;
 
-  // Reopening a session whose last Challenge question is still open: switch to Challenge once, so the
-  // student's next message is judged as an attempt (it was sent in Learn mode before). A later manual
-  // switch is respected.
+  // Opening a live conversation restores the mode it was held in (its newest message's mode), so a
+  // Challenge with an open question continues as Challenge. Runs once per opened session.
+  const sessionMode = session?.origin === "live" ? (entries.findLast((e) => e.mode)?.mode ?? null) : null;
   const autoModeFor = useRef<string | null>(null);
+  // Every opening counts: reopening a conversation (e.g. the one just started from a mode page)
+  // restores its mode again.
+  useEffect(() => {
+    autoModeFor.current = null;
+  }, [sessionId]);
   // Wait until the loaded timeline is this session's own (right after a switch it is still the old one).
   const loadedSessionId = timeline?.session.session_id ?? null;
   useEffect(() => {
     if (timelineState !== "ready" || !sessionId || loadedSessionId !== sessionId) return;
     if (autoModeFor.current === sessionId) return;
     autoModeFor.current = sessionId;
-    if (awaitingAttempt) setModeState("challenge");
-  }, [timelineState, sessionId, loadedSessionId, awaitingAttempt]);
+    if (sessionMode) setModeState(sessionMode);
+  }, [timelineState, sessionId, loadedSessionId, sessionMode]);
 
   return {
     students,
@@ -622,6 +704,7 @@ export function useConversation() {
 
     mode,
     setMode,
+    draft,
     pending,
     send,
     retry,

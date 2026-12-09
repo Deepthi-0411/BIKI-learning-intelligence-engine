@@ -10,6 +10,16 @@ import { ChatInput } from "@/components/ChatInput";
 import { PendingTurnView } from "@/components/PendingTurnView";
 import type { Conversation } from "@/hooks/useConversation";
 
+const MODE_NAME = { learn: "Learn", challenge: "Challenge", research: "Research" } as const;
+const DRAFT_TEXT = {
+  learn:
+    "Ask any Class 9 Physics question about motion, force or Newton’s laws, for example “Why does a rocket move upward?” BIKI explains it step by step.",
+  challenge:
+    "Name a topic to be tested on, for example “Test me on Newton’s third law.” BIKI asks you a question and gives hints until you get it.",
+  research:
+    "Ask how a Class 9 idea shows up in real space missions, for example “How does ISRO’s rocket use action and reaction?”",
+} as const;
+
 // Sent as the student's own message, so the request is visible in the conversation and in history.
 const HINT_REQUEST = "Can I have a hint, please?";
 const ANSWER_REQUEST = "Show me the answer, please.";
@@ -41,15 +51,19 @@ export function ConversationPanel({ c, onShowDiagnostics }: Props) {
 
   const disabledReason = !c.studentId
     ? "Select a student first."
-    : !session
-      ? "Create or select a session to start."
-      : !session.writable
-        ? "This historical session is read-only. Create a new session to ask BIKI."
-        : session.status !== "active"
-          ? "This session is closed."
-          : c.timelineState === "loading"
-            ? "Loading the conversation…"
-            : null;
+    : c.draft
+      ? c.creating
+        ? "Starting the conversation…"
+        : null
+      : !session
+        ? "Create or select a session to start."
+        : !session.writable
+          ? "This historical session is read-only. Create a new session to ask BIKI."
+          : session.status !== "active"
+            ? "This session is closed."
+            : c.timelineState === "loading"
+              ? "Loading the conversation…"
+              : null;
 
   const placeholder =
     c.mode === "challenge" && c.awaitingAttempt
@@ -68,8 +82,15 @@ export function ConversationPanel({ c, onShowDiagnostics }: Props) {
 
       <p className="text-sm text-muted sm:text-[15px]">
         {grade !== undefined ? `Class ${grade}` : "Class —"} · Science (Physics) ·{" "}
-        {session?.topic ?? <span className="italic">no topic set for this session</span>}
-        {session && (
+        {c.draft ? (
+          <span>
+            New {MODE_NAME[c.mode]} conversation
+            <span className="text-faint"> · saved when you send your first message</span>
+          </span>
+        ) : (
+          (session?.topic ?? <span className="italic">no topic set for this session</span>)
+        )}
+        {session && !c.draft && (
           <span className="text-faint">
             {" "}
             · {session.origin === "imported" ? "historical dataset session" : "live session"}
@@ -117,7 +138,10 @@ export function ConversationPanel({ c, onShowDiagnostics }: Props) {
               {c.timelineError.message}
             </StatusNotice>
           )}
-          {c.timelineState === "idle" && !session && c.sessionsState === "ready" && (
+          {c.draft && !c.pending && (
+            <EmptyState title={`New ${MODE_NAME[c.mode]} conversation`} text={DRAFT_TEXT[c.mode]} />
+          )}
+          {!c.draft && c.timelineState === "idle" && !session && c.sessionsState === "ready" && (
             <EmptyState
               title="No session selected"
               text="Create a new session to start a conversation with BIKI."
@@ -166,14 +190,6 @@ export function ConversationPanel({ c, onShowDiagnostics }: Props) {
               Show the answer
             </Button>
           </div>
-        </div>
-      )}
-      {c.mode !== "challenge" && c.awaitingAttempt && !sending && (
-        <div className="-mb-1 flex flex-wrap items-center gap-2 text-sm text-muted">
-          <span>BIKI's last Challenge question is still waiting for your answer.</span>
-          <Button size="sm" variant="outline" onClick={() => c.setMode("challenge")}>
-            Switch to Challenge
-          </Button>
         </div>
       )}
 

@@ -49,6 +49,8 @@ export function LearningModeSelector({
               value={m.value}
               checked={m.value === value}
               onChange={() => onChange(m.value)}
+              // Clicking the mode that is already selected also opens a new page (no change event).
+              onClick={() => m.value === value && onChange(m.value)}
               className="peer sr-only"
             />
             <span
@@ -66,7 +68,7 @@ export function LearningModeSelector({
         ))}
       </div>
       <p id={helpId} className="mt-1.5 text-xs text-muted">
-        {help} The mode is sent with each message.
+        {help} Choosing a mode opens a new conversation; earlier ones stay in the session list.
       </p>
     </fieldset>
   );

@@ -39,7 +39,7 @@ export function humanize(code: string): string {
 }
 
 /** Sessions created by the evaluation and demo scripts, not by a student (hidden by default). */
-const TEST_RUN_TOPIC = /^(M\d+ (eval|demo)\b|Mode preview\b)/i;
+const TEST_RUN_TOPIC = /^(M\d+ (eval|demo)\b|Mode (preview|check)\b|Answer quality check\b)/i;
 
 export function isTestRun(s: { origin: string; topic: string | null }): boolean {
   return s.origin === "live" && !!s.topic && TEST_RUN_TOPIC.test(s.topic);

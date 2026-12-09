@@ -220,6 +220,8 @@ Done:
 - Reopening an open Challenge switches the mode to Challenge.
 - The session list shows the topic, and test runs are hidden.
 
+- Each learning-mode click opens a new conversation for that mode; old chats stay in the session list (D37).
+
 Waiting for the owner's reference app:
 - Learn-mode explanation style (explain the student's own question, intuition first, formula only when it helps).
 - UI redesign: a single scrolling conversation, a collapsible diagnostics panel, and the Level 2 panel.
