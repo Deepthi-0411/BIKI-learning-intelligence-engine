@@ -276,3 +276,13 @@ def test_reads_work_without_a_model_key(learning_db: sessionmaker[Session], migr
             json={"student_id": "STU_001"},
         )
         assert r.status_code == 503 and r.json()["error"]["code"] == "model_not_configured"
+
+
+def test_help_requests_are_not_evaluated_as_answers() -> None:
+    """Found live: the old "Show the answer" button's text was stored as an insufficient answer."""
+    from app.learning.service import is_help_request
+
+    for message in ("Can I have a hint, please?", "Show me the answer, please.", "I need a hint", "hint"):
+        assert is_help_request(message), message
+    for message in ("I don't know", "The answer is zero", "Hint: the forces are equal", "4 m/s2 from 12/3"):
+        assert not is_help_request(message), message

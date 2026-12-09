@@ -1,0 +1,120 @@
+{
+  "what": "dataset",
+  "evaluator_version": "v1-t1-f1b30c3b76",
+  "expected_answers": 50,
+  "compared": 50,
+  "agreement": {
+    "verdict": 46,
+    "reasoning": 47,
+    "code": 49
+  },
+  "confusion": [
+    {
+      "expected": "correct",
+      "observed": "correct",
+      "n": 28
+    },
+    {
+      "expected": "correct",
+      "observed": "insufficient_evidence",
+      "n": 1
+    },
+    {
+      "expected": "correct",
+      "observed": "partially_correct",
+      "n": 3
+    },
+    {
+      "expected": "correct_flawed_reasoning",
+      "observed": "correct_flawed_reasoning",
+      "n": 2
+    },
+    {
+      "expected": "incorrect",
+      "observed": "incorrect",
+      "n": 15
+    },
+    {
+      "expected": "insufficient_evidence",
+      "observed": "insufficient_evidence",
+      "n": 1
+    }
+  ],
+  "disagreements": [
+    {
+      "student": "STU_002",
+      "turn": "S01 t4",
+      "expected": {
+        "verdict": "correct",
+        "reasoning": "absent",
+        "code": "none"
+      },
+      "observed": {
+        "verdict": "partially_correct",
+        "reasoning": "sound",
+        "code": "none"
+      },
+      "answer": "Constant velocity. I am not sure what the graph slope means."
+    },
+    {
+      "student": "STU_002",
+      "turn": "S02 t2",
+      "expected": {
+        "verdict": "correct",
+        "reasoning": "absent",
+        "code": "none"
+      },
+      "observed": {
+        "verdict": "partially_correct",
+        "reasoning": "absent",
+        "code": "none"
+      },
+      "answer": "4 m/s\u00b2, because 12 divided by 3. I do not know what mass changes."
+    },
+    {
+      "student": "STU_002",
+      "turn": "S02 t3",
+      "expected": {
+        "verdict": "correct",
+        "reasoning": "absent",
+        "code": "none"
+      },
+      "observed": {
+        "verdict": "insufficient_evidence",
+        "reasoning": "absent",
+        "code": "none"
+      },
+      "answer": "Newton\u2019s first law. I memorised inertia but do not know why it makes us lean."
+    },
+    {
+      "student": "STU_003",
+      "turn": "S01 t5",
+      "expected": {
+        "verdict": "incorrect",
+        "reasoning": "flawed",
+        "code": "MC_MOTION_NEEDS_FORCE"
+      },
+      "observed": {
+        "verdict": "incorrect",
+        "reasoning": "flawed",
+        "code": "MC_ACCELERATION_NOT_CHANGE"
+      },
+      "answer": "The acceleration stays equal to its speed. Moving means accelerating."
+    },
+    {
+      "student": "STU_005",
+      "turn": "S02 t2",
+      "expected": {
+        "verdict": "correct",
+        "reasoning": "absent",
+        "code": "none"
+      },
+      "observed": {
+        "verdict": "partially_correct",
+        "reasoning": "absent",
+        "code": "none"
+      },
+      "answer": "4 m/s\u00b2 from 12/3."
+    }
+  ]
+}

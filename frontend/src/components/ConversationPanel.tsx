@@ -21,8 +21,8 @@ const DRAFT_TEXT = {
 } as const;
 
 // Sent as the student's own message, so the request is visible in the conversation and in history.
+// There is deliberately no "Show the answer" button: BIKI is there to help the student work it out.
 const HINT_REQUEST = "Can I have a hint, please?";
-const ANSWER_REQUEST = "Show me the answer, please.";
 
 interface Props {
   c: Conversation;
@@ -73,9 +73,10 @@ export function ConversationPanel({ c, onShowDiagnostics }: Props) {
   const grade = student?.grade;
 
   return (
-    <Card aria-labelledby="level1-title" className="@container flex min-w-0 flex-col gap-4">
-      <h2 id="level1-title" className="text-xl font-semibold text-ink sm:text-2xl">
-        Level 1 <span className="font-normal text-faint">/</span> Conversation
+    <Card aria-labelledby="conversation-title" className="@container flex min-w-0 flex-col gap-4">
+      <h2 id="conversation-title" className="text-xl font-semibold text-ink sm:text-2xl">
+        Learn with BIKI <span className="font-normal text-faint">·</span>{" "}
+        <span className="font-normal text-muted">your physics study partner</span>
       </h2>
 
       <StudentSessionSelector c={c} locked={sending} />
@@ -185,9 +186,6 @@ export function ConversationPanel({ c, onShowDiagnostics }: Props) {
           <div className="ml-auto flex gap-2">
             <Button size="sm" variant="outline" onClick={() => c.send(HINT_REQUEST)}>
               Give me a hint
-            </Button>
-            <Button size="sm" variant="soft" onClick={() => c.send(ANSWER_REQUEST)}>
-              Show the answer
             </Button>
           </div>
         </div>

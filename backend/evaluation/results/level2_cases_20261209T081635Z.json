@@ -1,0 +1,130 @@
+{
+  "what": "cases",
+  "results": [
+    {
+      "id": "E1_right_result_wrong_reason",
+      "kind": "evaluation",
+      "why": "The result is right but the reason is the \"motion needs a force\" idea, so a verdict of plain \"correct\" would miss it.",
+      "observed": {
+        "verdict": "correct_flawed_reasoning",
+        "reasoning": "flawed",
+        "error_type": "misconception",
+        "misconception_code": "MC_MOTION_NEEDS_FORCE",
+        "concept_id": "force.first_law_inertia",
+        "incorrect_points": [
+          {
+            "quote": "because the push I gave it is still inside the ball keeping it going.",
+            "explanation": "The student attributes the continued motion to a stored force inside the object rather than inertia.",
+            "error_type": "misconception"
+          }
+        ],
+        "evidence": [
+          "NCERT-9SCI-2026-CH06-s6.4-001",
+          "NCERT-9SCI-2026-CH06-s6.3-007"
+        ],
+        "follow_up_question": "",
+        "warnings": [],
+        "model": "gemini-3.5-flash-lite"
+      },
+      "checks": {
+        "verdict": true,
+        "misconception_code": true,
+        "quote": true
+      },
+      "passed": true
+    },
+    {
+      "id": "E2_final_velocity_used_as_change",
+      "kind": "evaluation",
+      "why": "A wrong method (final velocity instead of the change in velocity) is a misconception, not a numerical slip.",
+      "observed": {
+        "verdict": "incorrect",
+        "reasoning": "flawed",
+        "error_type": "misconception",
+        "misconception_code": "MC_ACCELERATION_NOT_CHANGE",
+        "concept_id": "motion.acceleration",
+        "incorrect_points": [
+          {
+            "quote": "Acceleration is 20 / 5 = 4 m/s squared",
+            "explanation": "The student divides the final velocity by time instead of using the change in velocity (final minus initial velocity), resulting in an incorrect numerical value.",
+            "error_type": "misconception"
+          }
+        ],
+        "evidence": [
+          "NCERT-9SCI-2026-CH04-s4.1.4-001"
+        ],
+        "follow_up_question": "",
+        "warnings": [],
+        "model": "gemini-3.5-flash-lite"
+      },
+      "checks": {
+        "verdict": true,
+        "misconception_code": true,
+        "quote": true
+      },
+      "passed": true
+    },
+    {
+      "id": "M1_confirmed_then_resolved",
+      "kind": "misconception",
+      "why": "Two answers confirm the idea; one explained correct answer is not enough to call it resolved, two are.",
+      "observed": {
+        "trail": [
+          "suspected",
+          "confirmed",
+          "needs_more_evidence",
+          "resolved"
+        ],
+        "rules": [
+          "First answer showing this idea (S01 t1); one answer cannot confirm it",
+          "Shown in 2 separate answers (S01 t1, S01 t3)",
+          "One explained correct answer since (S02 t1); a confirmed idea needs two to count as resolved",
+          "Contradicted by explained correct answers (S02 t1, S02 t3)"
+        ]
+      },
+      "passed": true
+    },
+    {
+      "id": "M2_one_off_then_reappears",
+      "kind": "misconception",
+      "why": "A single sighting stays suspected; one counter-answer resolves it; seeing it again reopens it as suspected, not confirmed.",
+      "observed": {
+        "trail": [
+          "suspected",
+          "resolved",
+          "suspected"
+        ],
+        "rules": [
+          "First answer showing this idea (S01 t1); one answer cannot confirm it",
+          "Contradicted by explained correct answers (S01 t2)",
+          "Seen again in S02 t4 after it had been resolved"
+        ]
+      },
+      "passed": true
+    },
+    {
+      "id": "R1_numerical_slips_high_confidence",
+      "kind": "recommendation",
+      "why": "Right method with an arithmetic slip; high confidence must not turn this into a challenge question.",
+      "observed": {
+        "activity": "numerical_problem",
+        "concept_id": "force.second_law",
+        "rule": "R3_numerical_errors",
+        "rationale": "The method is right but the arithmetic slipped in S01 t2; a calculation problem practises the steps."
+      },
+      "passed": true
+    },
+    {
+      "id": "R2_same_topic_confirmed_misconception",
+      "kind": "recommendation",
+      "why": "Same topic as R1 but with a confirmed misconception, so the next step is the concept, not more arithmetic.",
+      "observed": {
+        "activity": "revisit_concept",
+        "concept_id": "force.first_law_inertia",
+        "rule": "R1_confirmed_misconception",
+        "rationale": "Answers S01 t1, S01 t3 show the same idea: believes a moving object needs a continuing force (or must be accelerating) to keep moving, or that motion uses up force. Stated with high confidence in S01 t1, so it is worth addressing first."
+      },
+      "passed": true
+    }
+  ]
+}

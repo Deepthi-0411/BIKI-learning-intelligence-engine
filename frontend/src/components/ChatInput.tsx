@@ -58,7 +58,7 @@ export function ChatInput({ onSend, disabled, sending, placeholder, disabledReas
           value={text}
           maxLength={MAX_CHARS}
           disabled={disabled}
-          aria-describedby={hintId}
+          aria-describedby={disabledReason || near ? hintId : undefined}
           placeholder={placeholder}
           onChange={(e) => {
             setText(e.target.value);
@@ -77,14 +77,16 @@ export function ChatInput({ onSend, disabled, sending, placeholder, disabledReas
           {sending ? "Sending" : "Send"}
         </Button>
       </div>
-      <p id={hintId} className="flex flex-wrap justify-between gap-2 text-xs text-muted">
-        <span>{disabledReason ?? "Enter to send · Shift+Enter for a new line"}</span>
-        {near && (
-          <span className={text.length >= MAX_CHARS ? "text-danger" : undefined}>
-            {text.length} / {MAX_CHARS}
-          </span>
-        )}
-      </p>
+      {(disabledReason || near) && (
+        <p id={hintId} className="flex flex-wrap justify-between gap-2 text-xs text-muted">
+          <span>{disabledReason}</span>
+          {near && (
+            <span className={text.length >= MAX_CHARS ? "text-danger" : undefined}>
+              {text.length} / {MAX_CHARS}
+            </span>
+          )}
+        </p>
+      )}
     </form>
   );
 }

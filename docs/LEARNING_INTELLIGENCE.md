@@ -139,7 +139,7 @@ Derived rows get deterministic ids, `uuid5(evaluation, code / concept / topic)`,
 |---|---|---|
 | GET | `/students/{student_id}/learning-state` | Evaluations, concept states with history, misconceptions with history, recommendations per topic, counts of unevaluated imported answers. No key needed |
 | GET | `/students/{student_id}/learning-report` | The Learning Intelligence Report: progression per session, changes, answer patterns, concept states, open and resolved misconceptions, recommendations, limitations. Every statement carries the turns behind it |
-| POST | `/sessions/{session_id}/messages/{message_id}/evaluation` | Body `{"student_id"}`. Evaluates a live student message as the answer to the tutor message before it. Idempotent (`created: false` on a repeat). Errors: 403 (another student's session), 422 `not_a_student_answer` / `no_question`, 503 `evaluation_<kind>` (nothing stored) |
+| POST | `/sessions/{session_id}/messages/{message_id}/evaluation` | Body `{"student_id"}`. Evaluates a live student message as the answer to the tutor message before it. Idempotent (`created: false` on a repeat). Errors: 403 (another student's session), 422 `not_a_student_answer` / `not_an_attempt` (a hint or answer request) / `no_question`, 503 `evaluation_<kind>` (nothing stored) |
 
 The TypeScript types in `frontend/src/types/api.ts` are checked field by field against the OpenAPI schemas (`tests/test_api_contract.py`).
 
@@ -190,17 +190,33 @@ Offline tests (no provider; a scripted model returns my expected outcomes) cover
 - E1 and E2 make live evaluator calls on answers that are not in the dataset.
 - M1, M2, R1 and R2 are deterministic replays.
 
-**Results (2026-12-09):**
-- M1, M2, R1 and R2 pass.
-- E1 and E2 are pending: the free-tier daily quota ran out during the run.
-- **Agreement with my expected outcomes** (`--dataset`): 18 of 50 answers were evaluated live before the daily quota ran out (STU_001 and STU_004, all 18 agreeing on verdict, reasoning and code). STU_002, STU_003 and STU_005, the students with the hard cases, are still to run.
+**Results (2026-12-09, evaluator `v1-t1-f1b30c3b76`, `gemini-3.5-flash-lite`):**
+- **Benchmark: 6/6 pass** (`results/level2_cases_20261209T081635Z.json`). E1: `correct_flawed_reasoning` + `MC_MOTION_NEEDS_FORCE`; E2: `incorrect` + `MC_ACCELERATION_NOT_CHANGE` (a wrong method, not a numerical slip).
+- **All 50 dataset answers evaluated**, in time order, with no failures and no server-check warnings.
+- **Agreement with my expected outcomes** (`--dataset`, `results/level2_dataset_20261209T081635Z.json`): verdict **46/50**, reasoning **47/50**, misconception code **49/50**. Incorrect answers 15/15 and flawed-reasoning answers 2/2 matched. The five disagreements:
+
+| Answer | I expected | Evaluator | Reading |
+|---|---|---|---|
+| STU_002 S01 t4 "Constant velocity. I am not sure what the graph slope means." | correct | partially correct | Defensible: the student says they do not know what the slope means, and the evaluator lists "slope represents acceleration" as missing |
+| STU_002 S02 t2 "4 m/s², because 12 divided by 3. I do not know what mass changes." | correct | partially correct | The evaluator is right: the question also asks to "explain the relationship", and the student says they cannot |
+| STU_005 S02 t2 "4 m/s² from 12/3." | correct | partially correct | Same question, same missing explanation; the evaluator is stricter than my expectation and arguably right |
+| STU_002 S02 t3 "Newton's first law. I memorised inertia but do not know why it makes us lean." | correct (no reason) | insufficient evidence | Defensible: naming the law without the explanation the question asks for; a follow-up question is attached |
+| STU_003 S01 t5 "The acceleration stays equal to its speed. Moving means accelerating." | `MC_MOTION_NEEDS_FORCE` | `MC_ACCELERATION_NOT_CHANGE` | Both readings fit; the evaluator's is closer to the words ("acceleration equals speed"). Verdict agrees (incorrect) |
+
+These are reported as found, and my expected outcomes were not edited afterwards. In four of the five cases, the evaluator is stricter than I was about the "explain" part of the question.
+
+**Live learning state per student (same topic, Force and Laws of Motion):**
+- STU_003: `revisit_concept` on the first law. "Motion needs a force" is confirmed by S02 t1 and S02 t3; "acceleration equals speed" is confirmed in Motion.
+- STU_004: `challenge_question`. The displacement misconception from S01 t1 is resolved.
+- STU_005: `clarifying_question`. Four misconceptions are suspected from single answers; "motion needs a force" is resolved by S02 t3.
+- STU_002: `clarifying_question` (an unclear answer). Its Motion recommendation is `conceptual_question`, because the results are right but the reasons are missing.
 
 ## Limitations
 
 - A verdict is one model judgement with server checks, not a grade. The checks catch unsupported or inconsistent judgements but cannot prove a judgement right.
 - Concepts with one or two questions give little evidence. "Secure" needs two explained correct answers.
 - The numeric check finds the expected values anywhere in the answer. It does not parse units or working.
-- Only answers to BIKI's own Challenge questions are evaluated live. Learn and Research turns are not treated as answers.
+- Only answers to BIKI's own Challenge questions are evaluated live. Learn and Research turns are not treated as answers, and neither is a request for help ("Can I have a hint, please?"): the frontend does not send it, and the API refuses it with 422 `not_an_attempt`. "I don't know" is still evaluated, because it is evidence. Before this fix, one live help request ("Show me the answer, please.", STU_001 at 07:26 on 2026-12-09) was stored as an `insufficient_evidence` answer. It is still in the append-only history and is why STU_001's Force recommendation is a clarifying question.
 - The taxonomy covers the two chapters in scope. A misconception outside its 8 codes is recorded as an incorrect point without a code.
 - The expected outcomes used to benchmark the method are mine, not BIKI's.
 - The free-tier Gemini key's daily quota limits how many answers can be evaluated per day. Evaluations stop cleanly and resume.

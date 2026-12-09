@@ -4,6 +4,18 @@ import type { EvaluationOut, LearningStateResponse } from "@/types/api";
 
 type LoadState = "idle" | "loading" | "ready" | "error";
 
+/**
+ * A message that only asks for a hint or the answer ("Can I have a hint, please?") is not an
+ * attempt, so it is not sent for evaluation. Mirrors HELP_REQUEST in backend/app/learning/service.py,
+ * which also refuses it (422 not_an_attempt). "I don't know" is an attempt: it is evidence.
+ */
+const HELP_REQUEST =
+  /^\W*(?:(?:can|could|may) (?:i|you) (?:have|get|give me|show me)|give me|show me|i want|i need|please)?\s*(?:a |another |one more |the |some )?(?:hint|clue|answer|solution)s?(?:\W+(?:please|pls|now|for this|for me|to this))*\W*$/i;
+
+export function isHelpRequest(text: string): boolean {
+  return HELP_REQUEST.test(text.trim());
+}
+
 interface Store {
   studentId: string;
   data: LearningStateResponse | null;
@@ -77,7 +89,9 @@ export function useLearning(studentId: string | null) {
           evaluating: false,
         });
       } catch (err) {
-        patch(sid, { evalError: toApiFailure(err), evaluating: false });
+        const failure = toApiFailure(err);
+        // A help request is not an attempt: nothing to evaluate and nothing went wrong.
+        patch(sid, { evalError: failure.code === "not_an_attempt" ? null : failure, evaluating: false });
       }
     },
     [patch],

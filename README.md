@@ -328,7 +328,7 @@ It makes one routed structured generation, one generation on the primary model a
 1. **Student and session.** Pick one of the five synthetic students. The Session list shows their live conversations (named after the topic) and the two imported dataset sessions (read-only history). Pick one to resume it, or press **New session**.
 2. **Mode.** Clicking **Learn**, **Challenge** or **Research** opens a new, empty conversation in that mode; it is saved when you send the first message. Reopening a conversation restores its mode.
    - *Learn:* a short answer in plain words with one example; ask "why?" for the reasoning, and keep asking follow-ups.
-   - *Challenge:* BIKI asks a question and judges each attempt (**Correct / Partly correct / Not quite**) before revealing the answer; **Give me a hint** and **Show the answer** are always available.
+   - *Challenge:* BIKI asks a question and judges each attempt (**Correct / Partly correct / Not quite**) before revealing the answer; **Give me a hint** is always available. There is no "show the answer" button: BIKI is there to help you work it out, and it explains the answer itself only after `CHALLENGE_MAX_HINTS` hints (default 5).
    - *Research:* separate sections for the textbook, NASA / ISRO, BIKI's own inference (marked as a hypothesis) and a safe investigation.
 3. **Sources.** Each reply ends with one source line (for example "NCERT Class 9 Science (Physics) · NASA (published 21 Sep 2010)"). **Show diagnostics** on a reply opens the AI diagnostics panel: model used, latency per stage, tokens, the retrieved evidence with ids and scores, and the full references (chapter, section, page or URL).
 4. **States.** While BIKI is answering you see a progress state; an off-topic question is labelled *Outside BIKI's topics*, missing evidence *Not enough in BIKI's sources*, an ambiguous one gets a clarifying question. If the backend or Gemini fails, the question is kept and **Retry** resends it with the same key, so it is never answered twice. The badge at the top (*Tutor online*) means the backend, database and knowledge base answered the health check; it does not call Gemini.
@@ -365,7 +365,7 @@ Errors share one envelope: `{"error": {"code", "message", "request_id"}}` (plus 
 |---|---|---|
 | GET | `/students/{student_id}/learning-state` | Evaluations, concept states and misconceptions with their history, one recommendation per topic. No key needed |
 | GET | `/students/{student_id}/learning-report` | Learning Intelligence Report; every statement lists its turns |
-| POST | `/sessions/{session_id}/messages/{message_id}/evaluation` | Body `{"student_id": "STU_003"}`. Evaluates a live student message as the answer to the tutor's previous message; idempotent. 403 other student's session · 422 `not_a_student_answer` / `no_question` · 503 `evaluation_<kind>` (nothing stored) |
+| POST | `/sessions/{session_id}/messages/{message_id}/evaluation` | Body `{"student_id": "STU_003"}`. Evaluates a live student message as the answer to the tutor's previous message; idempotent. 403 other student's session · 422 `not_a_student_answer` / `not_an_attempt` (a hint or answer request) / `no_question` · 503 `evaluation_<kind>` (nothing stored) |
 
 ## Conversation API (M6)
 
@@ -567,7 +567,7 @@ Known limitations:
 - **Dates.** NASA Glenn pages state only a "last updated" date, which is not stored, so their source line shows no date.
 - **Frontend tests.** No browser test suite: lint, type check, build, an API-contract test (`tests/test_api_contract.py`) and documented manual checks.
 - **No authentication.** Synthetic students only; not for real student data.
-- **Level 2.** A verdict is one model judgement with server checks, not a grade; concepts with one or two questions give little evidence; the numeric check does not parse units; the 8 misconception codes cover the two chapters only; the expected outcomes used for the agreement check are mine. Only answers to BIKI's Challenge questions are evaluated live. On 2026-12-09, 18 of 50 dataset answers were evaluated before the free-tier daily quota ran out (18/18 agree with my expected outcomes); the rest run after the reset. See [docs/LEARNING_INTELLIGENCE.md](docs/LEARNING_INTELLIGENCE.md#limitations).
+- **Level 2.** A verdict is one model judgement with server checks, not a grade; concepts with one or two questions give little evidence; the numeric check does not parse units; the 8 misconception codes cover the two chapters only; the expected outcomes used for the agreement check are mine. Only answers to BIKI's Challenge questions are evaluated live. All 50 dataset answers are evaluated (2026-12-09): agreement with my expected outcomes is 46/50 on verdict, 47/50 on reasoning and 49/50 on misconception code; in 4 of the 5 disagreements the evaluator was stricter than I was about the "explain" part of the question. The 6 Level 2 benchmark cases all pass. See [docs/LEARNING_INTELLIGENCE.md](docs/LEARNING_INTELLIGENCE.md#limitations).
 
 ## Migration notes
 

@@ -14,6 +14,7 @@ Reads (``learning_state``, ``report``) need no model and work without GEMINI_API
 from __future__ import annotations
 
 import logging
+import re
 import uuid
 from collections import Counter, defaultdict
 from datetime import UTC, datetime
@@ -46,6 +47,20 @@ from app.services.session_service import get_session, get_student
 logger = logging.getLogger(__name__)
 _NS = uuid.UUID("6f1d3c52-6a0e-4c7e-9a8e-2b6f3b9b1e10")
 MAX_TUTOR_QUESTION_CHARS = 1200
+# A message that only asks for help ("Can I have a hint, please?", "Show me the answer") is not an
+# attempt. Found live on 2026-12-09: the old "Show the answer" button's text was evaluated as an
+# answer and stored as insufficient_evidence. "I don't know" is NOT matched: it is evidence.
+HELP_REQUEST = re.compile(
+    r"^\W*(?:(?:can|could|may) (?:i|you) (?:have|get|give me|show me)|give me|show me|i want|i need|"
+    r"please)?\s*(?:a |another |one more |the |some )?(?:hint|clue|answer|solution)s?"
+    r"(?:\W+(?:please|pls|now|for this|for me|to this))*\W*$",
+    re.I,
+)
+
+
+def is_help_request(text: str) -> bool:
+    return bool(HELP_REQUEST.match(text.strip()))
+
 
 LIMITATIONS = [
     "Each verdict comes from one model judgement checked by server rules (quotes, citations, consistency, "
@@ -182,6 +197,10 @@ class LearningService:
             raise not_found("message", str(message_id))
         if message.role != "student":
             raise ApiError(422, "not_a_student_answer", "Only a student's message can be evaluated.")
+        if is_help_request(message.content):
+            raise ApiError(
+                422, "not_an_attempt", "A request for a hint or the answer is not an attempt to evaluate."
+            )
         existing = db.scalar(
             select(AnswerEvaluation).where(
                 AnswerEvaluation.message_id == message_id, AnswerEvaluation.evaluator_version == self.version

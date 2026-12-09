@@ -278,7 +278,7 @@ README (architecture diagram, setup verified from a clean clone, API, model conf
 
 ## Level 2 (after the L1 checklist) — outline
 
-**Status (2026-12-09): built** (D41). Method, rules, API and results: [LEARNING_INTELLIGENCE.md](LEARNING_INTELLIGENCE.md). Live evaluation of the dataset is partial (18 of 50) until the free-tier daily quota resets.
+**Status (2026-12-09): built** (D41). Method, rules, API and results: [LEARNING_INTELLIGENCE.md](LEARNING_INTELLIGENCE.md). All 50 dataset answers evaluated live; agreement 46/50 (verdict), 47/50 (reasoning), 49/50 (code); benchmark 6/6.
 
 1. Concept taxonomy + map the 10 dataset prompts to concepts.
 2. Author expected outcomes for the 6 L2 benchmark cases from the dataset (documented as candidate-authored).

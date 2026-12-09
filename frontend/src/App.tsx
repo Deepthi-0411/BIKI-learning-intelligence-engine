@@ -5,7 +5,7 @@ import { DiagnosticsPanel } from "@/components/DiagnosticsPanel";
 import { LearningIntelligencePanel } from "@/components/LearningIntelligencePanel";
 import { useBackendHealth } from "@/hooks/useBackendHealth";
 import { useConversation } from "@/hooks/useConversation";
-import { useLearning } from "@/hooks/useLearning";
+import { isHelpRequest, useLearning } from "@/hooks/useLearning";
 
 export default function App() {
   const health = useBackendHealth();
@@ -27,6 +27,7 @@ export default function App() {
     const before = idx > 0 ? entries.slice(0, idx).findLast((e) => e.role === "tutor") : undefined;
     const answeredQuestion = before?.response?.awaiting_student_attempt ?? before?.awaitingAttempt ?? false;
     if (before?.mode !== "challenge" || !answeredQuestion) return;
+    if (isHelpRequest(entries[idx]?.content ?? "")) return; // "Can I have a hint?" is not an attempt
     evaluated.current.add(studentKey);
     void evaluate(sessionId, studentKey);
   }, [reply, entries, sessionId, evaluate]);
