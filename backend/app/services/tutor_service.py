@@ -221,6 +221,7 @@ class TutorService:
         retrieval_query: str | None = None,
         deadline: Deadline | None = None,
         rewrite: RewriteDiagnostics | None = None,
+        force_expand: bool = False,
     ) -> TutorAnswer:
         """``question`` goes to the model; ``retrieval_query`` (default: the question) is embedded."""
         started = time.perf_counter()
@@ -467,7 +468,9 @@ class TutorService:
             f.chunk.score for f in selection.results[-1].fused if f.chunk.category == PRIMARY_CATEGORY
         ]
         own_primary_best = max(own_primary) if own_primary else -1.0  # no NCERT candidate at all
-        if self._should_expand(rewrite, own_best, own_kept, own_primary_best):
+        if (force_expand and self.settings.retrieval_expansion) or self._should_expand(
+            rewrite, own_best, own_kept, own_primary_best
+        ):
             expansion = self.expander.expand(question, own_best, deadline)
             retrieval.expansion = expansion
             latency["expansion"] = expansion.latency_ms
@@ -617,7 +620,7 @@ class TutorService:
         if status == "answered" and not retrieval.grounded:
             warnings.append("ungrounded_answer_blocked")
             status = "insufficient_evidence"
-        return finish(
+        first = finish(
             status,
             output=output,
             evidence=prompt.evidence,
@@ -625,6 +628,45 @@ class TutorService:
             failed=repair_errors,
             repair_attempted=repair_attempted,
         )
+
+        # 4. Second chance (D48). The model refused although evidence passed tau and no concept query
+        # was tried: the student's everyday words found passages near the topic but not the one that
+        # explains it (live 2026-12-09: "A passenger standing inside a moving bus falls forward ..."
+        # retrieved 6.6, 6.5 and 6.3 at 0.686, just above the 0.68 expansion trigger, but not 6.4,
+        # Newton's first law, and was refused). One concept query in textbook terms, the same search
+        # and one more answer; the refusal stands if the retry does not answer.
+        if (
+            status == "insufficient_evidence"
+            and retrieval.grounded
+            and retrieval.expansion is None
+            and not force_expand
+            and self.settings.retrieval_expansion
+            # as for the first concept query: a rewritten follow-up already is the model's reading
+            and (rewrite is None or rewrite.method in ("not_needed", "self_contained", "fallback"))
+            and deadline.can_start_attempt()
+            and deadline.requests.allows_helper()
+        ):
+            second = self.answer(
+                db,
+                question,
+                mode,
+                history,
+                retrieval_query=retrieval_query,
+                deadline=deadline,
+                rewrite=rewrite,
+                force_expand=True,
+            )
+            if second.status == "answered":
+                d, f = second.diagnostics, first.diagnostics
+                d.warnings.insert(0, "second_chance_after_refusal: concept query retried")
+                d.tokens.input = (d.tokens.input or 0) + (f.tokens.input or 0)
+                d.tokens.output = (d.tokens.output or 0) + (f.tokens.output or 0)
+                d.requests.answer += f.requests.answer
+                d.requests.generation += f.requests.answer
+                d.latency_ms["total"] = round((time.perf_counter() - started) * 1000, 1)
+                return second
+            first.diagnostics.warnings.append(f"second_chance_failed: {second.status}")
+        return first
 
 
 # Error kinds that a later resend of the same message can get past (a resend is a new turn with a

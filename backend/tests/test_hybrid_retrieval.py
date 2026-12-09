@@ -437,3 +437,33 @@ def test_a_rewritten_follow_up_gets_no_concept_query(corpus: sessionmaker[Sessio
     with corpus() as db:
         a = _ask(service, db, "And the bus?", retrieval_query=BUS_QUESTION, rewrite=rewrite)
     assert a.diagnostics.retrieval.expansion is None and len(gen.requests) == 1
+
+
+def test_a_refusal_with_evidence_gets_one_concept_query_and_a_second_answer(
+    corpus: sessionmaker[Session],
+) -> None:
+    # D48, live 2026-12-09: a textbook question in everyday words passed tau with passages near the
+    # topic, the model refused, and no concept query had run. The retry searches in textbook terms.
+    service, gen, _ = _service(
+        _answer(status="insufficient_evidence", answer_markdown="Not in my sources.", citations=[]),
+        _concept("Newton's third law of motion action and reaction"),
+        _answer(),
+    )
+    with corpus() as db:
+        a = _ask(service, db, THIRD_LAW_Q)
+    d = a.diagnostics
+    assert a.status == "answered" and len(gen.requests) == 3
+    assert d.warnings[0] == "second_chance_after_refusal: concept query retried"
+    assert d.retrieval.expansion is not None and d.retrieval.expansion.method == "expanded"
+    assert d.requests.answer == 2 and d.requests.generation == 3
+
+
+def test_the_refusal_stands_when_the_second_chance_also_refuses(corpus: sessionmaker[Session]) -> None:
+    refusal = {"status": "insufficient_evidence", "answer_markdown": "Not in my sources.", "citations": []}
+    service, gen, _ = _service(
+        _answer(**refusal), _concept("Newton's third law of motion"), _answer(**refusal)
+    )
+    with corpus() as db:
+        a = _ask(service, db, THIRD_LAW_Q)
+    assert a.status == "insufficient_evidence" and len(gen.requests) == 3
+    assert "second_chance_failed: insufficient_evidence" in a.diagnostics.warnings
