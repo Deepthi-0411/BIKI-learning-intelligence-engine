@@ -5,7 +5,84 @@ An academic tutor for CBSE / NCERT Class 9 Science (Physics): *Motion* and *Forc
 > **Current prototype:** the Level 1 React + TypeScript frontend and FastAPI backend are present. The app includes student/session selection, Learn/Challenge/Research modes, Gemini structured generation (primary model plus a fallback Gemini model), Gemini embeddings, retrieved evidence, citation validation, and request diagnostics. The optional Level 2 learning-intelligence extension is not enabled.
 > **Quota-conscious defaults:** tutor generation is capped at 2,048 output tokens with `low` thinking; query rewrite and concept expansion are capped at 512 tokens with `minimal` thinking. Requests are paced below `GEMINI_REQUESTS_PER_MINUTE` per model before they are sent, a 429's `retryDelay` is honoured (a long one starts a cooldown instead of more requests), a per-day quota is never retried, and a per-model circuit breaker sends turns to the fallback model during an outage. These controls reduce avoidable usage but cannot guarantee an account's changing limits.
 
-Design documents: [Assessment analysis](docs/ASSESSMENT_ANALYSIS.md) · [Technical architecture](docs/TECHNICAL_ARCHITECTURE.md) · [Roadmap](docs/IMPLEMENTATION_ROADMAP.md) · [Source inventory](docs/SOURCE_INVENTORY.md) · [Retrieval evaluation](docs/RETRIEVAL_EVALUATION.md)
+Design documents: [Assessment analysis](docs/ASSESSMENT_ANALYSIS.md) · [Technical architecture](docs/TECHNICAL_ARCHITECTURE.md) · [Roadmap](docs/IMPLEMENTATION_ROADMAP.md) · [Source inventory](docs/SOURCE_INVENTORY.md) (every source with its edition / publication date) · [Retrieval evaluation](docs/RETRIEVAL_EVALUATION.md) · [Decision log](docs/architect-review/DECISION_LOG.md) · [Level 1 benchmark report](backend/evaluation/report.md) · [AI usage declaration](docs/AI_USAGE_DECLARATION.md) · [Demo script](docs/DEMO_SCRIPT.md)
+
+## Architecture
+
+```mermaid
+flowchart LR
+  subgraph Browser["React + TypeScript (Vite)"]
+    UI[ConversationPanel · DiagnosticsPanel · Level 2 panel]
+    API[services/api.ts]
+  end
+  subgraph Backend["FastAPI (backend/app)"]
+    R[API routers]
+    ST[Students / Sessions]
+    CS[ConversationService]
+    HS[HistoryService]
+    QR[QueryRewriter / QueryExpander]
+    RS[Retriever: pgvector cosine + full-text]
+    EMBQ[GeminiEmbedder + circuit breaker]
+    PB[PromptBuilder + prompts/]
+    GR[GenerationRouter: primary then fallback model]
+    GP[GeminiProvider: pacing, retries, cooldowns]
+    RV[ResponseValidator · CitationValidator · GroundingCheck]
+  end
+  subgraph Ingestion["Offline CLI (backend/app/ingestion)"]
+    ACQ[acquire] --> PARSE[pdf / html parser] --> CLEAN[cleaner] --> CHUNK[chunker] --> EMB[embedder] --> LOAD[db_loader]
+    DS[student dataset loader]
+  end
+  DB[(PostgreSQL 16 + pgvector)]
+  GG[[Gemini API: gemini-3.5-flash-lite, gemini-3.5-flash, gemini-embedding-2]]
+
+  UI --> API -->|JSON via the /api dev proxy| R
+  R --> ST --> DB
+  R --> CS
+  CS --> HS --> DB
+  CS --> QR --> GR
+  CS --> RS --> EMBQ --> GG
+  RS --> DB
+  CS --> PB --> GR --> GP --> GG
+  CS --> RV
+  CS -->|messages + diagnostics| DB
+  EMB --> GG
+  LOAD --> DB
+  DS --> DB
+```
+
+One student message: the API checks the session, stores the message, loads this session's recent history, rewrites a follow-up into a standalone search query, embeds it and retrieves NCERT / NASA / ISRO chunks from pgvector (cosine gate τ = 0.65, plus full-text reordering), builds the prompt (mode instructions, evidence blocks as quoted data, history), asks Gemini for the structured JSON answer, validates it (schema, citations, Challenge hint count, grounding warnings) and stores the reply with its diagnostics. Details: [docs/TECHNICAL_ARCHITECTURE.md](docs/TECHNICAL_ARCHITECTURE.md).
+
+## Source inventory (summary)
+
+Knowledge base: NCERT Class 9 Science chapters 4 and 6 (primary) and 10 NASA / ISRO pages (supplementary, contemporary examples). Each chunk keeps its source, chapter, section, pages or URL, so every citation is traceable. Full inventory with chunk counts, licence notes and how each source was obtained: [docs/SOURCE_INVENTORY.md](docs/SOURCE_INVENTORY.md); manifest: `backend/app/ingestion/sources_manifest.yaml`. Raw files are not committed (`data/raw/` is git-ignored); step 6 downloads them.
+
+| Source | Publisher | Edition | Date | Accessed |
+|---|---|---|---|---|
+| [Exploration: Textbook of Science for Grade 9 - Chapter 4: Describing Motion Around Us](https://ncert.nic.in/textbook/pdf/iesc104.pdf) | National Council of Educational Research and Training (NCERT) | First Edition, April 2026 (ISBN 978-93-5729-567-3) | published 2026-04 | 2026-12-07 |
+| [Exploration: Textbook of Science for Grade 9 - Chapter 6: How Forces Affect Motion](https://ncert.nic.in/textbook/pdf/iesc106.pdf) | National Council of Educational Research and Training (NCERT) | First Edition, April 2026 (ISBN 978-93-5729-567-3) | published 2026-04 | 2026-12-07 |
+| [Newton's Laws of Motion (Beginner's Guide to Aeronautics)](https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/newtons-laws-of-motion/) | NASA Glenn Research Center | web page | page updated 2024-06-27 | 2026-12-07 |
+| [What is Thrust? (Beginner's Guide to Aeronautics)](https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/what-is-thrust/) | NASA Glenn Research Center | web page | page updated 2022-07-21 | 2026-12-07 |
+| [Rocket Thrust (Beginner's Guide to Aeronautics)](https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/rocket-thrust/) | NASA Glenn Research Center | web page | page updated 2024-06-24 | 2026-12-07 |
+| [Rocket Thrust Equation (Beginner's Guide to Aeronautics)](https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/rocket-thrust-equation/) | NASA Glenn Research Center | web page | page updated 2024-07-19 | 2026-12-07 |
+| [What Is a Rocket? (for students)](https://www.nasa.gov/learning-resources/for-kids-and-students/what-is-a-rocket/) | NASA STEM Team | web page | published 2010-09-21 | 2026-12-07 |
+| [PSLV (Polar Satellite Launch Vehicle)](https://www.isro.gov.in/PSLV_CON.html) | Indian Space Research Organisation (ISRO) | web page | no date stated | 2026-12-07 |
+| [LVM3 (Geosynchronous Satellite Launch Vehicle Mk III)](https://www.isro.gov.in/GSLVmk3_CON.html) | Indian Space Research Organisation (ISRO) | web page | no date stated | 2026-12-07 |
+| [Geosynchronous Satellite Launch Vehicle Mark II (GSLV)](https://www.isro.gov.in/GSLV_CON.html) | Indian Space Research Organisation (ISRO) | web page | no date stated | 2026-12-07 |
+| [Chandrayaan-3 Details](https://www.isro.gov.in/Chandrayaan3_Details.html) | Indian Space Research Organisation (ISRO) | web page | no date stated | 2026-12-07 |
+| [Preparing for inflight re-ignition - Vacuum ignition trial of Cryogenic engine with Multi-element Igniter conducted successfully](https://www.isro.gov.in/LVM3_CE20_vacuum_ignition_trial_cryogenic_engine_successful.html) | Indian Space Research Organisation (ISRO) | web page | published 2025-02-08 | 2026-12-07 |
+
+## Model configuration (summary)
+
+| Role | Model / setting | Where |
+|---|---|---|
+| Answer generation | `gemini-3.5-flash-lite` (`GEMINI_MODEL`), structured JSON output, 2,048 output tokens, `low` thinking | `backend/app/services/gemini_provider.py` |
+| Fallback generation | `gemini-3.5-flash` (`GEMINI_FALLBACK_MODEL`) on transient failure or open breaker | `generation_router.py` |
+| Follow-up rewrite, concept query | same router, 1 attempt, 512 tokens, `minimal` thinking | `query_rewriter.py`, `query_expander.py` |
+| Embeddings | `gemini-embedding-2`, 768 dimensions | `backend/app/ingestion/embedder.py` |
+| Retrieval | top-k 5, cosine gate τ 0.65, full-text reordering | `backend/app/retrieval/retriever.py` |
+| Per-turn limits | 90 s deadline, at most 4 generation requests, 10 requests / minute / model | `backend/app/core/config.py` |
+
+All settings and defaults: [Configuration reference](#configuration-reference). Model IDs are checked against Gemini `models.list` at startup (`GET /health/models`).
 
 ## Prerequisites
 
@@ -180,6 +257,19 @@ uv run uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 
 Interactive API docs (OpenAPI / Swagger UI) are at http://127.0.0.1:8000/docs. Logs are JSON lines on stdout.
 
+### 8b. Run the frontend
+
+In a second terminal, with the API from step 8 running:
+
+```bash
+cd frontend
+cp .env.example .env.local   # optional: API base URL, reply timeout, backend URL; never any key
+npm install
+npm run dev
+```
+
+Open http://localhost:5173. The Vite dev server proxies `/api/*` to the backend, so the browser never sees a key and the backend needs no CORS change. The UI calls the real backend only; there are no static or mocked replies. Details: [frontend/README.md](frontend/README.md).
+
 ### 9. Run the tests
 
 ```bash
@@ -187,6 +277,8 @@ cd backend
 uv run pytest -v
 uv run ruff check .
 ```
+
+Frontend (from `frontend/`): `npm run lint` (oxlint), `npm run typecheck` (tsc) and `npm run build`.
 
 The tests need the Docker database running. They use a separate database, `<POSTGRES_DB>_test`, which they create automatically, so the development database is never modified. The migration tests run downgrade/upgrade only against the `_test` database. A guard refuses any other database.
 
@@ -212,6 +304,16 @@ $env:RUN_LIVE_PROVIDERS = "1"; uv run pytest tests/live -v -s
 
 It makes one routed structured generation, one generation on the primary model alone (a 503 there is reported, not hidden), one document and two query embeddings, and one grounded RAG answer against the development database (read only; needs the re-embedded chunks), checking that every citation resolves to a stored chunk. Unset the variable afterwards (`Remove-Item Env:RUN_LIVE_PROVIDERS`).
 
+## Using the app (UI guide)
+
+1. **Student and session.** Pick one of the five synthetic students. The Session list shows their live conversations (named after the topic) and the two imported dataset sessions (read-only history). Pick one to resume it, or press **New session**.
+2. **Mode.** Clicking **Learn**, **Challenge** or **Research** opens a new, empty conversation in that mode; it is saved when you send the first message. Reopening a conversation restores its mode.
+   - *Learn:* a short answer in plain words with one example; ask "why?" for the reasoning, and keep asking follow-ups.
+   - *Challenge:* BIKI asks a question and judges each attempt (**Correct / Partly correct / Not quite**) before revealing the answer; **Give me a hint** and **Show the answer** are always available.
+   - *Research:* separate sections for the textbook, NASA / ISRO, BIKI's own inference (marked as a hypothesis) and a safe investigation.
+3. **Sources.** Each reply ends with one source line (for example "NCERT Class 9 Science (Physics) · NASA (published 21 Sep 2010)"). **Show diagnostics** on a reply opens the AI diagnostics panel: model used, latency per stage, tokens, the retrieved evidence with ids and scores, and the full references (chapter, section, page or URL).
+4. **States.** While BIKI is answering you see a progress state; an off-topic question is labelled *Outside BIKI's topics*, missing evidence *Not enough in BIKI's sources*, an ambiguous one gets a clarifying question. If the backend or Gemini fails, the question is kept and **Retry** resends it with the same key, so it is never answered twice. The badge at the top (*Tutor online*) means the backend, database and knowledge base answered the health check; it does not call Gemini.
+
 ## Health endpoints
 
 | Endpoint | Touches DB | Healthy response | Failure |
@@ -231,7 +333,7 @@ Every response carries an `X-Request-ID` header. A caller-supplied `X-Request-ID
 | `GET /students/{student_id}/sessions` | Imported and live sessions, most recent activity first. Imported ones are labelled `Session 01` / `Session 02` and have `writable: false` |
 | `POST /sessions` `{"student_id": "STU_003", "topic": null}` | `201` a new empty live session, ID `{student_id}_L{yyyymmddHHMMSS}{4 hex}`. It inherits no history |
 | `GET /sessions/{session_id}` | Session metadata |
-| `GET /sessions/{session_id}/messages` | The timeline. Each imported record becomes three items in order: `tutor_prompt` (the dataset's `question`), `student_response` (with `self_reported_confidence`), `tutor_followup` (historical, not a verified answer). Live sessions return their stored messages |
+| `GET /sessions/{session_id}/messages` | The timeline. Each imported record becomes three items in order: `tutor_prompt` (the dataset's `question`), `student_response` (with `self_reported_confidence`), `tutor_followup` (historical, not a verified answer). Live sessions return their stored messages; live tutor items also carry `mode`, `status`, `citations` and the Challenge state `awaiting_student_attempt` / `hint_level`, so a reloaded page restores the mode |
 
 The two `GET /sessions/...` endpoints accept `?student_id=`. When given, the session must belong to that student or the response is `403 session_student_mismatch`. Timestamps are returned in UTC. The dataset's `+05:30` offset is the same instant, so the UI can show local time.
 
@@ -260,6 +362,30 @@ What one call does (`app/services/conversation_service.py`):
 Model failures are **not** HTTP errors: the response is `200` with `status: "provider_error"` (or `invalid_output`), the student message is kept, and resending the same `client_message_id` retries it. Without `GEMINI_API_KEY` the endpoint returns `503 model_not_configured`.
 
 **Verification state (2026-12-07; see the Gemini-only update in [docs/IMPLEMENTATION_ROADMAP.md](docs/IMPLEMENTATION_ROADMAP.md)).** Automated (run against the scripted Gemini SDK client): the conversation tests in `backend/tests/test_conversation.py` (real Postgres) cover storage and timeline, replay, key conflicts, retry in place after `provider_error`, a concurrent request on the same key, read-only / foreign / unknown sessions, invalid bodies, the rewrite and its fallbacks, isolation across sessions and students, history filtering, compression and bounds, quoted injection in history, the three modes and Challenge state carry-over, the interleaved retrieval, and the diagnostics and sources endpoints. Live with the previous Gemini models (`scripts.chat_demo`, `gemini-3.5-flash-lite`): follow-ups were rewritten with context, turn 3 retrieved NASA vacuum/thrust evidence, Challenge asked instead of answering while Learn and Research answered, and after the interleaving fix turn 4 retrieved and cited ISRO evidence. That 2026-12-07 run got 503 on 20 of 21 generation requests and one 429. On 2026-12-08, with the Gemini-only router (fallback model, pacing, cooldowns), `m6_chat_demo_20261208T150614Z` answered all seven turns and passed all 9 checks. Details and the open limitations are in [docs/IMPLEMENTATION_ROADMAP.md](docs/IMPLEMENTATION_ROADMAP.md) (M6). The Groq/Cohere interlude (2026-12-07/08) has been reverted; the current Gemini-only live results are in the roadmap.
+
+## Structured AI output (model ↔ server interface)
+
+The model never writes free text to the student directly. Every answer is one JSON object, defined in `backend/app/schemas/tutor.py` (`LLM_OUTPUT_JSON_SCHEMA` sent to Gemini as `response_json_schema`, `TutorLLMOutput` validating it):
+
+| Field | Type | Meaning |
+|---|---|---|
+| `status` | `answered` / `clarification_needed` / `insufficient_evidence` / `out_of_scope` | Whether the evidence supports an answer |
+| `answer_markdown` | string | The reply (Markdown, LaTeX between `$`), with inline evidence markers such as `[E2]` |
+| `citations` | list of `{evidence_id, claim}` | Every evidence id the answer uses, with the claim it supports |
+| `premise_correction` | string | Correction of a false premise in the question, or empty |
+| `clarification_question` | string | One question back when the request is ambiguous, or empty |
+| `hint_level` | int 0–10 | Challenge mode: hints given so far on the current question |
+| `awaiting_student_attempt` | bool | Challenge mode: BIKI is waiting for the student's try |
+| `contemporary_connection` | string | "Beyond the textbook": a cited NASA / ISRO or everyday application, or empty |
+
+How the server validates it before anything is stored or shown:
+
+1. Gemini structured output (`response_mime_type=application/json` plus the schema), then Pydantic validation. A single-backslash LaTeX command that JSON would read as a control character (`\text`, `\frac`) is repaired first. Malformed or incomplete output gets exactly one repair call (`format_repair.md`), within the per-turn request budget; if that fails the reply is `invalid_output` and the student's message is kept for a retry.
+2. Citations: every id must be an evidence block of this request. Unknown ids are removed from the text and the list (`unknown_citation_removed`), markers used in the text but missing from the list are added (`citation_added_from_text`), and each kept id is resolved to its stored chunk (`ResolvedCitation`: source, chapter, section, pages, URL, publication date as stated).
+3. Challenge: `hint_level` is kept honest by the server (at most one more than the previous open question, at most `CHALLENGE_MAX_HINTS`).
+4. Grounding and mode checks add warnings (never refusals) to `diagnostics.warnings`: NCERT not cited, a law cited only to NASA / ISRO, an uncited number, a named rocket or mission absent from the evidence, an uncited connection, the mode's shape or word budget.
+
+What the API returns (`TutorResponse`, `POST /sessions/{id}/messages`): `status` (the four above plus `provider_error` / `invalid_output`, which are retryable with the same `client_message_id`), `answer`, the resolved `citations`, the retrieved `evidence` (ids, chunk ids, categories, cosine scores, whether cited), the Challenge fields, and `diagnostics`: requested and used model, latency per stage, input / output / reasoning tokens, retrieval configuration and scores (`top_k`, `threshold`, best score, kept / candidates, query rewrite and expansion), every attempt with its error category, fallback, retry delay, request budget and warnings. The same diagnostics are stored with the message (`GET /sessions/{id}/diagnostics`) and shown in the UI's diagnostics panel.
 
 ## Configuration reference
 
@@ -354,6 +480,43 @@ data/raw/, data/processed/                    downloaded sources, chunks, embedd
 docs/                      assessment resources and design docs
 docker-compose.yml
 ```
+
+## GCP mapping and approximate cost
+
+| Local | On GCP |
+|---|---|
+| FastAPI (`uvicorn`) | Cloud Run service from a backend container image |
+| React build (`npm run build` → `dist/`) | Cloud Storage bucket + Cloud CDN, or served by the same Cloud Run service |
+| PostgreSQL 16 + pgvector (Docker) | Cloud SQL for PostgreSQL with the `vector` extension (same Alembic migrations; an admin may have to enable the extension once) |
+| Gemini Developer API with `GEMINI_API_KEY` | The key in Secret Manager, mounted into Cloud Run; or the same models on Vertex AI through `google-genai` with `vertexai=True` and the service account (a change in `services/gemini_factory.py`, not implemented) |
+| `backend/.env` | Cloud Run environment variables + Secret Manager; IAM service account instead of personal credentials |
+| `data/raw`, ingestion CLI | Cloud Storage bucket; ingestion as a one-off Cloud Run job |
+
+**Approximate cost** (list prices checked on 2026-12-09; verify on the pricing pages before deploying). Measured usage from the Level 1 benchmark (`rag`, 24 answered turns): about 4,000 input and 775 output + thinking tokens per turn.
+
+| Item | Price used | Demo scale (1,000 turns / month) | 100,000 turns / month |
+|---|---|---|---|
+| Gemini `gemini-3.5-flash-lite` (paid tier) | $0.30 / 1M input, $2.50 / 1M output incl. thinking | ≈ $3 | ≈ $310 |
+| Gemini `gemini-embedding-2` | $0.20 / 1M text tokens | < $0.01 (one short query per turn; re-embedding the corpus is a few cents) | ≈ $1 |
+| Cloud Run (request-based) | free tier 180,000 vCPU-s, 360,000 GiB-s, 2M requests / month | $0 (≈ 5,000 vCPU-s) | ≈ $10–15 |
+| Cloud SQL `db-f1-micro` (shared core, no SLA) | $0.0105 / hour + storage | ≈ $8 + storage | a dedicated-core tier instead, from ≈ $50 |
+| Cloud Storage, Secret Manager | | < $1 | < $1 |
+| **Total** | | **≈ $12–15 / month** | **≈ $370+ / month** |
+
+The free Gemini tier used for development has per-minute and per-day limits (see the benchmark report); a paid key removes most of the provider errors seen there. Sources: [Gemini API pricing](https://ai.google.dev/gemini-api/docs/pricing), [Gemini 3.5 Flash-Lite](https://ai.google.dev/gemini-api/docs/models/gemini-3.5-flash-lite), [Cloud Run pricing](https://cloud.google.com/run/pricing), [Cloud SQL pricing](https://cloud.google.com/sql/pricing). Not deployed: the solution runs locally only.
+
+## Decisions and limitations
+
+The decisions, with the reason and the evidence for each, are in [docs/architect-review/DECISION_LOG.md](docs/architect-review/DECISION_LOG.md) (D1–D39). The main ones: PostgreSQL + pgvector as the single store (maps to Cloud SQL); Gemini only, with a fallback model and a per-turn request budget; retrieval with the rewritten follow-up **and** the student's own words, interleaved by rank; evidence quoted as data in the prompt; server-side citation and grounding checks; the model is steered by prompts, not fine-tuned.
+
+Known limitations:
+- **Free-tier provider limits.** `gemini-3.5-flash-lite` returned 503s and the fallback hit its daily quota during the first benchmark pass; failed turns were rerun and disclosed. Answers are `provider_error` (retryable), never invented.
+- **Retrieval gaps.** The first-law passage is sometimes outranked (benchmark CK2), and a vague first message can pass τ (MT4 t1). Two chapters and 10 supplementary pages only.
+- **Checks are heuristics.** The grounding check and the benchmark's keyword rubric flag likely problems; a missing warning does not prove an answer correct, and a correct answer can fail a narrow rubric (documented in the report).
+- **Dates.** NASA Glenn pages state only a "last updated" date, which is not stored, so their source line shows no date.
+- **Frontend tests.** No browser test suite: lint, type check, build, an API-contract test (`tests/test_api_contract.py`) and documented manual checks.
+- **No authentication.** Synthetic students only; not for real student data.
+- **Level 2** (answer evaluation, misconceptions, recommendations) is not implemented yet.
 
 ## Migration notes
 

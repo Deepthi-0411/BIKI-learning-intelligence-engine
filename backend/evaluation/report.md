@@ -110,6 +110,18 @@ Denominators differ between checks because a check counts only where it applies.
 - MT3 (Challenge) now passes 4/4. Turn 4 gives F = ma with its units after the correct attempt, which fixes the defect in finding 4. `\text{N}` and `\text{kg}` came through intact, so the LaTeX repair works.
 - MT1 turn 3 failed `must_mention` with a correct answer: "rockets … do not need surrounding air", while the rubric lists "does not need". This is the same kind of too-narrow rubric as finding 5. The fixture stays frozen.
 
+## Recheck on the final prompts (D36–D39), 2026-12-09, `results/level1_eval_20261209T032758Z.json` (partial)
+
+`rag` only, all 9 cases, after the Learn, Challenge, Research and source changes.
+
+- **Not executed:** 9 of 24 turns. Both Gemini models had used up the free tier's **daily** quota after the day's live checks (`quota_exhausted`; the server then sends nothing and marks the turn retryable: `generation_not_sent: quota_cooldown`). These turns are provider failures, not wrong answers. Rerun them after the daily reset with `uv run python -m evaluation.run_eval --resume evaluation/results/level1_eval_20261209T032758Z.json --rerun-failed`.
+- **Executed: 15 turns, 12 passed.**
+  - MT1, the demonstration chain (Newton's third law → rocket thrust → vacuum → ISRO launch vehicle), passed 5/5 with the shorter Learn answers.
+  - AR3 and CK1 passed; MT3 turns 3–4 passed; MT4 turn 3 correctly reported insufficient evidence.
+- **The 3 answered failures are not regressions.**
+  - MT3 turn 2: turn 1 failed on quota, so no Challenge question was open; BIKI took the attempt as a new question and asked a guiding question instead of giving a verdict.
+  - MT4 turn 1 ("How does it work?" with no context) and CK2 (first-law retrieval) are the known defects in findings 3 and 2.
+
 ## Next steps suggested by these results
 
 1. ~~Challenge mode: give the answer once the student has answered correctly or asks for it directly (MT3 turn 4).~~ Done in D36.

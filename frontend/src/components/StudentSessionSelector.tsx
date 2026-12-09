@@ -13,12 +13,9 @@ export function StudentSessionSelector({ c, locked }: { c: Conversation; locked:
   const topicInput = useId();
   const [showForm, setShowForm] = useState(false);
   const [topic, setTopic] = useState("");
-  const [showTestRuns, setShowTestRuns] = useState(false);
-  const testRuns = c.sessions.filter(isTestRun).length;
-  // The selected session always stays in the list, even when it is a hidden test run.
-  const visibleSessions = c.sessions.filter(
-    (s) => showTestRuns || !isTestRun(s) || s.session_id === c.sessionId,
-  );
+  // Benchmark and demo sessions are not shown (they stay in the database and the API); the selected
+  // session always stays in the list.
+  const visibleSessions = c.sessions.filter((s) => !isTestRun(s) || s.session_id === c.sessionId);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -83,17 +80,6 @@ export function StudentSessionSelector({ c, locked }: { c: Conversation; locked:
               ))}
             </NativeSelect>
           </div>
-          {testRuns > 0 && (
-            <label className="mt-1.5 flex cursor-pointer items-center gap-1.5 text-xs text-muted">
-              <input
-                type="checkbox"
-                checked={showTestRuns}
-                onChange={(e) => setShowTestRuns(e.target.checked)}
-                className="size-3.5 accent-[var(--color-navy,#1f3a68)]"
-              />
-              Show test runs ({testRuns})
-            </label>
-          )}
         </div>
 
         <Button

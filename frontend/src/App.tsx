@@ -31,7 +31,7 @@ export default function App() {
       >
         Skip to conversation
       </a>
-      <AppHeader backend={health.state} models={health.models} onRecheck={() => void health.recheck()} />
+      <AppHeader backend={health.state} onRecheck={() => void health.recheck()} />
 
       {health.state === "unreachable" && (
         <div

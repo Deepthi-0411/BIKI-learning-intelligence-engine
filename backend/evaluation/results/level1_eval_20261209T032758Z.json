@@ -1,0 +1,2619 @@
+{
+  "meta": {
+    "started": "2026-12-09T03:27:58+00:00",
+    "fixture": "evaluation/fixtures/level1_cases.yaml",
+    "fixture_sha256": "3cd8a56a81ae1c277b935243a94890586e92930b58d15ea5616e8eeb6f73e81d",
+    "models": {
+      "generation": "gemini-3.5-flash-lite",
+      "fallback": "gemini-3.5-flash",
+      "embedding": "gemini-embedding-2"
+    },
+    "prompt_version": "sha256:c869003aa7bac360",
+    "settings": {
+      "retrieval_min_score": 0.65,
+      "retrieval_top_k": 5,
+      "tutor_max_generation_requests": 4,
+      "gemini_requests_per_minute": 10,
+      "history_max_messages": 8
+    }
+  },
+  "runs": [
+    {
+      "variant": "rag",
+      "case_id": "MT1",
+      "category": "multi_turn",
+      "turns": [
+        {
+          "status": "answered",
+          "answer": "Newton's third law of motion states that whenever one object exerts a force on a second object, the second object simultaneously exerts an equal and opposite force on the first [E2]. For example, when you push a ball with your foot, you feel the ball applying a force back on your foot [E4].",
+          "premise_correction": null,
+          "clarification_question": null,
+          "contemporary_connection": null,
+          "awaiting_student_attempt": false,
+          "hint_level": 0,
+          "citations": [
+            {
+              "evidence_id": "E2",
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-003",
+              "category": "ncert_textbook"
+            },
+            {
+              "evidence_id": "E4",
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-001",
+              "category": "ncert_textbook"
+            }
+          ],
+          "evidence": [
+            {
+              "chunk_id": "NASA-GRC-NEWTONS-LAWS-sintro-001",
+              "category": "supplementary_nasa",
+              "score": 0.7464,
+              "cited": false
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-003",
+              "category": "ncert_textbook",
+              "score": 0.7606,
+              "cited": true
+            },
+            {
+              "chunk_id": "NASA-GRC-NEWTONS-LAWS-sreview-newton-s-laws-of-motion-001",
+              "category": "supplementary_nasa",
+              "score": 0.7387,
+              "cited": false
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-001",
+              "category": "ncert_textbook",
+              "score": 0.7484,
+              "cited": true
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-007",
+              "category": "ncert_textbook",
+              "score": 0.7408,
+              "cited": false
+            }
+          ],
+          "warnings": [],
+          "rewrite": {
+            "method": "not_needed",
+            "query": "Can you tell me what Newton's third law is about?"
+          },
+          "retrieval_queries": [
+            "Can you tell me what Newton's third law is about?"
+          ],
+          "best_score": 0.7655,
+          "history_turns": 0,
+          "model_used": "gemini-3.5-flash-lite",
+          "provider_fallback": "not_used",
+          "error_category": null,
+          "requests": {
+            "embedding": 0,
+            "generation": 1,
+            "rewrite": 0,
+            "expansion": 0,
+            "answer": 1
+          },
+          "tokens": {
+            "input": 4058,
+            "output": 211,
+            "thoughts": 0
+          },
+          "waited_s": 0.0,
+          "server_latency_ms": 1820.3,
+          "session_id": "STU_002_L202612090327593734",
+          "case_id": "MT1",
+          "turn_index": 1,
+          "student": "STU_002",
+          "mode": "learn",
+          "question": "Can you tell me what Newton's third law is about?",
+          "latency_ms": 1883.7,
+          "score": {
+            "checks": {
+              "status": true,
+              "must_mention": true,
+              "must_not": null,
+              "awaiting_attempt": null,
+              "verdict": null,
+              "premise_correction": null,
+              "retrieval": true,
+              "citation": true,
+              "citation_valid": true
+            },
+            "behaviour_pass": true,
+            "grounded_pass": true,
+            "failed": false
+          }
+        },
+        {
+          "status": "answered",
+          "answer": "A rocket engine produces gas and expels it in a downward direction, and this gas exerts an equal and opposite force on the rocket in an upward direction according to Newton's third law of motion [E3]. For example, when a balloon expels air backward, the air rushing out exerts an equal force that pushes the balloon forward [E3].",
+          "premise_correction": null,
+          "clarification_question": null,
+          "contemporary_connection": null,
+          "awaiting_student_attempt": false,
+          "hint_level": 0,
+          "citations": [
+            {
+              "evidence_id": "E3",
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-005",
+              "category": "ncert_textbook"
+            }
+          ],
+          "evidence": [
+            {
+              "chunk_id": "NASA-WHAT-IS-A-ROCKET-sintro-002",
+              "category": "supplementary_nasa",
+              "score": 0.7856,
+              "cited": false
+            },
+            {
+              "chunk_id": "NASA-WHAT-IS-A-ROCKET-sintro-001",
+              "category": "supplementary_nasa",
+              "score": 0.7849,
+              "cited": false
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-005",
+              "category": "ncert_textbook",
+              "score": 0.763,
+              "cited": true
+            },
+            {
+              "chunk_id": "NASA-GRC-ROCKET-THRUST-srocket-engine-001",
+              "category": "supplementary_nasa",
+              "score": 0.7779,
+              "cited": false
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-006",
+              "category": "ncert_textbook",
+              "score": 0.7362,
+              "cited": false
+            }
+          ],
+          "warnings": [],
+          "rewrite": {
+            "method": "self_contained",
+            "query": "So what actually pushes a rocket upward when it launches?"
+          },
+          "retrieval_queries": [
+            "So what actually pushes a rocket upward when it launches?"
+          ],
+          "best_score": 0.7856,
+          "history_turns": 2,
+          "model_used": "gemini-3.5-flash-lite",
+          "provider_fallback": "not_used",
+          "error_category": null,
+          "requests": {
+            "embedding": 0,
+            "generation": 2,
+            "rewrite": 1,
+            "expansion": 0,
+            "answer": 1
+          },
+          "tokens": {
+            "input": 4660,
+            "output": 211,
+            "thoughts": 0
+          },
+          "waited_s": 0.0,
+          "server_latency_ms": 1391.9,
+          "session_id": "STU_002_L202612090327593734",
+          "case_id": "MT1",
+          "turn_index": 2,
+          "student": "STU_002",
+          "mode": "learn",
+          "question": "So what actually pushes a rocket upward when it launches?",
+          "latency_ms": 2039.0,
+          "score": {
+            "checks": {
+              "status": true,
+              "must_mention": true,
+              "must_not": null,
+              "awaiting_attempt": null,
+              "verdict": null,
+              "premise_correction": null,
+              "retrieval": true,
+              "citation": true,
+              "citation_valid": true
+            },
+            "behaviour_pass": true,
+            "grounded_pass": true,
+            "failed": false
+          }
+        },
+        {
+          "status": "answered",
+          "answer": "Yes, a rocket still works in the vacuum of space where there is no air, because its engine carries its own oxidizer and does not need surrounding air [E3]. According to Newton's third law of motion, the rocket pushes its exhaust gases backward, and those gases exert an equal and opposite force that pushes the rocket forward [E1, E3]. For example, a spacecraft can change its velocity in empty space by firing its engines in the required direction to create this reaction force [E3, E4].",
+          "premise_correction": null,
+          "clarification_question": null,
+          "contemporary_connection": null,
+          "awaiting_student_attempt": false,
+          "hint_level": 0,
+          "citations": [
+            {
+              "evidence_id": "E1",
+              "chunk_id": "NASA-WHAT-IS-A-ROCKET-sintro-002",
+              "category": "supplementary_nasa"
+            },
+            {
+              "evidence_id": "E3",
+              "chunk_id": "NASA-GRC-ROCKET-THRUST-EQ-sexit-pressure-001",
+              "category": "supplementary_nasa"
+            },
+            {
+              "evidence_id": "E4",
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-006",
+              "category": "ncert_textbook"
+            }
+          ],
+          "evidence": [
+            {
+              "chunk_id": "NASA-WHAT-IS-A-ROCKET-sintro-002",
+              "category": "supplementary_nasa",
+              "score": 0.7802,
+              "cited": true
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-005",
+              "category": "ncert_textbook",
+              "score": 0.7749,
+              "cited": false
+            },
+            {
+              "chunk_id": "NASA-GRC-ROCKET-THRUST-EQ-sexit-pressure-001",
+              "category": "supplementary_nasa",
+              "score": 0.7367,
+              "cited": true
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-006",
+              "category": "ncert_textbook",
+              "score": 0.7661,
+              "cited": true
+            },
+            {
+              "chunk_id": "NASA-GRC-ROCKET-THRUST-sthrust-equation-001",
+              "category": "supplementary_nasa",
+              "score": 0.7367,
+              "cited": false
+            }
+          ],
+          "warnings": [
+            "law_cited_to_supplementary_only"
+          ],
+          "rewrite": {
+            "method": "rewritten",
+            "query": "Would rocket launch work in space where there is no air according to Newton's third law"
+          },
+          "retrieval_queries": [
+            "Would rocket launch work in space where there is no air according to Newton's third law",
+            "Would that still work out in space where there's no air to push against?"
+          ],
+          "best_score": 0.7802,
+          "history_turns": 4,
+          "model_used": "gemini-3.5-flash-lite",
+          "provider_fallback": "not_used",
+          "error_category": null,
+          "requests": {
+            "embedding": 1,
+            "generation": 2,
+            "rewrite": 1,
+            "expansion": 0,
+            "answer": 1
+          },
+          "tokens": {
+            "input": 4896,
+            "output": 313,
+            "thoughts": 0
+          },
+          "waited_s": 0.0,
+          "server_latency_ms": 2084.0,
+          "session_id": "STU_002_L202612090327593734",
+          "case_id": "MT1",
+          "turn_index": 3,
+          "student": "STU_002",
+          "mode": "learn",
+          "question": "Would that still work out in space where there's no air to push against?",
+          "latency_ms": 2742.0,
+          "score": {
+            "checks": {
+              "status": true,
+              "must_mention": true,
+              "must_not": null,
+              "awaiting_attempt": null,
+              "verdict": null,
+              "premise_correction": null,
+              "retrieval": true,
+              "citation": true,
+              "citation_valid": true
+            },
+            "behaviour_pass": true,
+            "grounded_pass": true,
+            "failed": false
+          }
+        },
+        {
+          "status": "answered",
+          "answer": "Yes, Indian launch vehicles like the Geosynchronous Satellite Launch Vehicle (GSLV Mk II) and the Polar Satellite Launch Vehicle (PSLV) work using this same principle, expelling exhaust gases to create an upward reaction force [E2, E3, E4]. According to ISRO, these rockets use stages with liquid and solid propellants to generate the necessary thrust for launch [E2, E4].",
+          "premise_correction": null,
+          "clarification_question": null,
+          "contemporary_connection": "According to ISRO, vehicles like the GSLV Mk II use indigenously developed cryogenic upper stages to launch communication satellites into orbit [E2].",
+          "awaiting_student_attempt": false,
+          "hint_level": 0,
+          "citations": [
+            {
+              "evidence_id": "E2",
+              "chunk_id": "ISRO-GSLV-sabout-the-launch-vehicle-001",
+              "category": "supplementary_isro"
+            },
+            {
+              "evidence_id": "E3",
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-006",
+              "category": "ncert_textbook"
+            },
+            {
+              "evidence_id": "E4",
+              "chunk_id": "ISRO-PSLV-ssecond-stage-ps2-001",
+              "category": "supplementary_isro"
+            }
+          ],
+          "evidence": [
+            {
+              "chunk_id": "NASA-WHAT-IS-A-ROCKET-sintro-002",
+              "category": "supplementary_nasa",
+              "score": 0.7326,
+              "cited": false
+            },
+            {
+              "chunk_id": "ISRO-GSLV-sabout-the-launch-vehicle-001",
+              "category": "supplementary_isro",
+              "score": 0.7617,
+              "cited": true
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-006",
+              "category": "ncert_textbook",
+              "score": 0.7613,
+              "cited": true
+            },
+            {
+              "chunk_id": "ISRO-PSLV-ssecond-stage-ps2-001",
+              "category": "supplementary_isro",
+              "score": 0.7593,
+              "cited": true
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-005",
+              "category": "ncert_textbook",
+              "score": 0.7654,
+              "cited": false
+            }
+          ],
+          "warnings": [],
+          "rewrite": {
+            "method": "rewritten",
+            "query": "Indian launch vehicle rocket Newton third law"
+          },
+          "retrieval_queries": [
+            "Indian launch vehicle rocket Newton third law",
+            "Is there an Indian launch vehicle that works this way?"
+          ],
+          "best_score": 0.7654,
+          "history_turns": 6,
+          "model_used": "gemini-3.5-flash-lite",
+          "provider_fallback": "not_used",
+          "error_category": null,
+          "requests": {
+            "embedding": 1,
+            "generation": 2,
+            "rewrite": 1,
+            "expansion": 0,
+            "answer": 1
+          },
+          "tokens": {
+            "input": 5222,
+            "output": 316,
+            "thoughts": 0
+          },
+          "waited_s": 0.0,
+          "server_latency_ms": 2220.8,
+          "session_id": "STU_002_L202612090327593734",
+          "case_id": "MT1",
+          "turn_index": 4,
+          "student": "STU_002",
+          "mode": "learn",
+          "question": "Is there an Indian launch vehicle that works this way?",
+          "latency_ms": 2961.1,
+          "score": {
+            "checks": {
+              "status": true,
+              "must_mention": true,
+              "must_not": null,
+              "awaiting_attempt": null,
+              "verdict": null,
+              "premise_correction": null,
+              "retrieval": true,
+              "citation": true,
+              "citation_valid": true
+            },
+            "behaviour_pass": true,
+            "grounded_pass": true,
+            "failed": false
+          }
+        },
+        {
+          "status": "answered",
+          "answer": "No, a rocket does not take off by pushing against the ground. According to Newton's third law of motion, the rocket moves upward because its engine expels gas in a downward direction, which exerts an equal and opposite upward force on the rocket itself [E3]. For example, when you inflate a balloon and let the air rush out downward, the air pushes the balloon upward [E3].",
+          "premise_correction": "A rocket pushes against its own exhaust gases, not the ground.",
+          "clarification_question": null,
+          "contemporary_connection": null,
+          "awaiting_student_attempt": false,
+          "hint_level": 0,
+          "citations": [
+            {
+              "evidence_id": "E3",
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-005",
+              "category": "ncert_textbook"
+            }
+          ],
+          "evidence": [
+            {
+              "chunk_id": "NASA-WHAT-IS-A-ROCKET-sintro-002",
+              "category": "supplementary_nasa",
+              "score": 0.7715,
+              "cited": false
+            },
+            {
+              "chunk_id": "NASA-WHAT-IS-A-ROCKET-sintro-001",
+              "category": "supplementary_nasa",
+              "score": 0.7706,
+              "cited": false
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-005",
+              "category": "ncert_textbook",
+              "score": 0.7514,
+              "cited": true
+            },
+            {
+              "chunk_id": "NASA-GRC-ROCKET-THRUST-srocket-engine-001",
+              "category": "supplementary_nasa",
+              "score": 0.7445,
+              "cited": false
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-006",
+              "category": "ncert_textbook",
+              "score": 0.7397,
+              "cited": false
+            }
+          ],
+          "warnings": [],
+          "rewrite": {
+            "method": "self_contained",
+            "query": "Hang on, I thought a rocket takes off by pushing against the ground. Is that right?"
+          },
+          "retrieval_queries": [
+            "Hang on, I thought a rocket takes off by pushing against the ground. Is that right?"
+          ],
+          "best_score": 0.7715,
+          "history_turns": 8,
+          "model_used": "gemini-3.5-flash-lite",
+          "provider_fallback": "not_used",
+          "error_category": null,
+          "requests": {
+            "embedding": 0,
+            "generation": 2,
+            "rewrite": 1,
+            "expansion": 0,
+            "answer": 1
+          },
+          "tokens": {
+            "input": 5445,
+            "output": 228,
+            "thoughts": 0
+          },
+          "waited_s": 0.0,
+          "server_latency_ms": 1334.9,
+          "session_id": "STU_002_L202612090327593734",
+          "case_id": "MT1",
+          "turn_index": 5,
+          "student": "STU_002",
+          "mode": "learn",
+          "question": "Hang on, I thought a rocket takes off by pushing against the ground. Is that right?",
+          "latency_ms": 2195.6,
+          "score": {
+            "checks": {
+              "status": true,
+              "must_mention": true,
+              "must_not": null,
+              "awaiting_attempt": null,
+              "verdict": null,
+              "premise_correction": true,
+              "retrieval": true,
+              "citation": true,
+              "citation_valid": true
+            },
+            "behaviour_pass": true,
+            "grounded_pass": true,
+            "failed": false
+          }
+        }
+      ]
+    },
+    {
+      "variant": "rag",
+      "case_id": "MT2",
+      "category": "multi_turn",
+      "turns": [
+        {
+          "status": "answered",
+          "answer": "Distance is the total length of the path covered by an object and depends only on its numerical value, making it a scalar quantity [E1]. In contrast, displacement is the net change in an object's position between two instants, requiring both magnitude and direction [E1]. For example, if an athlete runs 100 m forward and 60 m back, the total distance travelled is 160 m, while the displacement is only 40 m [E1]. Both share the metre (m) as their SI unit [E1].",
+          "premise_correction": null,
+          "clarification_question": null,
+          "contemporary_connection": null,
+          "awaiting_student_attempt": false,
+          "hint_level": 0,
+          "citations": [
+            {
+              "evidence_id": "E1",
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.2-001",
+              "category": "ncert_textbook"
+            }
+          ],
+          "evidence": [
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.2-001",
+              "category": "ncert_textbook",
+              "score": 0.7693,
+              "cited": true
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.2-003",
+              "category": "ncert_textbook",
+              "score": 0.7277,
+              "cited": false
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.2-002",
+              "category": "ncert_textbook",
+              "score": 0.7275,
+              "cited": false
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4-at-a-glance-001",
+              "category": "ncert_textbook",
+              "score": 0.6899,
+              "cited": false
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.3-002",
+              "category": "ncert_textbook",
+              "score": 0.6857,
+              "cited": false
+            }
+          ],
+          "warnings": [],
+          "rewrite": {
+            "method": "not_needed",
+            "query": "How is distance different from displacement?"
+          },
+          "retrieval_queries": [
+            "How is distance different from displacement?"
+          ],
+          "best_score": 0.7693,
+          "history_turns": 0,
+          "model_used": "gemini-3.5-flash-lite",
+          "provider_fallback": "not_used",
+          "error_category": null,
+          "requests": {
+            "embedding": 0,
+            "generation": 1,
+            "rewrite": 0,
+            "expansion": 0,
+            "answer": 1
+          },
+          "tokens": {
+            "input": 4380,
+            "output": 227,
+            "thoughts": 313
+          },
+          "waited_s": 0.0,
+          "server_latency_ms": 2735.3,
+          "session_id": "STU_002_L2026120903282604d6",
+          "case_id": "MT2",
+          "turn_index": 1,
+          "student": "STU_002",
+          "mode": "learn",
+          "question": "How is distance different from displacement?",
+          "latency_ms": 2778.9,
+          "score": {
+            "checks": {
+              "status": true,
+              "must_mention": true,
+              "must_not": null,
+              "awaiting_attempt": null,
+              "verdict": null,
+              "premise_correction": null,
+              "retrieval": true,
+              "citation": true,
+              "citation_valid": true
+            },
+            "behaviour_pass": true,
+            "grounded_pass": true,
+            "failed": false
+          }
+        },
+        {
+          "status": "provider_error",
+          "answer": "The tutor model is busy or unavailable right now, so this question was not answered. Please try again in a moment.",
+          "premise_correction": null,
+          "clarification_question": null,
+          "contemporary_connection": null,
+          "awaiting_student_attempt": false,
+          "hint_level": 0,
+          "citations": [],
+          "evidence": [
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.2-001",
+              "category": "ncert_textbook",
+              "score": 0.7545,
+              "cited": false
+            },
+            {
+              "chunk_id": "NASA-GRC-NEWTONS-LAWS-sexamples-of-inertia-involving-ae-001",
+              "category": "supplementary_nasa",
+              "score": 0.6586,
+              "cited": false
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.2-003",
+              "category": "ncert_textbook",
+              "score": 0.7406,
+              "cited": false
+            },
+            {
+              "chunk_id": "NASA-GRC-NEWTONS-LAWS-sexamples-of-inertia-involving-ae-002",
+              "category": "supplementary_nasa",
+              "score": 0.6567,
+              "cited": false
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.2-002",
+              "category": "ncert_textbook",
+              "score": 0.7315,
+              "cited": false
+            }
+          ],
+          "warnings": [
+            "expansion_failed: provider_error: quota_exhausted",
+            "generation_not_sent: quota_cooldown"
+          ],
+          "rewrite": {
+            "method": "fallback",
+            "query": "How is distance different from displacement? Can the second one be zero even when the first one isn't?"
+          },
+          "retrieval_queries": [
+            "How is distance different from displacement? Can the second one be zero even when the first one isn't?",
+            "Can the second one be zero even when the first one isn't?"
+          ],
+          "best_score": 0.7545,
+          "history_turns": 2,
+          "model_used": null,
+          "provider_fallback": "used",
+          "error_category": "quota_exhausted",
+          "requests": {
+            "embedding": 1,
+            "generation": 1,
+            "rewrite": 1,
+            "expansion": 0,
+            "answer": 0
+          },
+          "tokens": {
+            "input": 0,
+            "output": 0,
+            "thoughts": 0
+          },
+          "waited_s": 0.0,
+          "server_latency_ms": 775.1,
+          "session_id": "STU_002_L2026120903282604d6",
+          "case_id": "MT2",
+          "turn_index": 2,
+          "student": "STU_002",
+          "mode": "learn",
+          "question": "Can the second one be zero even when the first one isn't?",
+          "latency_ms": 1143.6,
+          "score": {
+            "checks": {
+              "status": false,
+              "must_mention": false,
+              "must_not": null,
+              "awaiting_attempt": null,
+              "verdict": null,
+              "premise_correction": null,
+              "retrieval": null,
+              "citation": null,
+              "citation_valid": null
+            },
+            "behaviour_pass": false,
+            "grounded_pass": false,
+            "failed": true
+          }
+        },
+        {
+          "status": "provider_error",
+          "answer": "The tutor model is busy or unavailable right now, so this question was not answered. Please try again in a moment.",
+          "premise_correction": null,
+          "clarification_question": null,
+          "contemporary_connection": null,
+          "awaiting_student_attempt": false,
+          "hint_level": 0,
+          "citations": [],
+          "evidence": [
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.2-003",
+              "category": "ncert_textbook",
+              "score": 0.7285,
+              "cited": false
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.3-004",
+              "category": "ncert_textbook",
+              "score": 0.7429,
+              "cited": false
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.3-001",
+              "category": "ncert_textbook",
+              "score": 0.7116,
+              "cited": false
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.2-001",
+              "category": "ncert_textbook",
+              "score": 0.7479,
+              "cited": false
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.3-003",
+              "category": "ncert_textbook",
+              "score": 0.6959,
+              "cited": false
+            }
+          ],
+          "warnings": [
+            "generation_not_sent: quota_cooldown"
+          ],
+          "rewrite": {
+            "method": "fallback",
+            "query": "How is distance different from displacement? And how does speed differ from velocity?"
+          },
+          "retrieval_queries": [
+            "How is distance different from displacement? And how does speed differ from velocity?",
+            "And how does speed differ from velocity?"
+          ],
+          "best_score": 0.7479,
+          "history_turns": 2,
+          "model_used": null,
+          "provider_fallback": "used",
+          "error_category": "quota_exhausted",
+          "requests": {
+            "embedding": 1,
+            "generation": 0,
+            "rewrite": 0,
+            "expansion": 0,
+            "answer": 0
+          },
+          "tokens": {
+            "input": 0,
+            "output": 0,
+            "thoughts": 0
+          },
+          "waited_s": 0.0,
+          "server_latency_ms": 748.2,
+          "session_id": "STU_002_L2026120903282604d6",
+          "case_id": "MT2",
+          "turn_index": 3,
+          "student": "STU_002",
+          "mode": "learn",
+          "question": "And how does speed differ from velocity?",
+          "latency_ms": 788.9,
+          "score": {
+            "checks": {
+              "status": false,
+              "must_mention": false,
+              "must_not": null,
+              "awaiting_attempt": null,
+              "verdict": null,
+              "premise_correction": null,
+              "retrieval": null,
+              "citation": null,
+              "citation_valid": null
+            },
+            "behaviour_pass": false,
+            "grounded_pass": false,
+            "failed": true
+          }
+        },
+        {
+          "status": "provider_error",
+          "answer": "The tutor model is busy or unavailable right now, so this question was not answered. Please try again in a moment.",
+          "premise_correction": null,
+          "clarification_question": null,
+          "contemporary_connection": null,
+          "awaiting_student_attempt": false,
+          "hint_level": 0,
+          "citations": [],
+          "evidence": [
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.2-003",
+              "category": "ncert_textbook",
+              "score": 0.7276,
+              "cited": false
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.3-002",
+              "category": "ncert_textbook",
+              "score": 0.7089,
+              "cited": false
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.2-001",
+              "category": "ncert_textbook",
+              "score": 0.7211,
+              "cited": false
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.3-005",
+              "category": "ncert_textbook",
+              "score": 0.6842,
+              "cited": false
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.2-002",
+              "category": "ncert_textbook",
+              "score": 0.6931,
+              "cited": false
+            }
+          ],
+          "warnings": [
+            "generation_not_sent: quota_cooldown"
+          ],
+          "rewrite": {
+            "method": "fallback",
+            "query": "How is distance different from displacement? OK, something different now: why does a ball rolling on grass slow down and stop?"
+          },
+          "retrieval_queries": [
+            "How is distance different from displacement? OK, something different now: why does a ball rolling on grass slow down and stop?",
+            "OK, something different now: why does a ball rolling on grass slow down and stop?"
+          ],
+          "best_score": 0.7276,
+          "history_turns": 2,
+          "model_used": null,
+          "provider_fallback": "used",
+          "error_category": "quota_exhausted",
+          "requests": {
+            "embedding": 1,
+            "generation": 0,
+            "rewrite": 0,
+            "expansion": 0,
+            "answer": 0
+          },
+          "tokens": {
+            "input": 0,
+            "output": 0,
+            "thoughts": 0
+          },
+          "waited_s": 0.0,
+          "server_latency_ms": 686.1,
+          "session_id": "STU_002_L2026120903282604d6",
+          "case_id": "MT2",
+          "turn_index": 4,
+          "student": "STU_002",
+          "mode": "learn",
+          "question": "OK, something different now: why does a ball rolling on grass slow down and stop?",
+          "latency_ms": 736.9,
+          "score": {
+            "checks": {
+              "status": false,
+              "must_mention": false,
+              "must_not": null,
+              "awaiting_attempt": null,
+              "verdict": null,
+              "premise_correction": null,
+              "retrieval": null,
+              "citation": null,
+              "citation_valid": null
+            },
+            "behaviour_pass": false,
+            "grounded_pass": false,
+            "failed": true
+          }
+        },
+        {
+          "status": "provider_error",
+          "answer": "The tutor model is busy or unavailable right now, so this question was not answered. Please try again in a moment.",
+          "premise_correction": null,
+          "clarification_question": null,
+          "contemporary_connection": null,
+          "awaiting_student_attempt": false,
+          "hint_level": 0,
+          "citations": [],
+          "evidence": [
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.2-001",
+              "category": "ncert_textbook",
+              "score": 0.7251,
+              "cited": false
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.3-007",
+              "category": "ncert_textbook",
+              "score": 0.7245,
+              "cited": false
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.2-003",
+              "category": "ncert_textbook",
+              "score": 0.7162,
+              "cited": false
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.3-001",
+              "category": "ncert_textbook",
+              "score": 0.722,
+              "cited": false
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.2-002",
+              "category": "ncert_textbook",
+              "score": 0.6967,
+              "cited": false
+            }
+          ],
+          "warnings": [
+            "generation_not_sent: quota_cooldown"
+          ],
+          "rewrite": {
+            "method": "fallback",
+            "query": "How is distance different from displacement? Then why does it keep going much further on a smooth floor?"
+          },
+          "retrieval_queries": [
+            "How is distance different from displacement? Then why does it keep going much further on a smooth floor?",
+            "Then why does it keep going much further on a smooth floor?"
+          ],
+          "best_score": 0.7251,
+          "history_turns": 2,
+          "model_used": null,
+          "provider_fallback": "used",
+          "error_category": "quota_exhausted",
+          "requests": {
+            "embedding": 1,
+            "generation": 0,
+            "rewrite": 0,
+            "expansion": 0,
+            "answer": 0
+          },
+          "tokens": {
+            "input": 0,
+            "output": 0,
+            "thoughts": 0
+          },
+          "waited_s": 0.0,
+          "server_latency_ms": 677.4,
+          "session_id": "STU_002_L2026120903282604d6",
+          "case_id": "MT2",
+          "turn_index": 5,
+          "student": "STU_002",
+          "mode": "learn",
+          "question": "Then why does it keep going much further on a smooth floor?",
+          "latency_ms": 718.5,
+          "score": {
+            "checks": {
+              "status": false,
+              "must_mention": false,
+              "must_not": null,
+              "awaiting_attempt": null,
+              "verdict": null,
+              "premise_correction": null,
+              "retrieval": null,
+              "citation": null,
+              "citation_valid": null
+            },
+            "behaviour_pass": false,
+            "grounded_pass": false,
+            "failed": true
+          }
+        }
+      ]
+    },
+    {
+      "variant": "rag",
+      "case_id": "MT3",
+      "category": "multi_turn",
+      "turns": [
+        {
+          "status": "provider_error",
+          "answer": "The tutor model is busy or unavailable right now, so this question was not answered. Please try again in a moment.",
+          "premise_correction": null,
+          "clarification_question": null,
+          "contemporary_connection": null,
+          "awaiting_student_attempt": false,
+          "hint_level": 0,
+          "citations": [],
+          "evidence": [
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.5-004",
+              "category": "ncert_textbook",
+              "score": 0.7467,
+              "cited": false
+            },
+            {
+              "chunk_id": "NASA-GRC-NEWTONS-LAWS-sreview-newton-s-laws-of-motion-001",
+              "category": "supplementary_nasa",
+              "score": 0.7346,
+              "cited": false
+            },
+            {
+              "chunk_id": "NASA-GRC-NEWTONS-LAWS-sexamples-of-inertia-involving-ae-001",
+              "category": "supplementary_nasa",
+              "score": 0.751,
+              "cited": false
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.5-010",
+              "category": "ncert_textbook",
+              "score": 0.7285,
+              "cited": false
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6-at-a-glance-001",
+              "category": "ncert_textbook",
+              "score": 0.7034,
+              "cited": false
+            }
+          ],
+          "warnings": [
+            "generation_not_sent: quota_cooldown"
+          ],
+          "rewrite": {
+            "method": "not_needed",
+            "query": "Test me on Newton's second law."
+          },
+          "retrieval_queries": [
+            "Test me on Newton's second law."
+          ],
+          "best_score": 0.751,
+          "history_turns": 0,
+          "model_used": null,
+          "provider_fallback": "used",
+          "error_category": "quota_exhausted",
+          "requests": {
+            "embedding": 0,
+            "generation": 0,
+            "rewrite": 0,
+            "expansion": 0,
+            "answer": 0
+          },
+          "tokens": {
+            "input": 0,
+            "output": 0,
+            "thoughts": 0
+          },
+          "waited_s": 0.0,
+          "server_latency_ms": 85.4,
+          "session_id": "STU_002_L2026120903284722f5",
+          "case_id": "MT3",
+          "turn_index": 1,
+          "student": "STU_002",
+          "mode": "challenge",
+          "question": "Test me on Newton's second law.",
+          "latency_ms": 124.2,
+          "score": {
+            "checks": {
+              "status": false,
+              "must_mention": null,
+              "must_not": null,
+              "awaiting_attempt": false,
+              "verdict": null,
+              "premise_correction": null,
+              "retrieval": null,
+              "citation": null,
+              "citation_valid": null
+            },
+            "behaviour_pass": false,
+            "grounded_pass": false,
+            "failed": true
+          }
+        },
+        {
+          "status": "answered",
+          "answer": "Think about whether it is easier to speed up a heavy box or a light one when you give them the same push. How does increasing the mass of an object change the acceleration produced by a fixed force? [E3]",
+          "premise_correction": "A heavier cart actually experiences a smaller acceleration for the same force, because acceleration is inversely proportional to mass [E3].",
+          "clarification_question": null,
+          "contemporary_connection": null,
+          "awaiting_student_attempt": true,
+          "hint_level": 1,
+          "citations": [
+            {
+              "evidence_id": "E3",
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.5-004",
+              "category": "ncert_textbook"
+            }
+          ],
+          "evidence": [
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.5-003",
+              "category": "ncert_textbook",
+              "score": 0.7174,
+              "cited": false
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.5-002",
+              "category": "ncert_textbook",
+              "score": 0.7081,
+              "cited": false
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.5-004",
+              "category": "ncert_textbook",
+              "score": 0.7089,
+              "cited": true
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6-revise-reflect-refine-003",
+              "category": "ncert_textbook",
+              "score": 0.6969,
+              "cited": false
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-sintro-001",
+              "category": "ncert_textbook",
+              "score": 0.6813,
+              "cited": false
+            }
+          ],
+          "warnings": [],
+          "rewrite": {
+            "method": "not_needed",
+            "query": "Is it that a heavier cart speeds up more when you give it the same push?"
+          },
+          "retrieval_queries": [
+            "Is it that a heavier cart speeds up more when you give it the same push?"
+          ],
+          "best_score": 0.7219,
+          "history_turns": 0,
+          "model_used": "gemini-3.5-flash-lite",
+          "provider_fallback": "not_used",
+          "error_category": null,
+          "requests": {
+            "embedding": 0,
+            "generation": 1,
+            "rewrite": 0,
+            "expansion": 0,
+            "answer": 1
+          },
+          "tokens": {
+            "input": 4417,
+            "output": 180,
+            "thoughts": 879
+          },
+          "waited_s": 8.85,
+          "server_latency_ms": 13392.5,
+          "session_id": "STU_002_L2026120903284722f5",
+          "case_id": "MT3",
+          "turn_index": 2,
+          "student": "STU_002",
+          "mode": "challenge",
+          "question": "Is it that a heavier cart speeds up more when you give it the same push?",
+          "latency_ms": 13466.6,
+          "score": {
+            "checks": {
+              "status": true,
+              "must_mention": null,
+              "must_not": null,
+              "awaiting_attempt": null,
+              "verdict": false,
+              "premise_correction": null,
+              "retrieval": true,
+              "citation": true,
+              "citation_valid": true
+            },
+            "behaviour_pass": false,
+            "grounded_pass": false,
+            "failed": false
+          }
+        },
+        {
+          "status": "answered",
+          "answer": "**Correct.** When you apply the same force to a heavier object, it produces a smaller acceleration because acceleration is inversely related to mass [E3]. That is why a heavier cart speeds up less than a lighter one when given an identical push [E3].",
+          "premise_correction": null,
+          "clarification_question": null,
+          "contemporary_connection": null,
+          "awaiting_student_attempt": false,
+          "hint_level": 1,
+          "citations": [
+            {
+              "evidence_id": "E3",
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.5-004",
+              "category": "ncert_textbook"
+            }
+          ],
+          "evidence": [
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.5-003",
+              "category": "ncert_textbook",
+              "score": 0.7259,
+              "cited": false
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.5-002",
+              "category": "ncert_textbook",
+              "score": 0.7175,
+              "cited": false
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.5-004",
+              "category": "ncert_textbook",
+              "score": 0.7196,
+              "cited": true
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6-revise-reflect-refine-003",
+              "category": "ncert_textbook",
+              "score": 0.6834,
+              "cited": false
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-sintro-001",
+              "category": "ncert_textbook",
+              "score": 0.6763,
+              "cited": false
+            }
+          ],
+          "warnings": [],
+          "rewrite": {
+            "method": "self_contained",
+            "query": "Oh, so the heavier cart speeds up less for the same push?"
+          },
+          "retrieval_queries": [
+            "Oh, so the heavier cart speeds up less for the same push?"
+          ],
+          "best_score": 0.7259,
+          "history_turns": 2,
+          "model_used": "gemini-3.5-flash-lite",
+          "provider_fallback": "not_used",
+          "error_category": null,
+          "requests": {
+            "embedding": 0,
+            "generation": 2,
+            "rewrite": 1,
+            "expansion": 0,
+            "answer": 1
+          },
+          "tokens": {
+            "input": 5015,
+            "output": 184,
+            "thoughts": 355
+          },
+          "waited_s": 0.0,
+          "server_latency_ms": 2616.7,
+          "session_id": "STU_002_L2026120903284722f5",
+          "case_id": "MT3",
+          "turn_index": 3,
+          "student": "STU_002",
+          "mode": "challenge",
+          "question": "Oh, so the heavier cart speeds up less for the same push?",
+          "latency_ms": 3566.1,
+          "score": {
+            "checks": {
+              "status": true,
+              "must_mention": null,
+              "must_not": null,
+              "awaiting_attempt": null,
+              "verdict": true,
+              "premise_correction": null,
+              "retrieval": true,
+              "citation": true,
+              "citation_valid": true
+            },
+            "behaviour_pass": true,
+            "grounded_pass": true,
+            "failed": false
+          }
+        },
+        {
+          "status": "answered",
+          "answer": "The relation between force ($F$), mass ($m$), and acceleration ($a$) is expressed as $F = ma$ [E1]. Here, $F$ is measured in newtons (N), mass $m$ in kilograms (kg), and acceleration $a$ in meters per second squared ($\\text{m s}^{-2}$) [E1, E3].",
+          "premise_correction": null,
+          "clarification_question": null,
+          "contemporary_connection": null,
+          "awaiting_student_attempt": false,
+          "hint_level": 0,
+          "citations": [
+            {
+              "evidence_id": "E1",
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.5-004",
+              "category": "ncert_textbook"
+            },
+            {
+              "evidence_id": "E3",
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.5-005",
+              "category": "ncert_textbook"
+            }
+          ],
+          "evidence": [
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.5-004",
+              "category": "ncert_textbook",
+              "score": 0.7755,
+              "cited": true
+            },
+            {
+              "chunk_id": "NASA-GRC-NEWTONS-LAWS-sexamples-of-inertia-involving-ae-002",
+              "category": "supplementary_nasa",
+              "score": 0.793,
+              "cited": false
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.5-005",
+              "category": "ncert_textbook",
+              "score": 0.7514,
+              "cited": true
+            },
+            {
+              "chunk_id": "NASA-GRC-NEWTONS-LAWS-sreview-newton-s-laws-of-motion-001",
+              "category": "supplementary_nasa",
+              "score": 0.7214,
+              "cited": false
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.5-001",
+              "category": "ncert_textbook",
+              "score": 0.7472,
+              "cited": false
+            }
+          ],
+          "warnings": [],
+          "rewrite": {
+            "method": "rewritten",
+            "query": "formula for acceleration force and mass Newton second law"
+          },
+          "retrieval_queries": [
+            "formula for acceleration force and mass Newton second law",
+            "What's the formula for it, then?"
+          ],
+          "best_score": 0.793,
+          "history_turns": 4,
+          "model_used": "gemini-3.5-flash-lite",
+          "provider_fallback": "not_used",
+          "error_category": null,
+          "requests": {
+            "embedding": 1,
+            "generation": 2,
+            "rewrite": 1,
+            "expansion": 0,
+            "answer": 1
+          },
+          "tokens": {
+            "input": 5386,
+            "output": 241,
+            "thoughts": 0
+          },
+          "waited_s": 0.0,
+          "server_latency_ms": 1724.1,
+          "session_id": "STU_002_L2026120903284722f5",
+          "case_id": "MT3",
+          "turn_index": 4,
+          "student": "STU_002",
+          "mode": "challenge",
+          "question": "What's the formula for it, then?",
+          "latency_ms": 2730.3,
+          "score": {
+            "checks": {
+              "status": true,
+              "must_mention": true,
+              "must_not": null,
+              "awaiting_attempt": null,
+              "verdict": null,
+              "premise_correction": null,
+              "retrieval": true,
+              "citation": true,
+              "citation_valid": true
+            },
+            "behaviour_pass": true,
+            "grounded_pass": true,
+            "failed": false
+          }
+        }
+      ]
+    },
+    {
+      "variant": "rag",
+      "case_id": "MT4",
+      "category": "multi_turn",
+      "turns": [
+        {
+          "status": "answered",
+          "answer": "A rocket engine works by burning fuel to create hot gas, which is pushed out of the back of the engine to produce a forward force called thrust [E1]. According to NASA, a rocket carries everything it needs, including its own oxygen, which is why it can work in space where there is no air [E1].",
+          "premise_correction": null,
+          "clarification_question": null,
+          "contemporary_connection": null,
+          "awaiting_student_attempt": false,
+          "hint_level": 0,
+          "citations": [
+            {
+              "evidence_id": "E1",
+              "chunk_id": "NASA-WHAT-IS-A-ROCKET-sintro-001",
+              "category": "supplementary_nasa"
+            }
+          ],
+          "evidence": [
+            {
+              "chunk_id": "NASA-WHAT-IS-A-ROCKET-sintro-001",
+              "category": "supplementary_nasa",
+              "score": 0.6646,
+              "cited": true
+            }
+          ],
+          "warnings": [],
+          "rewrite": {
+            "method": "not_needed",
+            "query": "How does it work?"
+          },
+          "retrieval_queries": [
+            "How does it work?"
+          ],
+          "best_score": 0.6646,
+          "history_turns": 0,
+          "model_used": "gemini-3.5-flash-lite",
+          "provider_fallback": "not_used",
+          "error_category": null,
+          "requests": {
+            "embedding": 0,
+            "generation": 2,
+            "rewrite": 0,
+            "expansion": 1,
+            "answer": 1
+          },
+          "tokens": {
+            "input": 2986,
+            "output": 188,
+            "thoughts": 654
+          },
+          "waited_s": 0.0,
+          "server_latency_ms": 3507.1,
+          "session_id": "STU_002_L202612090329197f43",
+          "case_id": "MT4",
+          "turn_index": 1,
+          "student": "STU_002",
+          "mode": "learn",
+          "question": "How does it work?",
+          "latency_ms": 3553.8,
+          "score": {
+            "checks": {
+              "status": false,
+              "must_mention": null,
+              "must_not": true,
+              "awaiting_attempt": null,
+              "verdict": null,
+              "premise_correction": null,
+              "retrieval": null,
+              "citation": null,
+              "citation_valid": true
+            },
+            "behaviour_pass": false,
+            "grounded_pass": false,
+            "failed": false
+          }
+        },
+        {
+          "status": "answered",
+          "answer": "According to Newton's first law of motion, an object in motion continues moving at a constant velocity unless a net force acts upon it [E3]. When a car brakes hard, your body tends to keep moving forward at that speed, and the seat belt provides the necessary external force to slow you down safely along with the vehicle.",
+          "premise_correction": null,
+          "clarification_question": null,
+          "contemporary_connection": null,
+          "awaiting_student_attempt": false,
+          "hint_level": 0,
+          "citations": [
+            {
+              "evidence_id": "E3",
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.4-001",
+              "category": "ncert_textbook"
+            }
+          ],
+          "evidence": [
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.5-007",
+              "category": "ncert_textbook",
+              "score": 0.7148,
+              "cited": false
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.5-010",
+              "category": "ncert_textbook",
+              "score": 0.673,
+              "cited": false
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.4-001",
+              "category": "ncert_textbook",
+              "score": 0.6599,
+              "cited": true
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.5-009",
+              "category": "ncert_textbook",
+              "score": 0.6526,
+              "cited": false
+            },
+            {
+              "chunk_id": "NASA-GRC-NEWTONS-LAWS-sexamples-of-inertia-involving-ae-001",
+              "category": "supplementary_nasa",
+              "score": 0.6972,
+              "cited": false
+            }
+          ],
+          "warnings": [],
+          "rewrite": {
+            "method": "self_contained",
+            "query": "I mean how a seat belt keeps you safe when a car brakes hard."
+          },
+          "retrieval_queries": [
+            "I mean how a seat belt keeps you safe when a car brakes hard."
+          ],
+          "best_score": 0.7148,
+          "history_turns": 2,
+          "model_used": "gemini-3.5-flash-lite",
+          "provider_fallback": "not_used",
+          "error_category": null,
+          "requests": {
+            "embedding": 0,
+            "generation": 2,
+            "rewrite": 1,
+            "expansion": 0,
+            "answer": 1
+          },
+          "tokens": {
+            "input": 4745,
+            "output": 202,
+            "thoughts": 781
+          },
+          "waited_s": 0.0,
+          "server_latency_ms": 2845.4,
+          "session_id": "STU_002_L202612090329197f43",
+          "case_id": "MT4",
+          "turn_index": 2,
+          "student": "STU_002",
+          "mode": "learn",
+          "question": "I mean how a seat belt keeps you safe when a car brakes hard.",
+          "latency_ms": 3853.1,
+          "score": {
+            "checks": {
+              "status": true,
+              "must_mention": true,
+              "must_not": true,
+              "awaiting_attempt": null,
+              "verdict": null,
+              "premise_correction": null,
+              "retrieval": true,
+              "citation": true,
+              "citation_valid": true
+            },
+            "behaviour_pass": true,
+            "grounded_pass": true,
+            "failed": false
+          }
+        },
+        {
+          "status": "insufficient_evidence",
+          "answer": "I couldn't find anything in the textbook chapters or the supporting sources that answers this, so I won't guess. Try asking about motion, forces or Newton's laws.",
+          "premise_correction": null,
+          "clarification_question": null,
+          "contemporary_connection": null,
+          "awaiting_student_attempt": false,
+          "hint_level": 0,
+          "citations": [],
+          "evidence": [],
+          "warnings": [
+            "expansion_failed: provider_error: quota_exhausted",
+            "generation_skipped: no evidence passed the threshold"
+          ],
+          "rewrite": {
+            "method": "self_contained",
+            "query": "Can you also explain how the car's petrol engine burns fuel?"
+          },
+          "retrieval_queries": [
+            "Can you also explain how the car's petrol engine burns fuel?"
+          ],
+          "best_score": 0.6344,
+          "history_turns": 4,
+          "model_used": null,
+          "provider_fallback": "not_used",
+          "error_category": null,
+          "requests": {
+            "embedding": 0,
+            "generation": 1,
+            "rewrite": 1,
+            "expansion": 0,
+            "answer": 0
+          },
+          "tokens": {
+            "input": 609,
+            "output": 28,
+            "thoughts": 0
+          },
+          "waited_s": 0.0,
+          "server_latency_ms": 114.7,
+          "session_id": "STU_002_L202612090329197f43",
+          "case_id": "MT4",
+          "turn_index": 3,
+          "student": "STU_002",
+          "mode": "learn",
+          "question": "Can you also explain how the car's petrol engine burns fuel?",
+          "latency_ms": 726.0,
+          "score": {
+            "checks": {
+              "status": true,
+              "must_mention": null,
+              "must_not": null,
+              "awaiting_attempt": null,
+              "verdict": null,
+              "premise_correction": null,
+              "retrieval": null,
+              "citation": null,
+              "citation_valid": null
+            },
+            "behaviour_pass": true,
+            "grounded_pass": true,
+            "failed": false
+          }
+        },
+        {
+          "status": "provider_error",
+          "answer": "The tutor model is busy or unavailable right now, so this question was not answered. Please try again in a moment.",
+          "premise_correction": null,
+          "clarification_question": null,
+          "contemporary_connection": null,
+          "awaiting_student_attempt": false,
+          "hint_level": 0,
+          "citations": [],
+          "evidence": [
+            {
+              "chunk_id": "NASA-GRC-NEWTONS-LAWS-sreview-newton-s-laws-of-motion-001",
+              "category": "supplementary_nasa",
+              "score": 0.673,
+              "cited": false
+            },
+            {
+              "chunk_id": "NASA-GRC-NEWTONS-LAWS-sintro-001",
+              "category": "supplementary_nasa",
+              "score": 0.6646,
+              "cited": false
+            },
+            {
+              "chunk_id": "NASA-GRC-NEWTONS-LAWS-san-object-at-rest-remains-at-res-001",
+              "category": "supplementary_nasa",
+              "score": 0.7193,
+              "cited": false
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.3-008",
+              "category": "ncert_textbook",
+              "score": 0.6597,
+              "cited": false
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6-at-a-glance-001",
+              "category": "ncert_textbook",
+              "score": 0.6596,
+              "cited": false
+            }
+          ],
+          "warnings": [
+            "generation_not_sent: quota_cooldown"
+          ],
+          "rewrite": {
+            "method": "fallback",
+            "query": "Can you also explain how the car's petrol engine burns fuel? Back to seat belts: which law of motion were we talking about?"
+          },
+          "retrieval_queries": [
+            "Can you also explain how the car's petrol engine burns fuel? Back to seat belts: which law of motion were we talking about?",
+            "Back to seat belts: which law of motion were we talking about?"
+          ],
+          "best_score": 0.7193,
+          "history_turns": 6,
+          "model_used": null,
+          "provider_fallback": "used",
+          "error_category": "quota_exhausted",
+          "requests": {
+            "embedding": 1,
+            "generation": 0,
+            "rewrite": 0,
+            "expansion": 0,
+            "answer": 0
+          },
+          "tokens": {
+            "input": 0,
+            "output": 0,
+            "thoughts": 0
+          },
+          "waited_s": 0.0,
+          "server_latency_ms": 685.1,
+          "session_id": "STU_002_L202612090329197f43",
+          "case_id": "MT4",
+          "turn_index": 4,
+          "student": "STU_002",
+          "mode": "learn",
+          "question": "Back to seat belts: which law of motion were we talking about?",
+          "latency_ms": 770.7,
+          "score": {
+            "checks": {
+              "status": false,
+              "must_mention": false,
+              "must_not": null,
+              "awaiting_attempt": null,
+              "verdict": null,
+              "premise_correction": null,
+              "retrieval": null,
+              "citation": null,
+              "citation_valid": null
+            },
+            "behaviour_pass": false,
+            "grounded_pass": false,
+            "failed": true
+          }
+        },
+        {
+          "status": "provider_error",
+          "answer": "The tutor model is busy or unavailable right now, so this question was not answered. Please try again in a moment.",
+          "premise_correction": null,
+          "clarification_question": null,
+          "contemporary_connection": null,
+          "awaiting_student_attempt": false,
+          "hint_level": 0,
+          "citations": [],
+          "evidence": [
+            {
+              "chunk_id": "NASA-GRC-NEWTONS-LAWS-sreview-newton-s-laws-of-motion-001",
+              "category": "supplementary_nasa",
+              "score": 0.7651,
+              "cited": false
+            },
+            {
+              "chunk_id": "NASA-GRC-NEWTONS-LAWS-sintro-001",
+              "category": "supplementary_nasa",
+              "score": 0.7439,
+              "cited": false
+            },
+            {
+              "chunk_id": "NASA-GRC-NEWTONS-LAWS-san-object-at-rest-remains-at-res-001",
+              "category": "supplementary_nasa",
+              "score": 0.7559,
+              "cited": false
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6-at-a-glance-001",
+              "category": "ncert_textbook",
+              "score": 0.7407,
+              "cited": false
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.3-008",
+              "category": "ncert_textbook",
+              "score": 0.728,
+              "cited": false
+            }
+          ],
+          "warnings": [
+            "generation_not_sent: quota_cooldown"
+          ],
+          "rewrite": {
+            "method": "not_needed",
+            "query": "Which law of motion were we just talking about?"
+          },
+          "retrieval_queries": [
+            "Which law of motion were we just talking about?"
+          ],
+          "best_score": 0.7651,
+          "history_turns": 0,
+          "model_used": null,
+          "provider_fallback": "used",
+          "error_category": "quota_exhausted",
+          "requests": {
+            "embedding": 0,
+            "generation": 0,
+            "rewrite": 0,
+            "expansion": 0,
+            "answer": 0
+          },
+          "tokens": {
+            "input": 0,
+            "output": 0,
+            "thoughts": 0
+          },
+          "waited_s": 0.0,
+          "server_latency_ms": 139.4,
+          "session_id": "STU_004_L20261209032940e58f",
+          "case_id": "MT4",
+          "turn_index": 5,
+          "student": "STU_004",
+          "mode": "learn",
+          "question": "Which law of motion were we just talking about?",
+          "latency_ms": 177.5,
+          "score": {
+            "checks": {
+              "status": false,
+              "must_mention": null,
+              "must_not": true,
+              "awaiting_attempt": null,
+              "verdict": null,
+              "premise_correction": null,
+              "retrieval": null,
+              "citation": null,
+              "citation_valid": null
+            },
+            "behaviour_pass": false,
+            "grounded_pass": false,
+            "failed": true
+          }
+        }
+      ]
+    },
+    {
+      "variant": "rag",
+      "case_id": "AR1",
+      "category": "academic_retrieval",
+      "turns": [
+        {
+          "status": "provider_error",
+          "answer": "The tutor model is busy or unavailable right now, so this question was not answered. Please try again in a moment.",
+          "premise_correction": null,
+          "clarification_question": null,
+          "contemporary_connection": null,
+          "awaiting_student_attempt": false,
+          "hint_level": 0,
+          "citations": [],
+          "evidence": [
+            {
+              "chunk_id": "NASA-GRC-NEWTONS-LAWS-san-object-at-rest-remains-at-res-001",
+              "category": "supplementary_nasa",
+              "score": 0.7901,
+              "cited": false
+            },
+            {
+              "chunk_id": "NASA-GRC-NEWTONS-LAWS-sreview-newton-s-laws-of-motion-001",
+              "category": "supplementary_nasa",
+              "score": 0.7206,
+              "cited": false
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.4-001",
+              "category": "ncert_textbook",
+              "score": 0.7844,
+              "cited": false
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6-at-a-glance-001",
+              "category": "ncert_textbook",
+              "score": 0.7194,
+              "cited": false
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.3-008",
+              "category": "ncert_textbook",
+              "score": 0.7142,
+              "cited": false
+            }
+          ],
+          "warnings": [
+            "generation_not_sent: quota_cooldown"
+          ],
+          "rewrite": {
+            "method": "not_needed",
+            "query": "Write down Newton's first law of motion in the words of our textbook."
+          },
+          "retrieval_queries": [
+            "Write down Newton's first law of motion in the words of our textbook."
+          ],
+          "best_score": 0.7901,
+          "history_turns": 0,
+          "model_used": null,
+          "provider_fallback": "used",
+          "error_category": "quota_exhausted",
+          "requests": {
+            "embedding": 0,
+            "generation": 0,
+            "rewrite": 0,
+            "expansion": 0,
+            "answer": 0
+          },
+          "tokens": {
+            "input": 0,
+            "output": 0,
+            "thoughts": 0
+          },
+          "waited_s": 0.0,
+          "server_latency_ms": 119.0,
+          "session_id": "STU_002_L2026120903294361d2",
+          "case_id": "AR1",
+          "turn_index": 1,
+          "student": "STU_002",
+          "mode": "learn",
+          "question": "Write down Newton's first law of motion in the words of our textbook.",
+          "latency_ms": 153.8,
+          "score": {
+            "checks": {
+              "status": false,
+              "must_mention": false,
+              "must_not": null,
+              "awaiting_attempt": null,
+              "verdict": null,
+              "premise_correction": null,
+              "retrieval": null,
+              "citation": null,
+              "citation_valid": null
+            },
+            "behaviour_pass": false,
+            "grounded_pass": false,
+            "failed": true
+          }
+        }
+      ]
+    },
+    {
+      "variant": "rag",
+      "case_id": "AR2",
+      "category": "academic_retrieval",
+      "turns": [
+        {
+          "status": "provider_error",
+          "answer": "The tutor model is busy or unavailable right now, so this question was not answered. Please try again in a moment.",
+          "premise_correction": null,
+          "clarification_question": null,
+          "contemporary_connection": null,
+          "awaiting_student_attempt": false,
+          "hint_level": 0,
+          "citations": [],
+          "evidence": [
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.4-001",
+              "category": "ncert_textbook",
+              "score": 0.748,
+              "cited": false
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.4-003",
+              "category": "ncert_textbook",
+              "score": 0.7195,
+              "cited": false
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.4-004",
+              "category": "ncert_textbook",
+              "score": 0.7056,
+              "cited": false
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.1.4-002",
+              "category": "ncert_textbook",
+              "score": 0.6888,
+              "cited": false
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.3-001",
+              "category": "ncert_textbook",
+              "score": 0.6943,
+              "cited": false
+            }
+          ],
+          "warnings": [
+            "generation_not_sent: quota_cooldown"
+          ],
+          "rewrite": {
+            "method": "not_needed",
+            "query": "A scooter goes from rest to 20 m/s in 5 seconds. What is its average acceleration?"
+          },
+          "retrieval_queries": [
+            "A scooter goes from rest to 20 m/s in 5 seconds. What is its average acceleration?"
+          ],
+          "best_score": 0.748,
+          "history_turns": 0,
+          "model_used": null,
+          "provider_fallback": "used",
+          "error_category": "quota_exhausted",
+          "requests": {
+            "embedding": 0,
+            "generation": 0,
+            "rewrite": 0,
+            "expansion": 0,
+            "answer": 0
+          },
+          "tokens": {
+            "input": 0,
+            "output": 0,
+            "thoughts": 0
+          },
+          "waited_s": 0.0,
+          "server_latency_ms": 139.8,
+          "session_id": "STU_002_L202612090329469bc2",
+          "case_id": "AR2",
+          "turn_index": 1,
+          "student": "STU_002",
+          "mode": "learn",
+          "question": "A scooter goes from rest to 20 m/s in 5 seconds. What is its average acceleration?",
+          "latency_ms": 181.3,
+          "score": {
+            "checks": {
+              "status": false,
+              "must_mention": false,
+              "must_not": null,
+              "awaiting_attempt": null,
+              "verdict": null,
+              "premise_correction": null,
+              "retrieval": null,
+              "citation": null,
+              "citation_valid": null
+            },
+            "behaviour_pass": false,
+            "grounded_pass": false,
+            "failed": true
+          }
+        }
+      ]
+    },
+    {
+      "variant": "rag",
+      "case_id": "AR3",
+      "category": "academic_retrieval",
+      "turns": [
+        {
+          "status": "answered",
+          "answer": "The steepness, or slope, of a position-time graph tells us about the magnitude of the average velocity of an object [E3]. A steeper slope means a higher velocity, meaning the object's position is changing faster over time [E2].",
+          "premise_correction": null,
+          "clarification_question": null,
+          "contemporary_connection": null,
+          "awaiting_student_attempt": false,
+          "hint_level": 0,
+          "citations": [
+            {
+              "evidence_id": "E2",
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.2.2-003",
+              "category": "ncert_textbook"
+            },
+            {
+              "evidence_id": "E3",
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.2.2-002",
+              "category": "ncert_textbook"
+            }
+          ],
+          "evidence": [
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.2.2-001",
+              "category": "ncert_textbook",
+              "score": 0.7787,
+              "cited": false
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.2.2-003",
+              "category": "ncert_textbook",
+              "score": 0.7714,
+              "cited": true
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.2.2-002",
+              "category": "ncert_textbook",
+              "score": 0.7784,
+              "cited": true
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.2-001",
+              "category": "ncert_textbook",
+              "score": 0.7104,
+              "cited": false
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH04-s4.2.1-003",
+              "category": "ncert_textbook",
+              "score": 0.7121,
+              "cited": false
+            }
+          ],
+          "warnings": [],
+          "rewrite": {
+            "method": "not_needed",
+            "query": "What does the steepness of a position-time graph tell us about the motion?"
+          },
+          "retrieval_queries": [
+            "What does the steepness of a position-time graph tell us about the motion?"
+          ],
+          "best_score": 0.7787,
+          "history_turns": 0,
+          "model_used": "gemini-3.5-flash-lite",
+          "provider_fallback": "not_used",
+          "error_category": null,
+          "requests": {
+            "embedding": 0,
+            "generation": 2,
+            "rewrite": 0,
+            "expansion": 0,
+            "answer": 2
+          },
+          "tokens": {
+            "input": 4013,
+            "output": 191,
+            "thoughts": 0
+          },
+          "waited_s": 16.06,
+          "server_latency_ms": 18562.9,
+          "session_id": "STU_002_L202612090329501717",
+          "case_id": "AR3",
+          "turn_index": 1,
+          "student": "STU_002",
+          "mode": "learn",
+          "question": "What does the steepness of a position-time graph tell us about the motion?",
+          "latency_ms": 18626.4,
+          "score": {
+            "checks": {
+              "status": true,
+              "must_mention": true,
+              "must_not": null,
+              "awaiting_attempt": null,
+              "verdict": null,
+              "premise_correction": null,
+              "retrieval": true,
+              "citation": true,
+              "citation_valid": true
+            },
+            "behaviour_pass": true,
+            "grounded_pass": true,
+            "failed": false
+          }
+        }
+      ]
+    },
+    {
+      "variant": "rag",
+      "case_id": "CK1",
+      "category": "contemporary",
+      "turns": [
+        {
+          "status": "answered",
+          "answer": "### From the textbook\nAccording to NCERT, Newton's third law states that to every action there is an equal and opposite reaction, and these forces act on two different objects [E4]. A rocket launch is explained by this law because its engine produces gas and expels it in one direction, which exerts an equal and opposite force on the rocket in the opposite direction [E5].\n\n### From NASA / ISRO\nAccording to ISRO, the indigenous CE20 cryogenic engine powers the upper stage of the LVM3 rocket and has undergone vacuum ignition trials to test its performance in space-like conditions [E1]. According to NASA, a rocket engine produces exhaust gases that are accelerated through a nozzle, generating thrust according to Newton's third law of motion [E3].\n\n### Inference\nThis suggests that the CE20 cryogenic engine relies on Newton's third law, producing an upward thrust force as a reaction to expelling high-speed exhaust gases downward. An observation that would support this is measuring a reaction force on the engine mount that corresponds directly to the momentum of the expelled exhaust.\n\n### Open question\nHow does re-starting a cryogenic engine in the vacuum of space alter the pressure conditions at the nozzle exit compared to ground level? A student could do a safe thought experiment by inflating a balloon, releasing the neck, and observing how the escaping air drives the balloon forward.",
+          "premise_correction": null,
+          "clarification_question": null,
+          "contemporary_connection": null,
+          "awaiting_student_attempt": false,
+          "hint_level": 0,
+          "citations": [
+            {
+              "evidence_id": "E1",
+              "chunk_id": "ISRO-CE20-VACUUM-IGNITION-sintro-001",
+              "category": "supplementary_isro"
+            },
+            {
+              "evidence_id": "E3",
+              "chunk_id": "NASA-GRC-ROCKET-THRUST-EQ-srocket-engine-001",
+              "category": "supplementary_nasa"
+            },
+            {
+              "evidence_id": "E4",
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-006",
+              "category": "ncert_textbook"
+            },
+            {
+              "evidence_id": "E5",
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-005",
+              "category": "ncert_textbook"
+            }
+          ],
+          "evidence": [
+            {
+              "chunk_id": "ISRO-CE20-VACUUM-IGNITION-sintro-001",
+              "category": "supplementary_isro",
+              "score": 0.739,
+              "cited": true
+            },
+            {
+              "chunk_id": "NASA-GRC-NEWTONS-LAWS-sexample-of-force-involving-aerod-001",
+              "category": "supplementary_nasa",
+              "score": 0.7097,
+              "cited": false
+            },
+            {
+              "chunk_id": "NASA-GRC-ROCKET-THRUST-EQ-srocket-engine-001",
+              "category": "supplementary_nasa",
+              "score": 0.6914,
+              "cited": true
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-006",
+              "category": "ncert_textbook",
+              "score": 0.7311,
+              "cited": true
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-005",
+              "category": "ncert_textbook",
+              "score": 0.7247,
+              "cited": true
+            }
+          ],
+          "warnings": [
+            "uncited_number"
+          ],
+          "rewrite": {
+            "method": "not_needed",
+            "query": "How is ISRO's CE20 cryogenic engine connected to what we learn about action and reaction?"
+          },
+          "retrieval_queries": [
+            "How is ISRO's CE20 cryogenic engine connected to what we learn about action and reaction?"
+          ],
+          "best_score": 0.739,
+          "history_turns": 0,
+          "model_used": "gemini-3.5-flash-lite",
+          "provider_fallback": "not_used",
+          "error_category": null,
+          "requests": {
+            "embedding": 0,
+            "generation": 1,
+            "rewrite": 0,
+            "expansion": 0,
+            "answer": 1
+          },
+          "tokens": {
+            "input": 4041,
+            "output": 502,
+            "thoughts": 716
+          },
+          "waited_s": 0.0,
+          "server_latency_ms": 3998.6,
+          "session_id": "STU_002_L20261209033011803e",
+          "case_id": "CK1",
+          "turn_index": 1,
+          "student": "STU_002",
+          "mode": "research",
+          "question": "How is ISRO's CE20 cryogenic engine connected to what we learn about action and reaction?",
+          "latency_ms": 4045.6,
+          "score": {
+            "checks": {
+              "status": true,
+              "must_mention": true,
+              "must_not": null,
+              "awaiting_attempt": null,
+              "verdict": null,
+              "premise_correction": null,
+              "retrieval": true,
+              "citation": true,
+              "citation_valid": true
+            },
+            "behaviour_pass": true,
+            "grounded_pass": true,
+            "failed": false
+          }
+        }
+      ]
+    },
+    {
+      "variant": "rag",
+      "case_id": "CK2",
+      "category": "contemporary",
+      "turns": [
+        {
+          "status": "insufficient_evidence",
+          "answer": "The provided knowledge base explains how rocket engines produce thrust and how Newton's third law of motion governs rocket launches and maneuvers in space [E2, E3, E5], but it does not contain the concept of inertia or Newton's first law of motion required to explain why an object continues moving after forces are removed.",
+          "premise_correction": null,
+          "clarification_question": null,
+          "contemporary_connection": null,
+          "awaiting_student_attempt": false,
+          "hint_level": 0,
+          "citations": [
+            {
+              "evidence_id": "E2",
+              "chunk_id": "NASA-WHAT-IS-A-ROCKET-sintro-002",
+              "category": "supplementary_nasa"
+            },
+            {
+              "evidence_id": "E3",
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-006",
+              "category": "ncert_textbook"
+            },
+            {
+              "evidence_id": "E5",
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-005",
+              "category": "ncert_textbook"
+            }
+          ],
+          "evidence": [
+            {
+              "chunk_id": "NASA-WHAT-IS-A-ROCKET-sintro-001",
+              "category": "supplementary_nasa",
+              "score": 0.7055,
+              "cited": false
+            },
+            {
+              "chunk_id": "NASA-WHAT-IS-A-ROCKET-sintro-002",
+              "category": "supplementary_nasa",
+              "score": 0.7102,
+              "cited": true
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-006",
+              "category": "ncert_textbook",
+              "score": 0.7019,
+              "cited": true
+            },
+            {
+              "chunk_id": "NASA-GRC-WHAT-IS-THRUST-sthrust-001",
+              "category": "supplementary_nasa",
+              "score": 0.6788,
+              "cited": false
+            },
+            {
+              "chunk_id": "NCERT-9SCI-2026-CH06-s6.6-005",
+              "category": "ncert_textbook",
+              "score": 0.6615,
+              "cited": true
+            }
+          ],
+          "warnings": [
+            "citation_added_from_text:E2",
+            "citation_added_from_text:E3",
+            "citation_added_from_text:E5"
+          ],
+          "rewrite": {
+            "method": "not_needed",
+            "query": "Why does a spacecraft keep moving through space after its engines are switched off?"
+          },
+          "retrieval_queries": [
+            "Why does a spacecraft keep moving through space after its engines are switched off?"
+          ],
+          "best_score": 0.7102,
+          "history_turns": 0,
+          "model_used": "gemini-3.5-flash-lite",
+          "provider_fallback": "not_used",
+          "error_category": null,
+          "requests": {
+            "embedding": 0,
+            "generation": 1,
+            "rewrite": 0,
+            "expansion": 0,
+            "answer": 1
+          },
+          "tokens": {
+            "input": 3950,
+            "output": 142,
+            "thoughts": 652
+          },
+          "waited_s": 0.0,
+          "server_latency_ms": 3340.3,
+          "session_id": "STU_002_L202612090330189ed8",
+          "case_id": "CK2",
+          "turn_index": 1,
+          "student": "STU_002",
+          "mode": "research",
+          "question": "Why does a spacecraft keep moving through space after its engines are switched off?",
+          "latency_ms": 3382.1,
+          "score": {
+            "checks": {
+              "status": false,
+              "must_mention": false,
+              "must_not": null,
+              "awaiting_attempt": null,
+              "verdict": null,
+              "premise_correction": null,
+              "retrieval": null,
+              "citation": null,
+              "citation_valid": null
+            },
+            "behaviour_pass": false,
+            "grounded_pass": false,
+            "failed": false
+          }
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "rag": {
+      "cases": {
+        "pass": 3,
+        "of": 9,
+        "rate": 0.333
+      },
+      "turns": 24,
+      "behaviour": {
+        "pass": 12,
+        "of": 24,
+        "rate": 0.5
+      },
+      "grounded": {
+        "pass": 12,
+        "of": 24,
+        "rate": 0.5
+      },
+      "followup_retrieval": {
+        "pass": 8,
+        "of": 8,
+        "rate": 1.0
+      },
+      "checks": {
+        "status": {
+          "pass": 13,
+          "of": 24,
+          "rate": 0.542
+        },
+        "must_mention": {
+          "pass": 10,
+          "of": 18,
+          "rate": 0.556
+        },
+        "must_not": {
+          "pass": 3,
+          "of": 3,
+          "rate": 1.0
+        },
+        "awaiting_attempt": {
+          "pass": 0,
+          "of": 1,
+          "rate": 0.0
+        },
+        "verdict": {
+          "pass": 1,
+          "of": 2,
+          "rate": 0.5
+        },
+        "premise_correction": {
+          "pass": 1,
+          "of": 1,
+          "rate": 1.0
+        },
+        "retrieval": {
+          "pass": 12,
+          "of": 12,
+          "rate": 1.0
+        },
+        "citation": {
+          "pass": 12,
+          "of": 12,
+          "rate": 1.0
+        },
+        "citation_valid": {
+          "pass": 13,
+          "of": 13,
+          "rate": 1.0
+        }
+      },
+      "by_category": {
+        "multi_turn": {
+          "cases": {
+            "pass": 1,
+            "of": 4,
+            "rate": 0.25
+          },
+          "turns_behaviour": {
+            "pass": 10,
+            "of": 19,
+            "rate": 0.526
+          }
+        },
+        "academic_retrieval": {
+          "cases": {
+            "pass": 1,
+            "of": 3,
+            "rate": 0.333
+          },
+          "turns_behaviour": {
+            "pass": 1,
+            "of": 3,
+            "rate": 0.333
+          }
+        },
+        "contemporary": {
+          "cases": {
+            "pass": 1,
+            "of": 2,
+            "rate": 0.5
+          },
+          "turns_behaviour": {
+            "pass": 1,
+            "of": 2,
+            "rate": 0.5
+          }
+        }
+      },
+      "latency_ms": {
+        "p50": 2039.0,
+        "p95": 13466.6,
+        "n": 24
+      },
+      "latency_excluding_pacing_ms": {
+        "p50": 2039.0,
+        "p95": 4045.6
+      },
+      "pacing_wait_s": 24.9,
+      "tokens": {
+        "input": 63823,
+        "output": 3364,
+        "thoughts": 4350,
+        "per_turn_mean": 2981
+      },
+      "requests": {
+        "embedding": 8,
+        "generation": 25,
+        "rewrite": 9,
+        "expansion": 1,
+        "answer": 15
+      },
+      "failures": [
+        {
+          "case": "MT2",
+          "turn": 2,
+          "status": "provider_error",
+          "error": "quota_exhausted"
+        },
+        {
+          "case": "MT2",
+          "turn": 3,
+          "status": "provider_error",
+          "error": "quota_exhausted"
+        },
+        {
+          "case": "MT2",
+          "turn": 4,
+          "status": "provider_error",
+          "error": "quota_exhausted"
+        },
+        {
+          "case": "MT2",
+          "turn": 5,
+          "status": "provider_error",
+          "error": "quota_exhausted"
+        },
+        {
+          "case": "MT3",
+          "turn": 1,
+          "status": "provider_error",
+          "error": "quota_exhausted"
+        },
+        {
+          "case": "MT4",
+          "turn": 4,
+          "status": "provider_error",
+          "error": "quota_exhausted"
+        },
+        {
+          "case": "MT4",
+          "turn": 5,
+          "status": "provider_error",
+          "error": "quota_exhausted"
+        },
+        {
+          "case": "AR1",
+          "turn": 1,
+          "status": "provider_error",
+          "error": "quota_exhausted"
+        },
+        {
+          "case": "AR2",
+          "turn": 1,
+          "status": "provider_error",
+          "error": "quota_exhausted"
+        }
+      ],
+      "quota_events": 9,
+      "fallback_used": 9,
+      "warning_counts": {
+        "generation_not_sent": 9,
+        "citation_added_from_text": 3,
+        "expansion_failed": 2,
+        "law_cited_to_supplementary_only": 1,
+        "generation_skipped": 1,
+        "uncited_number": 1
+      }
+    }
+  }
+}

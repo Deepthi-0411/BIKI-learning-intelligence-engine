@@ -17,8 +17,8 @@ Status: Milestone 1 design. Sections marked *(L2)* are designed now and built af
 | API | FastAPI + Uvicorn, Pydantic v2 | Preferred by the brief; typed request/response schemas generate the OpenAPI docs the README must reference |
 | DB access | SQLAlchemy 2 (sync) + psycopg 3, Alembic | Sync keeps the code simple. Model calls dominate latency, and FastAPI runs sync endpoints in a threadpool |
 | Vector store | PostgreSQL 16 + pgvector (Docker image `pgvector/pgvector:pg16`) | One store for vectors, metadata and conversations. Metadata filters are plain SQL `WHERE` clauses. Maps 1:1 to Cloud SQL |
-| LLM | `GenerationRouter`: selected by `LLM_PROVIDER`; Gemini uses Google's official `google-genai` SDK with structured JSON output, Groq and OpenAI use strict `json_schema` Chat Completions. Cohere remains the separate embedding provider | Bounded retries and configured transient failover share the tutor deadline. One schema/output repair is attempted; if it fails, the alternate provider gets one attempt. Diagnostics show the provider and model version actually used |
-| Embeddings | Cohere `embed-v5.0-fast`, `output_dimension=768`, `input_type` `search_document` for chunks and `search_query` for questions (revised 2026-12-07; before: `gemini-embedding-2` with text prefixes) | 768 dims fit the existing `vector(768)` column and HNSW index; vectors are L2-normalised before storage. `truncate=NONE` so no text is cut silently. Vectors live in `chunk_embeddings`, one row per chunk and model |
+| LLM | Gemini only (D29): `gemini-3.5-flash-lite` primary, `gemini-3.5-flash` fallback, via Google's `google-genai` SDK with structured JSON output (`response_json_schema`) | `GenerationRouter` sends a turn to the fallback model when the primary fails or its circuit breaker is open. Requests are paced per model, 429 `retryDelay` is honoured, a per-day quota is never retried, and at most `TUTOR_MAX_GENERATION_REQUESTS` (4) generation requests are sent per turn. Diagnostics show the model actually used |
+| Embeddings | `gemini-embedding-2`, 768 dimensions; chunks embedded as `title: … | text: …`, questions as `task: search result | query: …` (the model takes no `task_type`) | 768 dims fit the `vector(768)` column and HNSW index. Vectors live in `chunk_embeddings`, one row per chunk and model; a circuit breaker stops embedding calls during an outage |
 | Parsing | PyMuPDF (PDF), BeautifulSoup4 + lxml (HTML) | Required by the brief; PyMuPDF keeps page numbers for citations |
 | Frontend | React + TypeScript + Vite (versions from the current `create-vite` template, recorded in M7), plain CSS, `fetch` | Required. No UI kit or state library needed at this size |
 | Tooling | `uv` (Python 3.14 pinned, see ASSESSMENT_ANALYSIS D8), npm, Docker Compose, pytest, Vitest | Reproducible local setup |
@@ -29,53 +29,43 @@ The embedding model and dimension are stored with every vector (`chunk_embedding
 
 ```mermaid
 flowchart LR
-  subgraph Browser["React + TS (Vite)"]
-    UI[ConversationPanel / DiagnosticsPanel / Level2Panel]
+  subgraph Browser["React + TypeScript (Vite)"]
+    UI[ConversationPanel · DiagnosticsPanel · Level 2 panel]
     API[services/api.ts]
   end
-  subgraph Backend["FastAPI"]
-    R[api/routers]
+  subgraph Backend["FastAPI (backend/app)"]
+    R[API routers]
+    ST[Students / Sessions]
     CS[ConversationService]
     HS[HistoryService]
-    QR[QueryRewriter]
-    RS[Retriever]
+    QR[QueryRewriter / QueryExpander]
+    RS[Retriever: pgvector cosine + full-text]
+    EMBQ[GeminiEmbedder + circuit breaker]
     PB[PromptBuilder + prompts/]
-    LLM[GenerationRouter]
-    GEMINI[GeminiClient]
-    GROQ[GroqClient]
-    OPENAI[OpenAIClient]
-    LLM --> GEMINI
-    LLM --> GROQ
-    LLM --> OPENAI
-    EMBQ[CohereEmbedder]
-    RV[ResponseValidator + CitationValidator]
-    ST[Students/Sessions repos]
+    GR[GenerationRouter: primary then fallback model]
+    GP[GeminiProvider: pacing, retries, cooldowns]
+    RV[ResponseValidator · CitationValidator · GroundingCheck]
   end
   subgraph Ingestion["Offline CLI (backend/app/ingestion)"]
-    ACQ[acquire] --> PARSE[pdf_parser / html_parser] --> CLEAN[cleaner] --> CHUNK[chunker] --> EMB[embedder] --> LOAD[db_loader]
-    DS[student_dataset_loader]
+    ACQ[acquire] --> PARSE[pdf / html parser] --> CLEAN[cleaner] --> CHUNK[chunker] --> EMB[embedder] --> LOAD[db_loader]
+    DS[student dataset loader]
   end
-  DB[(PostgreSQL + pgvector)]
-  GG[[Gemini API]]
-  G[[Groq API]]
-  O[[OpenAI API]]
-  CO[[Cohere API]]
+  DB[(PostgreSQL 16 + pgvector)]
+  GG[[Gemini API: gemini-3.5-flash-lite, gemini-3.5-flash, gemini-embedding-2]]
 
-  UI --> API -->|JSON/HTTP| R --> CS
+  UI --> API -->|JSON via the /api dev proxy| R
+  R --> ST --> DB
+  R --> CS
   CS --> HS --> DB
-  CS --> QR --> LLM
-  CS --> RS --> DB
-  RS --> EMBQ --> CO
-  EMB --> CO
-  CS --> PB --> LLM
-  GEMINI --> GG
-  GROQ --> G
-  OPENAI --> O
+  CS --> QR --> GR
+  CS --> RS --> EMBQ --> GG
+  RS --> DB
+  CS --> PB --> GR --> GP --> GG
   CS --> RV
-  CS --> DB
+  CS -->|messages + diagnostics| DB
+  EMB --> GG
   LOAD --> DB
   DS --> DB
-  EMB --> G
 ```
 
 ## 4. Request flow: `POST /sessions/{id}/messages`
@@ -108,7 +98,7 @@ flowchart LR
    per query, before the interleave above: full-text search can reorder evidence but can never admit a chunk
    the cosine gate refuses (Ohm's law matches "law" in the Newton passages and is still refused).
    *Concept query (2026-12-08):* when the student's own words score below RETRIEVAL_EXPANSION_BELOW (0.45) and no
-   rewrite formed the query (first or self-contained message), one small Groq call (app/prompts/query_expand.md,
+   rewrite formed the query (first or self-contained message), one small Gemini call (app/prompts/query_expand.md,
    strict JSON {in_scope, query}, 1 attempt within REWRITE_BUDGET_S) names the textbook concepts behind an
    everyday question ("passengers lurch forward when the bus stops" → "inertia Newton's first law …"); the concept
    query is embedded and searched like the others and interleaved after the student's words. in_scope=false
@@ -117,18 +107,17 @@ flowchart LR
 7. Decide grounding state: ≥1 chunk above τ → grounded; none → the model is told evidence is missing
    and must ask to clarify or state the limitation (status=insufficient_evidence / out_of_scope).
 8. PromptBuilder: system prompt (mode template + rules) | delimited evidence blocks [E1..E5] | conversation history | user turn.
-9. GenerationRouter.generate_json (strict json_schema = TutorLLMOutput, max_completion_tokens cap,
-   provider-specific retries and cooldowns within the request deadline; transient primary failures use fallback).
-   *429 (2026-12-08):* a retry-after above GROQ_RATE_LIMIT_MAX_WAIT_S ends the call and starts a cooldown on the
-   shared client; until it ends, the next call (answer after a rate-limited rewrite or concept query, or the next
-   message) waits only if the rest fits the maximum wait and the deadline, otherwise fails as rate_limited with no
-   request sent (warning generation_not_sent). Every attempt records its wait (waited_s), the x-ratelimit-* headers
-   of the response and, for an error, the safe fields of the error body (type, code, param, redacted message).
+9. GenerationRouter.generate_json (Gemini structured output: response_json_schema = the TutorLLMOutput schema,
+   output-token cap, retries and cooldowns within the request deadline; a failed or breaker-open primary model
+   sends the turn to the fallback model). At most TUTOR_MAX_GENERATION_REQUESTS (4) generation requests per turn.
+   *429 (Gemini-only, 2026-12-08):* requests are paced below GEMINI_REQUESTS_PER_MINUTE per model before they are
+   sent. A 429's RetryInfo delay is honoured when it fits GEMINI_RATE_LIMIT_MAX_WAIT_S and the deadline; a longer
+   one starts a cooldown on that model, during which no request is sent (warning generation_not_sent). A per-day
+   QuotaFailure is never retried. Every attempt records its wait (waited_s), HTTP status and error category.
 10. ResponseValidator: parse JSON → Pydantic. On failure: ONE format-repair call. Still invalid → status=invalid_output.
-    *Schema rejection (2026-12-08):* Groq answers HTTP 400 code json_validate_failed when the model's own output
-    fails the strict schema. That one code (no other 400) gets the single repair: the rejected failed_generation
-    goes through the format-repair prompt, or the prompt is sent once more when Groq returned none; only if the
-    deadline still allows an attempt. A second rejection, or repaired output that still fails, is invalid_output.
+    *LaTeX in JSON (D36):* a single-backslash LaTeX command that JSON would read as a control character (\text,
+    \frac) is doubled before json.loads. The one repair is sent only if the deadline and the per-turn request
+    budget still allow it; repaired output that still fails is invalid_output.
 11. CitationValidator: every cited label must be in the E-map for THIS request; unknown labels are stripped
     and added to warnings; an answer that claims grounding with zero valid citations is downgraded to a warning state.
     *As built:* marker variants (【E1】, [[E1]]) are normalised first, and "[claim: …]" annotations (the citation's
@@ -320,12 +309,12 @@ The default selection is STU_003 / Session 02 to match the reference.
 
 `rag_no_rewrite` is the "further justified retrieval improvement" ablation: it shows what query rewriting adds for follow-ups.
 
-## 13. GCP migration path (documented now, priced in Milestone 9)
+## 13. GCP migration path (approximate costs: README, "GCP mapping and approximate cost")
 
 | Local | GCP |
 |---|---|
 | Postgres + pgvector (Docker) | Cloud SQL for PostgreSQL with pgvector (same schema/migrations); Vertex AI Vector Search only if corpus grows large |
-| Groq and Cohere API keys | Keys in Secret Manager, injected into Cloud Run; both providers stay external APIs (no Vertex equivalent for these models) |
+| `GEMINI_API_KEY` (Gemini Developer API) | Key in Secret Manager, injected into Cloud Run. Or the same models on Vertex AI (`google-genai` with `vertexai=True`, project and region) using the Cloud Run service account and no key: a change in `services/gemini_factory.py`, not implemented |
 | FastAPI via Uvicorn | Cloud Run container (backend Dockerfile) |
 | React dev server | Static build on Cloud Storage + Cloud CDN, or served from Cloud Run |
 | `data/raw` files | Cloud Storage bucket (ingestion job reads `gs://`) |

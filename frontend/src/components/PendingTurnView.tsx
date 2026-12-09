@@ -27,7 +27,7 @@ interface Explained {
   waitS: number | null;
 }
 
-const SAVED = "Your question is saved: Retry sends it again without creating a duplicate.";
+const SAVED = "Your question is kept here: Retry sends it again without creating a duplicate.";
 
 /**
  * Turn a failure into a truthful, student-facing message, based only on what the backend returned.

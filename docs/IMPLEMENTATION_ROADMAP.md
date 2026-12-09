@@ -8,9 +8,7 @@ Status legend: ☐ not started · ◐ in progress · ☑ verified
 | Item | Needed by | Status |
 |---|---|---|
 | Docker Desktop running (`docker info` succeeds) | M2 | ☑ running; `postgres` healthy (2026-12-07) |
-| `GEMINI_API_KEY` in `backend/.env` | M4 (embeddings), M5+ | ☑ set (2026-12-07); no longer read after the provider migration |
-| `GROQ_API_KEY` in `backend/.env` | Provider migration (generation), M6+ | ☑ set (2026-12-07); tier limit 8,000 tokens/min for `openai/gpt-oss-120b` |
-| `COHERE_API_KEY` in `backend/.env` (free trial key) | Provider migration (embeddings, re-embedding), M6+ | ☑ set (2026-12-07) |
+| `GEMINI_API_KEY` in `backend/.env` | Generation and embeddings (Gemini only since D29) | ☑ set; free tier (per-minute and per-day limits) |
 | Node 22, uv, Git | M2/M7 | ☑ present (Node 22.14, uv 0.12.15, Docker CLI 29.8) |
 
 ## M1 — Assessment & architecture ☑
@@ -94,7 +92,7 @@ Deviations:
 - A single-turn grounded answer returns valid citations that resolve to real chunks.
 - Failure-path tests pass: timeout → `provider_error`; malformed JSON → one repair → `invalid_output`; unknown citation → stripped + warning; no evidence above τ → `insufficient_evidence`; injected instruction in evidence → ignored.
 
-## M6 — Multi-turn engine & modes — implemented, not closed (branch `m6/multi-turn`)
+## M6 — Multi-turn engine & modes ☑ (closed 2026-12-09: the demo chain and the three modes verified live in the M8 benchmark, MT1 5/5 on the final prompts)
 **Files:** `services/history_service.py`, `services/query_rewriter.py`, `services/conversation_service.py`, `services/source_service.py`, `api/sessions.py` (`POST /sessions/{id}/messages`, `GET /sessions/{id}/diagnostics`), `api/sources.py` (`GET /sources/{id}`), `api/deps.py`, `prompts/query_rewrite.md`, `scripts/chat_demo.py`, `tests/test_conversation.py`. Deviation: the planned `api/messages.py` was not needed; the message routes live in `api/sessions.py`.
 **Done when:**
 - The rocket demo chain (Newton 3 → rockets → "without air?" → "ISRO example") retrieves the right evidence at each turn. Verified by logs and by a scripted real-model run.
@@ -222,11 +220,21 @@ Done:
 
 - Each learning-mode click opens a new conversation for that mode; old chats stay in the session list (D37).
 - Mode behaviour aligned with the brief: Learn explains for understanding and handles follow-ups, "Beyond the textbook" connections, safety rule, Research evidence vs hypothesis, stricter Challenge verdicts (D38).
+- Learn kept simple: answer + one example, reasons only when asked why; README gained the frontend run step and the structured-output interface (D39).
 
 Waiting for the owner's reference app:
 - UI redesign: a single scrolling conversation, a collapsible diagnostics panel, and the Level 2 panel.
 
-## M7 — React frontend — implemented; acceptance verification pending
+## M7 — React frontend ☑ (acceptance verified 2026-12-09)
+**Verified in the browser on 2026-12-09:**
+- STU_003 / Session 02 shows 15 items in order, read-only.
+- A new conversation answers live against the real backend.
+- The off-topic question shows *Outside BIKI's topics*.
+- With the backend stopped, the error and Retry state appears; after a restart, Retry answered once.
+- The Level 2 panel shows "not available yet".
+- The layout works at 375 px.
+
+The OpenAPI drift guard is `backend/tests/test_api_contract.py`: it compares every TypeScript interface in `frontend/src/types/api.ts` with the OpenAPI schema of the same name.
 **Files:** `frontend/` (Vite React-TS), `src/types/api.ts`, `src/services/api.ts`, hooks, components per the architecture §10
 **Done when:**
 - STU_003 / Session 02 shows the 15-item historical timeline in the correct order.
@@ -251,7 +259,21 @@ Defects found: Challenge mode withholds the formula after a correct attempt (MT3
 **Files:** `backend/evaluation/{fixtures/level1_cases.yaml, run_eval.py, scoring.py, results/, report.md}`
 **Done when:** the 9 Level 1 cases are authored *before* the first run and executed for `rag`, `direct` and `rag_no_rewrite` on the real model. The report has denominators, P50/P95, tokens, citation validity, failures and quota notes. The full pytest suite passes.
 
-## M9 — Submission
+## M9 — Submission ◐ (docs done 2026-12-09; owner items open)
+Done:
+- README: architecture diagram, UI guide, structured-output interface, frontend setup.
+- GCP mapping with approximate costs (list prices checked 2026-12-09).
+- Decisions and limitations.
+- `docs/AI_USAGE_DECLARATION.md` (draft) and `docs/DEMO_SCRIPT.md`.
+- Architecture doc updated to Gemini-only.
+
+Open (owner):
+- Record the demo video.
+- Complete the AI usage declaration (thread links, YC Paxel report).
+- Push the repository and verify setup from a clean clone.
+- Rerun the 9 quota-failed benchmark turns after the daily reset (command in `backend/evaluation/report.md`).
+
+Original scope:
 README (architecture diagram, setup verified from a clean clone, API, model config, UI guide, decisions, limitations), `API_DOCUMENTATION.md`, GCP mapping with costs checked against current pricing pages, AI usage declaration, demo script (≤3 min, including a failure/uncertainty path).
 
 ## Level 2 (after the L1 checklist) — outline

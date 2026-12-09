@@ -90,7 +90,8 @@ def test_connection_must_cite_evidence_and_hold_no_question() -> None:
 @pytest.mark.parametrize(
     ("mode", "answer", "kw", "expected"),
     [
-        ("learn", "Inertia [E1].", {}, ["mode_shape: learn_check_question_missing"]),
+        ("learn", "Inertia [E1].", {}, []),  # a short answer is the Learn shape (no check line needed)
+        ("learn", "Inertia [E1]. " + "word " * 140, {}, ["mode_shape: too_long (142 words > 130)"]),
         (
             "research",
             "### From the textbook\nInertia [E1].",
@@ -133,8 +134,8 @@ def test_no_primary_warning_when_no_ncert_evidence_was_given() -> None:
 
 def test_tutor_reports_grounding_warnings_on_answered_replies_only(monkeypatch: pytest.MonkeyPatch) -> None:
     fake_retrieval(monkeypatch, [_chunk(1, 0.80), _chunk(2, 0.72)])
-    service, _ = _service(GenResponse(_llm_json(answer_markdown="F = ma [E1].")))
-    assert "mode_shape: learn_check_question_missing" in _ask(service).diagnostics.warnings
+    service, _ = _service(GenResponse(_llm_json(answer_markdown="F = ma [E1]. " + "word " * 140)))
+    assert any(w.startswith("mode_shape: too_long") for w in _ask(service).diagnostics.warnings)
     service, _ = _service(GenResponse(_llm_json(status="clarification_needed", answer_markdown="Which?")))
     assert not any(w.startswith("mode_shape") for w in _ask(service).diagnostics.warnings)
 

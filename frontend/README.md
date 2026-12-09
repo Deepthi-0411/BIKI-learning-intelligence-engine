@@ -43,7 +43,7 @@ See `.env.example`. Only `VITE_*` variables reach the browser:
 | `VITE_MESSAGE_TIMEOUT_MS` | `120000` | Client timeout for a tutor reply (backend deadline: 90 s). |
 | `BIKI_BACKEND_URL` | `http://127.0.0.1:8000` | Where the dev/preview proxy forwards `/api` (not shipped). |
 
-Provider keys (Groq, Cohere) stay in `backend/.env`; the frontend never sees them.
+The Gemini API key stays in `backend/.env`; the frontend never sees it.
 
 ## Backend endpoints used
 
@@ -70,7 +70,7 @@ title, publisher, chapter, section, pages and URL.
 - **Idempotent retry**: each message gets a UUID `client_message_id`. A failed turn (timeout, 5xx,
   429, `message_in_progress`, or a 200 reply with `provider_error` / `invalid_output`) shows a Retry
   button that resends the **same** key, content and mode, so the backend never stores the message
-  twice. When the backend reports `retry_after_s` (Groq 429), Retry is disabled until it has passed.
+  twice. When the backend reports `retry_after_s` (a Gemini 429), Retry is disabled until it has passed.
   The key of the last unanswered turn is also kept in `localStorage` per session, so Retry still
   works after a page reload.
 - **States**: loading, empty, error (with retry), read-only historical sessions (imported dataset),

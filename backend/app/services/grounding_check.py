@@ -18,8 +18,8 @@ Checks (each adds one warning):
   block of this request mentions (the prompt forbids naming examples from memory).
 * ``connection_uncited``: ``contemporary_connection`` cites no evidence of this request (a NASA /
   ISRO application cites that evidence; an everyday application cites the NCERT law it rests on).
-* ``mode_shape: ...``: the answer misses the shape its mode prompt asks for (Learn check
-  question, Research sections, Challenge length) or exceeds the mode's word budget.
+* ``mode_shape: ...``: the answer misses the shape its mode prompt asks for (Research sections,
+  Challenge length) or exceeds the mode's word budget (Learn is kept short: answer and example).
 
 The checks are heuristics over text: a warning is a pointer for a human or the evaluation, and a
 missing warning does not prove an answer correct.
@@ -67,7 +67,7 @@ NAMED_EXAMPLES = (
 )
 # Word budgets of answer_markdown per mode; the prompts ask for less (see app/prompts/mode_*.md).
 # Challenge: a guiding question is asked for in about 60 words, an evaluated attempt in about 120.
-WORD_BUDGET = {"learn": 220, "research": 300, "challenge": 130}
+WORD_BUDGET = {"learn": 130, "research": 300, "challenge": 130}
 # "According to NASA, ..." is the attribution the prompt asks for when only NASA / ISRO evidence
 # states a definition, so such a sentence is not flagged as a law cited to supplementary evidence.
 ATTRIBUTED = re.compile(
@@ -149,8 +149,6 @@ def check_grounding(
     budget = WORD_BUDGET.get(mode)
     if budget is not None and (mode != "challenge" or guiding) and words > budget:
         warnings.append(f"mode_shape: too_long ({words} words > {budget})")
-    if mode == "learn" and "**Check:**" not in answer:
-        warnings.append("mode_shape: learn_check_question_missing")
     if mode == "research":
         headings = " ".join(re.findall(r"^\s*#{2,4}\s*(.+)$", answer, re.M)).lower()
         for label, pattern in RESEARCH_SECTIONS:

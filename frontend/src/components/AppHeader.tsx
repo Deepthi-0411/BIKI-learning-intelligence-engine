@@ -1,6 +1,5 @@
 import { GraduationCap, RefreshCw } from "lucide-react";
 import type { BackendState } from "@/hooks/useBackendHealth";
-import type { ModelsResponse } from "@/types/api";
 import { cn } from "@/lib/utils";
 
 const STATE_TEXT: Record<BackendState, string> = {
@@ -12,16 +11,20 @@ const STATE_TEXT: Record<BackendState, string> = {
 
 interface Props {
   backend: BackendState;
-  models: ModelsResponse | null;
   onRecheck: () => void;
 }
 
-export function AppHeader({ backend, models, onRecheck }: Props) {
-  const statusTitle = backend === "ready"
-    ? models?.models.length
-      ? "Tutor is online. See AI diagnostics for the model that served the selected reply."
-      : "Tutor is online. Model details are not available yet."
-    : "Check the tutor connection again";
+export function AppHeader({ backend, onRecheck }: Props) {
+  // What the badge means: the backend answered /health/ready (database, pgvector and migrations OK).
+  // It does not call Gemini; a model failure shows on the reply itself and in AI diagnostics.
+  const statusTitle =
+    backend === "ready"
+      ? "BIKI's server, database and knowledge base are ready. Click to check again."
+      : backend === "not_ready"
+        ? "BIKI's server is running but its database is not ready yet. Click to check again."
+        : backend === "unreachable"
+          ? "BIKI's server cannot be reached. Start the backend, then click to check again."
+          : "Checking BIKI's server…";
 
   return (
     <header className="rounded-2xl border border-line bg-panel px-4 py-3 sm:px-6 sm:py-4">
