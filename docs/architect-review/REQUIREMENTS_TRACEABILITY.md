@@ -55,7 +55,7 @@ Last synchronised: **2026-12-09** against the repository at `90d0b08` plus the u
 | Misconceptions across turns and sessions; misconception vs careless wording vs numerical error vs missing evidence | VERIFIED | 8 codes, 49/50 agreement; `tests/test_learning_rules.py` |
 | Later answers revise diagnoses without overwriting history | VERIFIED | Append-only tables (`0004_learning_intelligence`) |
 | Recommendations differ for ≥ 2 learners and update with new evidence | VERIFIED | Level 2 benchmark 6/6 (`results/level2_cases_20261209T081635Z.json`) |
-| UI: evaluation, evidence, misconception status, concept history, next step; updates on a new answer | PARTIAL | `AnswerEvaluationPanel` (milestone A) shows evaluation and evidence for the current session; misconception status, concept history and next step are in the API but not displayed since the rebuild (`LearningIntelligencePanel` kept, not rendered) |
+| UI: evaluation, evidence, misconception status, concept history, next step; updates on a new answer | VERIFIED | `AnswerEvaluationPanel` shows evaluation and evidence for the current session; `LearningIntelligencePanel` shows misconception status, concept history and next step (D50), checked in the browser on STU_002, STU_003 and STU_004 |
 | 6 Level 2 benchmark cases | VERIFIED | 6/6 pass |
 
 ## Deliverables

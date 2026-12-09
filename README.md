@@ -121,6 +121,7 @@ npm run dev
 3. Type a question and press **Send**. The source line under each reply shows where it came from.
 4. **Show diagnostics** shows how the answer was made.
 5. The **Student answer evaluation** panel lists the student's evaluated Challenge answers for this session.
+6. The **Learning progress** panel shows the recommended next step and any misconceptions, from all of the student's sessions.
 
 If something fails (for example Gemini is busy), the question is kept and **Retry** sends it again.
 

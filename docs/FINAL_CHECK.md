@@ -23,7 +23,7 @@ Checked against the assessment requirements as summarised in `docs/ASSESSMENT_AN
 | Reliability and evaluation (10) | **8** | Request budget, timeouts, schema validation, injection-safe evidence, logging; 9-case benchmark written first and hash-pinned, RAG vs direct, P50/P95, real and mocked runs separate | Each case run once; the last full recheck is partial (9 of 24 turns not run, daily quota) |
 | Architecture and functional UI (5) | **5** | Student / session / mode selection, citations, diagnostics, all five states, real backend | — |
 | **Level 1 (60)** | **51** | | |
-| Level 2 (40) | **30** | 5 verdict classes; misconceptions across turns and sessions; append-only history; recommendations per learner; Level 2 benchmark 6/6; agreement 46/50 verdicts, 49/50 misconception codes | The UI now shows only answer evaluation: misconception status, concept history and next step are built in the backend but not shown since the panel was rebuilt (milestone A only) |
+| Level 2 (40) | **30** | 5 verdict classes; misconceptions across turns and sessions; append-only history; recommendations per learner; Level 2 benchmark 6/6; agreement 46/50 verdicts, 49/50 misconception codes | At the time of this check the UI showed only answer evaluation. Since D50 it also shows misconceptions, concept history and the next step; the estimate has not been redone |
 | **Total (100)** | **≈ 81** | | |
 
 ## 3. Deliverables
@@ -46,6 +46,6 @@ Checked against the assessment requirements as summarised in `docs/ASSESSMENT_AN
 | 3 | ~~Requirements traceability stale~~ | Fixed: synchronised to 2026-12-09 | — |
 | 4 | ~~`docs/API_DOCUMENTATION.md` empty~~ | Fixed: every endpoint, an example turn and the error codes, checked against the code | — |
 | 5 | ~~README said "D1–D39"~~ | Fixed: D1–D48 | — |
-| 6 | Level 2 UI shows evaluation only | Level 2 UI marks at risk | Next milestones (misconceptions, states, recommendations) |
+| 6 | ~~Level 2 UI shows evaluation only~~ | Fixed: misconceptions, concept history and recommendations are shown (D50) | — |
 | 7 | Free-tier Gemini quota | A public URL spends the daily quota for every visitor; the benchmark recheck needs a quota reset | Paid key, or demo and benchmark on different days |
 | 8 | No authentication | Fine for synthetic students only; never real student data | Keep the "synthetic data only" note |
