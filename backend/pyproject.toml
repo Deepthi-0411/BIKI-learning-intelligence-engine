@@ -28,6 +28,10 @@ dev = [
     "ruff",
 ]
 
+[tool.vercel]
+# Vercel deployment entry point (README "Deploy to Vercel"); unused locally.
+entrypoint = "vercel_app:app"
+
 [tool.uv]
 package = false
 

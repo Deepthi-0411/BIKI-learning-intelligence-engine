@@ -505,6 +505,28 @@ docker-compose.yml
 
 The free Gemini tier used for development has per-minute and per-day limits (see the benchmark report); a paid key removes most of the provider errors seen there. Sources: [Gemini API pricing](https://ai.google.dev/gemini-api/docs/pricing), [Gemini 3.5 Flash-Lite](https://ai.google.dev/gemini-api/docs/models/gemini-3.5-flash-lite), [Cloud Run pricing](https://cloud.google.com/run/pricing), [Cloud SQL pricing](https://cloud.google.com/sql/pricing). Not deployed: the solution runs locally only.
 
+## Deploy to Vercel (optional)
+
+Free hosting: two Vercel projects from this repository (the FastAPI backend as a Python function, the React frontend as a static site) and a free [Neon](https://neon.com) Postgres database, which includes pgvector. The frontend forwards `/api/*` to the backend with a Vercel rewrite, just as the Vite dev proxy does locally, so the backend needs no CORS change. No secret is committed: the Gemini key and the database URL are set only in the Vercel dashboard.
+
+1. **Database (Neon).** Create a project with Postgres 16 or newer, region **AWS US East (N. Virginia)** to match Vercel's default function region (`iad1`): every tutor turn makes several database round trips. Copy the connection string (Dashboard → Connect; the direct one, not "pooled").
+2. **Load the schema and data from your machine.** Put the connection string in `backend/.env.neon` as `DATABASE_URL=postgresql://…?sslmode=require` (the file is git-ignored), then:
+
+   ```bash
+   cd backend
+   set -a; . ./.env.neon; set +a          # PowerShell: $env:DATABASE_URL = "<the string>"
+   uv run alembic upgrade head            # creates the vector extension and the tables
+   uv run python -m scripts.import_student_dataset
+   uv run python -m scripts.acquire_sources
+   uv run python -m scripts.ingest        # reuses data/processed/embedding_cache.jsonl: no new embedding calls for unchanged chunks
+   ```
+
+3. **Backend project.** Vercel → Add New → Project → import this repository. **Root Directory: `backend`** (Framework preset: FastAPI or Other). Environment variables: `GEMINI_API_KEY`, `DATABASE_URL` (the Neon string), `APP_ENV=production`. Vercel reads `pyproject.toml` / `uv.lock`, Python 3.14 from `.python-version`, and the entry point `vercel_app:app` from `[tool.vercel]`. Check `https://<backend>.vercel.app/health/ready` (database, pgvector and migrations).
+4. **Frontend project.** Import the same repository again. **Root Directory: `frontend`** (preset Vite). In `frontend/vercel.json`, the rewrite destination must be the backend URL from step 3. No environment variables are needed (`VITE_API_BASE_URL` defaults to `/api`).
+5. **Check:** open the frontend URL, pick a student, ask a question in Learn mode.
+
+**Limits.** Vercel Hobby functions run for up to 300 s; a tutor turn is capped at 90 s by `TUTOR_REQUEST_DEADLINE_S`. Neon's free plan has a small storage cap (the knowledge base uses a few MB) and scales to zero when idle, so the first request after a pause is about a second slower. A public deployment spends the Gemini key's quota for anyone who uses it; with a free-tier key, the limit is the daily quota, not money.
+
 ## Decisions and limitations
 
 The decisions, with the reason and the evidence for each, are in [docs/architect-review/DECISION_LOG.md](docs/architect-review/DECISION_LOG.md) (D1–D39). The main ones: PostgreSQL + pgvector as the single store (maps to Cloud SQL); Gemini only, with a fallback model and a per-turn request budget; retrieval with the rewritten follow-up **and** the student's own words, interleaved by rank; evidence quoted as data in the prompt; server-side citation and grounding checks; the model is steered by prompts, not fine-tuned.
