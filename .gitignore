@@ -50,3 +50,6 @@ data/processed/*
 *.key
 service-account*.json
 credentials*.json
+
+# BIKI's assessment material (not redistributed; keep local copies here)
+docs/assessment/

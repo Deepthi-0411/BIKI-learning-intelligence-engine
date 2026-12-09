@@ -10,6 +10,8 @@ Status: Milestone 1 · Written 2026-12-07 · Based on direct inspection of all t
 | 2 | `data/reference/02_Student_Interactions.json` | All 50 records + header | SHA-256 `97239398…69d3`. Never modified. |
 | 3 | `docs/assessment/03_Frontend_Reference.png` | Full image, 1600×1100 | The PDF names it `.png`. |
 
+**Not in the repository (2026-12-09):** the assessment PDF and the frontend reference PNG are BIKI's material, so they were removed from the repository before it was published; keep your own copies in `docs/assessment/` (git-ignored). The student dataset stays: the importer and the tests need it.
+
 **Housekeeping performed:** the files arrived as `02_Student_Interactions.json.json` and `03_Frontend_Reference.webp.png`. The second was a PNG with a misleading `.webp` part. Both were renamed to the canonical names the PDF uses, and the SHA-256 hashes were checked before and after (identical).
 
 ## 2. What the assessment requires (from the PDF)
