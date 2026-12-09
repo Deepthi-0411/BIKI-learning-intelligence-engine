@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import secrets
 from datetime import UTC, datetime
+from typing import Any
 
 from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session
@@ -124,6 +125,17 @@ def list_student_sessions(db: Session, student_id: str) -> list[SessionOut]:
     return [to_session_out(s, counts[s.session_id]) for s in sessions]
 
 
+def _challenge_state(m: Message) -> dict[str, Any]:
+    """Challenge state of a stored tutor reply (from its stored answer), so a reloaded page knows it."""
+    if m.role != "tutor":
+        return {}
+    answer = (m.diagnostics or {}).get("answer") or {}
+    return {
+        "awaiting_student_attempt": bool(answer.get("awaiting_student_attempt", False)),
+        "hint_level": int(answer.get("hint_level") or 0),
+    }
+
+
 def create_live_session(db: Session, student_id: str, topic: str | None) -> SessionOut:
     get_student(db, student_id)
     session = LearningSession(
@@ -200,6 +212,7 @@ def build_timeline(db: Session, session: LearningSession) -> SessionTimeline:
                 mode=m.mode,  # type: ignore[arg-type]
                 status=m.status,
                 citations=m.citations,
+                **_challenge_state(m),
             )
             for m in messages
         ]

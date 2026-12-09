@@ -154,6 +154,23 @@ uv run python -m scripts.chat_demo --pause-s 3            # student STU_003 by d
 
 It runs, through the same `ConversationService` the API uses, the rocket chain in one new live session (Newton's third law → how a rocket moves → "without air?" → "Give me an ISRO example.") and one question in three new sessions (Learn, Challenge, Research). For every turn it prints the rewrite, the retrieval queries, the evidence (category, score), the status, the citations and the answer, then checks the M6 conditions. Exit code 0 when every check passes, 1 when one fails (including a turn lost to a provider error), 2 on a configuration error. A JSON record goes to `backend/evaluation/results/m6_chat_demo_<UTC timestamp>.json`. **It sends live requests (per turn up to two answer attempts per model, plus a one-attempt follow-up rewrite and at most one conditional concept-query request), paced by `GEMINI_REQUESTS_PER_MINUTE`, and creates 4 new live sessions for the student in the development database, labelled "M6 demo"; nothing existing is changed or deleted.**
 
+### 7c. Level 1 benchmark (M8; needs the key, step 6 and the imported students)
+
+```bash
+cd backend
+uv run python -m evaluation.run_eval                              # 9 cases x rag, rag_no_rewrite, direct
+uv run python -m evaluation.run_eval --variants rag --cases MT1,AR2
+uv run python -m evaluation.run_eval --resume evaluation/results/level1_eval_<UTC>.json
+uv run python -m evaluation.run_eval --report evaluation/results/level1_eval_<UTC>.json   # re-score only, no API calls
+```
+
+The 9 cases (4 multi-turn, 3 academic retrieval, 2 contemporary; 24 turns) are in `backend/evaluation/fixtures/level1_cases.yaml`. They were written before the first run, and their sha256 is stored in every results file (`--resume` refuses a changed fixture). Each turn is scored automatically by `backend/evaluation/scoring.py` on two levels. **Behaviour** covers status, required and forbidden content, and mode expectations (verdict, awaiting attempt, premise correction). **Grounded** is behaviour plus retrieval hit, citation hit and citation validity, and applies only to the variants that retrieve. The three variants:
+- `rag` is the production path.
+- `rag_no_rewrite` is the same but embeds only the student's own words.
+- `direct` is the same model with the same history and no retrieval.
+
+Results are written after every case to `backend/evaluation/results/level1_eval_<UTC>.json`, with a markdown table next to it. Analysis: [`backend/evaluation/report.md`](backend/evaluation/report.md). **It sends live requests (about 100 generation requests for a full run, paced by `GEMINI_REQUESTS_PER_MINUTE`) and creates live sessions for STU_002 and STU_004 labelled "M8 eval …"; nothing existing is changed or deleted.**
+
 ### 8. Run the API
 
 ```bash
@@ -272,6 +289,7 @@ Model failures are **not** HTTP errors: the response is `200` with `status: "pro
 | `EMBEDDING_BREAKER_FAILURE_THRESHOLD`, `EMBEDDING_BREAKER_RESET_S` | `3`, `30` | Circuit breaker for embedding calls (per process) |
 | `TUTOR_REQUEST_DEADLINE_S` | `90` | Time budget for one answer: query rewrite + embedding + generation + repair |
 | `TUTOR_MAX_GENERATION_REQUESTS` | `4` | Most Gemini generation requests one turn may send (helper + answer + retries, fallback, repair) |
+| `CHALLENGE_MAX_HINTS` | `5` | Challenge mode: hints on one question before BIKI shows the worked answer itself; the student can ask for it at any time. The count shown is kept honest by the server (at most +1 per turn) |
 | `HISTORY_MAX_MESSAGES` | `8` | Earlier messages of the session given to the rewriter and the tutor (0–40; 0 disables history) |
 | `HISTORY_COMPRESSED_CHARS` | `300` | Tutor turns other than the latest are shortened to this many characters |
 | `REWRITE_BUDGET_S` | `20` | Part of the request deadline the query rewrite may use (one attempt; minimum 10) |
@@ -326,7 +344,7 @@ backend/
     services/session_service.py  ownership checks, live session creation, timelines
     main.py                app factory (create_app) + request-ID middleware
   alembic/versions/        0001_initial_schema, 0002_source_metadata, 0003_chunk_embeddings
-  evaluation/              retrieval_probes.yaml, results/ (retrieval reports)
+  evaluation/              retrieval_probes.yaml, fixtures/level1_cases.yaml, run_eval.py + scoring.py (M8 benchmark), report.md, results/
   scripts/                 check_providers, validate/import_student_dataset, acquire_sources, ingest, reembed,
                            validate_retrieval, write_source_inventory, ask, chat_demo
   tests/                   config, health, migration, dataset, import, sessions-API, ingestion and

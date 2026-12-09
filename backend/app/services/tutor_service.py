@@ -77,6 +77,27 @@ MESSAGES = {
 }
 
 
+def honest_hint_level(
+    mode: str, output: TutorLLMOutput | None, history: Sequence[Turn], max_hints: int, warnings: list[str]
+) -> int:
+    """The hint count shown to the student: at most one more than the previous Challenge turn's.
+
+    The model sometimes jumped the count (live: 3 after two exchanges, so a correct answer looked
+    like "hints used up"). A new question starts from 0; the count never exceeds the limit.
+    """
+    if output is None or mode != "challenge":
+        return 0
+    previous = next((t for t in reversed(history) if t.role == "tutor"), None)
+    open_question = (
+        previous is not None and previous.mode == "challenge" and bool(previous.awaiting_student_attempt)
+    )
+    base = (previous.hint_level or 0) if open_question and previous is not None else 0
+    level = min(output.hint_level, base + 1, max_hints)
+    if level != output.hint_level:
+        warnings.append(f"hint_level_adjusted: {output.hint_level} -> {level}")
+    return level
+
+
 class TutorService:
     def __init__(self, settings: Settings, embedder: GeminiEmbedder, llm: GenerationProvider) -> None:
         self.settings = settings
@@ -298,7 +319,9 @@ class TutorService:
                 premise_correction=premise if citations else None,
                 clarification_question=clarification,
                 contemporary_connection=connection if citations else None,
-                hint_level=output.hint_level if output else 0,
+                hint_level=honest_hint_level(
+                    mode, output, history, self.settings.challenge_max_hints, warnings
+                ),
                 awaiting_student_attempt=output.awaiting_student_attempt if output else False,
                 citations=citations,
                 evidence=[
@@ -467,7 +490,7 @@ class TutorService:
         # 2. Generate. With no evidence past tau the model could only refuse, so no request is sent:
         # the server refuses (out_of_scope when the concept query judged the question outside the
         # knowledge base, otherwise insufficient_evidence).
-        prompt = build_prompt(mode, question, kept, history)
+        prompt = build_prompt(mode, question, kept, history, max_hints=self.settings.challenge_max_hints)
         if not kept and not self.settings.generate_without_evidence:
             judged_out = retrieval.expansion is not None and retrieval.expansion.method == "out_of_scope"
             warnings.append("generation_skipped: no evidence passed the threshold")

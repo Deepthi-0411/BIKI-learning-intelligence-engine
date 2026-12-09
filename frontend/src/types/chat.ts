@@ -41,6 +41,9 @@ export interface ChatEntry {
   confidence: SelfReportedConfidence | null;
   /** Full reply when it was received in this browser session (richer than the stored timeline). */
   response?: TutorResponse;
+  /** Live tutor: Challenge state (from the reply, or from the stored timeline after a reload). */
+  awaitingAttempt?: boolean;
+  hintLevel?: number;
 }
 
 /** The student message currently being sent, or the last one that failed. */

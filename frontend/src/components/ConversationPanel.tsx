@@ -10,6 +10,10 @@ import { ChatInput } from "@/components/ChatInput";
 import { PendingTurnView } from "@/components/PendingTurnView";
 import type { Conversation } from "@/hooks/useConversation";
 
+// Sent as the student's own message, so the request is visible in the conversation and in history.
+const HINT_REQUEST = "Can I have a hint, please?";
+const ANSWER_REQUEST = "Show me the answer, please.";
+
 interface Props {
   c: Conversation;
   onShowDiagnostics: (key: string) => void;
@@ -148,18 +152,29 @@ export function ConversationPanel({ c, onShowDiagnostics }: Props) {
       </div>
 
       {c.mode === "challenge" && c.awaitingAttempt && !sending && (
-        <output className="-mb-1 flex items-center gap-1.5 text-sm text-navy">
-          <Lightbulb aria-hidden className="size-4" />
-          BIKI is waiting for your attempt
-          {c.lastReply ? ` (hints so far: ${c.lastReply.hint_level} / 3)` : ""}. Type your answer below, or
-          ask for a hint.
-        </output>
+        <div className="-mb-1 flex flex-wrap items-center gap-x-3 gap-y-2">
+          <output className="flex items-center gap-1.5 text-sm text-navy">
+            <Lightbulb aria-hidden className="size-4" />
+            Your turn
+            {c.lastHintLevel > 0 ? ` · hint ${c.lastHintLevel} given` : ""}
+          </output>
+          <div className="ml-auto flex gap-2">
+            <Button size="sm" variant="outline" onClick={() => c.send(HINT_REQUEST)}>
+              Give me a hint
+            </Button>
+            <Button size="sm" variant="soft" onClick={() => c.send(ANSWER_REQUEST)}>
+              Show the answer
+            </Button>
+          </div>
+        </div>
       )}
       {c.mode !== "challenge" && c.awaitingAttempt && !sending && (
-        <p className="-mb-1 text-sm text-muted">
-          BIKI's last Challenge question is still waiting for an attempt. Switch back to Challenge to answer
-          it.
-        </p>
+        <div className="-mb-1 flex flex-wrap items-center gap-2 text-sm text-muted">
+          <span>BIKI's last Challenge question is still waiting for your answer.</span>
+          <Button size="sm" variant="outline" onClick={() => c.setMode("challenge")}>
+            Switch to Challenge
+          </Button>
+        </div>
       )}
 
       <ChatInput

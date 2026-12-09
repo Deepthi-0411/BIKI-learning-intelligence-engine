@@ -463,6 +463,13 @@ def test_modes_use_their_own_instructions_and_challenge_state_carries_over(world
     history = _contents(api.bodies()[4])
     assert '<turn role="tutor" mode="challenge" hint_level="1" awaiting_student_attempt="true">' in history
 
+    # A reloaded page learns the Challenge state from the stored timeline (it used to know it only for
+    # replies received in the same browser tab, so the mode could not be restored).
+    items = c.get(f"/sessions/{sid}/messages", params={"student_id": "STU_003"}).json()["items"]
+    tutor = [(i["awaiting_student_attempt"], i["hint_level"]) for i in items if i["role"] == "tutor"]
+    assert tutor == [(True, 1), (False, 1)]
+    assert all(i["awaiting_student_attempt"] is None for i in items if i["role"] == "student")
+
 
 # --------------------------------------------------------------------------- diagnostics + sources
 

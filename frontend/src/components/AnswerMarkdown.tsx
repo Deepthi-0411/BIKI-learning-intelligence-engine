@@ -4,9 +4,24 @@ import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 import rehypeKatex from "rehype-katex";
 import "katex/dist/katex.min.css";
+import { stripMarkers } from "@/lib/citations";
+
+/**
+ * Replies stored before the backend fix (D36) can hold LaTeX whose backslash JSON turned into a control
+ * character ("\text" -> TAB + "ext", "\frac" -> form feed + "rac", "\beta" -> backspace + "eta",
+ * "\rho" -> CR + "ho"). Put the backslash back for the commands we see in physics answers.
+ */
+const BACKSPACE = String.fromCharCode(8); // built from its code: a literal \x08 trips no-control-regex
+const BROKEN_LATEX: [RegExp, string][] = [
+  [/\t(?=ext\{|imes|heta|au\b|riangle)/g, "\\t"],
+  [/\f(?=rac)/g, "\\f"],
+  [new RegExp(`${BACKSPACE}(?=eta|ar\\{|ig)`, "g"), "\\b"],
+  [/\r(?=ho\b|ight)/g, "\\r"],
+];
 
 /** The model writes LaTeX as \( … \) and \[ … \]; remark-math reads $ … $ and $$ … $$. */
 function normaliseMath(text: string): string {
+  for (const [broken, fixed] of BROKEN_LATEX) text = text.replace(broken, fixed);
   return text
     .replace(/\\\[([\s\S]+?)\\\]/g, (_, m: string) => `\n$$\n${m.trim()}\n$$\n`)
     .replace(/\\\(([\s\S]+?)\\\)/g, (_, m: string) => `$${m.trim()}$`);
@@ -31,6 +46,8 @@ export interface AnswerMarkdownProps {
   anchorPrefix?: string;
   /** Evidence ids that have a resolved citation; other markers are shown without a link. */
   citedIds?: ReadonlySet<string>;
+  /** Hide the inline evidence markers (the chat bubble); the diagnostics panel keeps them. */
+  hideMarkers?: boolean;
   className?: string;
 }
 
@@ -82,13 +99,19 @@ const COMPONENTS: Components = { a: AnswerLink };
 const REMARK: Options["remarkPlugins"] = [remarkGfm, [remarkMath, { singleDollarTextMath: true }]];
 const REHYPE: Options["rehypePlugins"] = [[rehypeKatex, { throwOnError: false, strict: "ignore" }]];
 
-export default function AnswerMarkdown({ text, anchorPrefix, citedIds, className }: AnswerMarkdownProps) {
+export default function AnswerMarkdown({
+  text,
+  anchorPrefix,
+  citedIds,
+  hideMarkers,
+  className,
+}: AnswerMarkdownProps) {
   const cite = useMemo(() => ({ anchorPrefix, citedIds }), [anchorPrefix, citedIds]);
   return (
     <CiteContext.Provider value={cite}>
       <div className={className ?? "prose-answer break-words text-[15px] leading-relaxed text-ink"}>
         <ReactMarkdown remarkPlugins={REMARK} rehypePlugins={REHYPE} components={COMPONENTS}>
-          {linkMarkers(normaliseMath(text))}
+          {hideMarkers ? stripMarkers(normaliseMath(text)) : linkMarkers(normaliseMath(text))}
         </ReactMarkdown>
       </div>
     </CiteContext.Provider>

@@ -6,12 +6,12 @@ const MODES: { value: LearningMode; label: string; help: string }[] = [
   {
     value: "learn",
     label: "Learn",
-    help: "Step-by-step explanation from the textbook, with an example and a check question.",
+    help: "BIKI explains your question in simple steps, with an example and a quick check question.",
   },
   {
     value: "challenge",
     label: "Challenge",
-    help: "BIKI asks you to try first and gives up to 3 hints before the full answer.",
+    help: "BIKI asks you to try first and gives a hint after each try. Ask for the answer whenever you like.",
   },
   {
     value: "research",

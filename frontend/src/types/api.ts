@@ -56,6 +56,9 @@ export interface TimelineItem {
   status: string | null;
   /** Stored ResolvedCitation dicts for live tutor messages. */
   citations: ResolvedCitation[] | null;
+  /** Live tutor messages: Challenge state of the stored reply. */
+  awaiting_student_attempt?: boolean | null;
+  hint_level?: number | null;
 }
 
 export interface SessionTimeline {

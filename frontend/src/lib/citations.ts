@@ -13,6 +13,20 @@ export function categoryLabel(category: string): string {
   return category;
 }
 
+/**
+ * The one-line source shown under a chat reply: "NCERT Class 9 Science (Physics)", plus NASA / ISRO
+ * when cited. Chapter, section and page stay in the diagnostics panel (the assessment requires them there).
+ */
+export function sourceSummary(citations: { category: string }[]): string {
+  const names: string[] = [];
+  for (const c of citations) {
+    const name = isNcert(c) ? "NCERT Class 9 Science (Physics)" : categoryLabel(c.category);
+    if (!names.includes(name)) names.push(name);
+  }
+  names.sort((a, b) => Number(b.startsWith("NCERT")) - Number(a.startsWith("NCERT")));
+  return names.join(" · ");
+}
+
 /** "Chapter 9 · §9.2 Balanced and unbalanced forces · pp. 115–116", from the citation's own fields. */
 export function locationText(c: ResolvedCitation): string | null {
   const parts = [
@@ -23,4 +37,11 @@ export function locationText(c: ResolvedCitation): string | null {
     fmtPages(c.page_start, c.page_end),
   ].filter(Boolean);
   return parts.length ? parts.join(" · ") : null;
+}
+
+/** Student view: drop the "[E2]" markers (and the space before them); the source is shown once below. */
+const MARKER_WITH_SPACE = /[ \t\u00a0]?\[(E\d{1,2}(?:\s*,\s*E\d{1,2})*)\](?!\()/g;
+
+export function stripMarkers(text: string): string {
+  return text.replace(MARKER_WITH_SPACE, "");
 }

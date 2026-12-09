@@ -69,6 +69,13 @@ class TimelineItem(BaseModel):
     mode: LearningMode | None = None
     status: str | None = None
     citations: list[dict[str, Any]] | None = None
+    awaiting_student_attempt: bool | None = Field(
+        default=None,
+        description="Live tutor messages: Challenge mode is waiting for the student's attempt",
+    )
+    hint_level: int | None = Field(
+        default=None, description="Live tutor messages: Challenge hints given so far"
+    )
 
 
 class SessionTimeline(BaseModel):

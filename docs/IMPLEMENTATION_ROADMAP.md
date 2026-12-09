@@ -212,6 +212,18 @@ The live run also showed GPT-OSS writing inline citations as `【E1】` and `[[E
 
 - **Open:** the model still cites a law to NASA when NCERT also states it (Q4: third law cited to NASA beside an NCERT citation); the concept query for the bus question kept everyday words and did not surface NCERT s6.4-001 (a concepts-only wording did not either, measured: NASA 0.787 first, s6.4-001 outside the top 5), so the first law comes from the NCERT chapter summary; a repair on `law_cited_to_supplementary_only` is possible but costs a request and was not added. Retrieval wording should be tuned in M8 on held-out questions, not on these.
 
+### Owner feedback on the preview (D36, 2026-12-09) ◐ (uncommitted; awaiting owner approval)
+Done:
+- LaTeX units no longer break ("m/s" showed as TAB + `ext{m/s}`).
+- Chat bubbles show one source line instead of E1/E2 chips; full references stay in the diagnostics panel.
+- Challenge hints have no fixed cap of 3 (`CHALLENGE_MAX_HINTS=5`), the count is honest, there are "Give me a hint" / "Show the answer" buttons, and a follow-up after a finished question is answered directly.
+- Reopening an open Challenge switches the mode to Challenge.
+- The session list shows the topic, and test runs are hidden.
+
+Waiting for the owner's reference app:
+- Learn-mode explanation style (explain the student's own question, intuition first, formula only when it helps).
+- UI redesign: a single scrolling conversation, a collapsible diagnostics panel, and the Level 2 panel.
+
 ## M7 — React frontend — implemented; acceptance verification pending
 **Files:** `frontend/` (Vite React-TS), `src/types/api.ts`, `src/services/api.ts`, hooks, components per the architecture §10
 **Done when:**
@@ -221,7 +233,19 @@ The live run also showed GPT-OSS writing inline citations as `【E1】` and `[[E
 - The Level 2 panel shows "not enabled" without values; the layout works at a narrow width.
 - An OpenAPI snapshot test guards TS/Pydantic drift.
 
-## M8 — Testing & evaluation
+## M8 — Testing & evaluation — implemented, live run done (2026-12-09); awaiting owner approval (uncommitted)
+**Status:** `backend/evaluation/{fixtures/level1_cases.yaml, scoring.py, run_eval.py, report.md}` built. The 9 cases (24 turns) were written before the first run and frozen by sha256. All three variants ran on the real models; every number below comes from `results/level1_eval_20261209T014620Z.json`.
+
+| | rag | rag_no_rewrite | direct |
+|---|---|---|---|
+| Cases passed | 7/9 | 5/9 | 8/9 (behaviour only) |
+| Turns, grounded pass | 22/24 | 20/24 | n/a |
+| Answered turns citing an expected source | 21/21 | 19/19 | 0 |
+| P50 / P95 latency, wall | 4.6 s / 17.4 s | 3.2 s / 11.2 s | 1.6 s / 3.9 s |
+| Tokens per turn | 4,802 | 4,165 | 735 |
+
+Defects found: Challenge mode withholds the formula after a correct attempt (MT3 t4); first-law retrieval gap (CK2); a vague first turn sometimes passes τ (MT4 t1). Quota: the first pass lost 18/72 turns (flash-lite 503 → fallback flash hit its free-tier **daily** limit); `--rerun-failed` reran only the provider-failed cases, and the final runs have 0 failures. Analysis: `backend/evaluation/report.md`. Mocked suite: 334 passed.
+
 **Files:** `backend/evaluation/{fixtures/level1_cases.yaml, run_eval.py, scoring.py, results/, report.md}`
 **Done when:** the 9 Level 1 cases are authored *before* the first run and executed for `rag`, `direct` and `rag_no_rewrite` on the real model. The report has denominators, P50/P95, tokens, citation validity, failures and quota notes. The full pytest suite passes.
 

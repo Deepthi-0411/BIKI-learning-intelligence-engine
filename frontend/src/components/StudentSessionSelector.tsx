@@ -5,6 +5,7 @@ import { FieldLabel } from "@/components/ui/card";
 import { NativeSelect } from "@/components/ui/native-select";
 import { StatusNotice } from "@/components/StatusNotice";
 import type { Conversation } from "@/hooks/useConversation";
+import { isTestRun, sessionOptionLabel } from "@/lib/format";
 
 export function StudentSessionSelector({ c, locked }: { c: Conversation; locked: boolean }) {
   const studentSel = useId();
@@ -12,6 +13,12 @@ export function StudentSessionSelector({ c, locked }: { c: Conversation; locked:
   const topicInput = useId();
   const [showForm, setShowForm] = useState(false);
   const [topic, setTopic] = useState("");
+  const [showTestRuns, setShowTestRuns] = useState(false);
+  const testRuns = c.sessions.filter(isTestRun).length;
+  // The selected session always stays in the list, even when it is a hidden test run.
+  const visibleSessions = c.sessions.filter(
+    (s) => showTestRuns || !isTestRun(s) || s.session_id === c.sessionId,
+  );
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -64,14 +71,24 @@ export function StudentSessionSelector({ c, locked }: { c: Conversation; locked:
               {c.sessionsState === "ready" && c.sessions.length === 0 && (
                 <option value="">No sessions yet</option>
               )}
-              {c.sessions.map((s) => (
+              {visibleSessions.map((s) => (
                 <option key={s.session_id} value={s.session_id}>
-                  {s.label}
-                  {s.origin === "imported" ? " · history (read-only)" : " · live"}
+                  {sessionOptionLabel(s)}
                 </option>
               ))}
             </NativeSelect>
           </div>
+          {testRuns > 0 && (
+            <label className="mt-1.5 flex cursor-pointer items-center gap-1.5 text-xs text-muted">
+              <input
+                type="checkbox"
+                checked={showTestRuns}
+                onChange={(e) => setShowTestRuns(e.target.checked)}
+                className="size-3.5 accent-[var(--color-navy,#1f3a68)]"
+              />
+              Show test runs ({testRuns})
+            </label>
+          )}
         </div>
 
         <Button

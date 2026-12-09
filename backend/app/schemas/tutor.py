@@ -53,7 +53,7 @@ LLM_OUTPUT_JSON_SCHEMA: dict[str, Any] = {
         },
         "hint_level": {
             "type": "integer",
-            "description": "Challenge mode: hints given so far (0-3); otherwise 0",
+            "description": "Challenge mode: hints actually given so far on the current question; otherwise 0",
         },
         "awaiting_student_attempt": {
             "type": "boolean",
@@ -90,7 +90,7 @@ class TutorLLMOutput(BaseModel):
     citations: list[LLMCitation] = []
     premise_correction: str | None = None
     clarification_question: str | None = None
-    hint_level: int = Field(default=0, ge=0, le=3)
+    hint_level: int = Field(default=0, ge=0, le=10)  # the server keeps it honest (TutorService)
     awaiting_student_attempt: bool = False
     contemporary_connection: str | None = None
 

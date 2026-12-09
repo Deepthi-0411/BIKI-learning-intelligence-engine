@@ -127,12 +127,21 @@ def evidence_block(evidence_id: str, c: RetrievedChunk) -> str:
     return f"<evidence {head}>\n{escape(c.text)}\n</evidence>"
 
 
-def system_instruction(mode: Mode) -> str:
-    return f"{load_template('base_system.md')}\n\n{load_template(f'mode_{mode}.md')}"
+DEFAULT_MAX_HINTS = 5
+
+
+def system_instruction(mode: Mode, max_hints: int = DEFAULT_MAX_HINTS) -> str:
+    mode_text = load_template(f"mode_{mode}.md").replace("{max_hints}", str(max_hints))
+    return f"{load_template('base_system.md')}\n\n{mode_text}"
 
 
 def build_prompt(
-    mode: Mode, question: str, evidence: Sequence[RetrievedChunk], history: Sequence[Turn] = ()
+    mode: Mode,
+    question: str,
+    evidence: Sequence[RetrievedChunk],
+    history: Sequence[Turn] = (),
+    *,
+    max_hints: int = DEFAULT_MAX_HINTS,
 ) -> BuiltPrompt:
     evidence_map = {f"E{i}": c for i, c in enumerate(evidence, start=1)}
     parts: list[str] = []
@@ -151,7 +160,7 @@ def build_prompt(
     parts.append(f"Mode: {mode}")
     parts.append(f"<student_question>\n{escape(question)}\n</student_question>")
     return BuiltPrompt(
-        system_instruction=system_instruction(mode),
+        system_instruction=system_instruction(mode, max_hints),
         contents="\n\n".join(parts),
         evidence=evidence_map,
         prompt_version=prompt_version(),

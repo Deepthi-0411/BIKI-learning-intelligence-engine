@@ -39,6 +39,7 @@ PINNED_PREFIXES = (
     "provider_",
     "generate_",
     "evaluation_",
+    "challenge_",
 )
 
 

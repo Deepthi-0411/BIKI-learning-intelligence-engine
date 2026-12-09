@@ -127,6 +127,8 @@ function itemToEntry(item: TimelineItem, responses: Map<string, TutorResponse>):
     citations: item.citations,
     confidence: item.self_reported_confidence,
     response: isLiveTutor ? responses.get(item.item_id) : undefined,
+    awaitingAttempt: item.awaiting_student_attempt ?? undefined,
+    hintLevel: item.hint_level ?? undefined,
   };
 }
 
@@ -158,6 +160,8 @@ function replyEntries(turn: PendingTurn, reply: TutorResponse): ChatEntry[] {
       citations: reply.citations,
       confidence: null,
       response: reply,
+      awaitingAttempt: reply.awaiting_student_attempt,
+      hintLevel: reply.hint_level,
     },
   ];
 }
@@ -574,8 +578,23 @@ export function useConversation() {
   /** Challenge mode: is BIKI waiting for the student's own attempt? (from the newest reply). */
   const lastReply = tutorEntries.findLast((e) => e.response)?.response ?? null;
   const lastTutor = tutorEntries[tutorEntries.length - 1] ?? null;
+  // From the newest tutor turn: its live reply, or the stored timeline state after a reload.
   const awaitingAttempt =
-    !!lastReply && lastTutor?.response === lastReply && lastReply.awaiting_student_attempt;
+    lastTutor?.response?.awaiting_student_attempt ?? lastTutor?.awaitingAttempt ?? false;
+  const lastHintLevel = awaitingAttempt ? (lastTutor?.response?.hint_level ?? lastTutor?.hintLevel ?? 0) : 0;
+
+  // Reopening a session whose last Challenge question is still open: switch to Challenge once, so the
+  // student's next message is judged as an attempt (it was sent in Learn mode before). A later manual
+  // switch is respected.
+  const autoModeFor = useRef<string | null>(null);
+  // Wait until the loaded timeline is this session's own (right after a switch it is still the old one).
+  const loadedSessionId = timeline?.session.session_id ?? null;
+  useEffect(() => {
+    if (timelineState !== "ready" || !sessionId || loadedSessionId !== sessionId) return;
+    if (autoModeFor.current === sessionId) return;
+    autoModeFor.current = sessionId;
+    if (awaitingAttempt) setModeState("challenge");
+  }, [timelineState, sessionId, loadedSessionId, awaitingAttempt]);
 
   return {
     students,
@@ -607,6 +626,7 @@ export function useConversation() {
     send,
     retry,
     awaitingAttempt,
+    lastHintLevel,
     lastReply,
 
     subject,

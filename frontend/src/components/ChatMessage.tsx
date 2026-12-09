@@ -1,10 +1,17 @@
 import { lazy, Suspense } from "react";
-import { AlertTriangle, BarChart3, Lightbulb, MessageCircleQuestion, Telescope } from "lucide-react";
+import {
+  AlertTriangle,
+  BarChart3,
+  BookOpen,
+  Lightbulb,
+  MessageCircleQuestion,
+  Telescope,
+} from "lucide-react";
 import type { ChatEntry } from "@/types/chat";
 import type { TutorResponse } from "@/types/api";
 import type { AnswerMarkdownProps } from "@/components/AnswerMarkdown";
 import { Badge } from "@/components/ui/badge";
-import { CitationLine } from "@/components/CitationLine";
+import { sourceSummary, stripMarkers } from "@/lib/citations";
 import { fmtTime, humanize } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -23,7 +30,13 @@ const AnswerMarkdown = lazy(() => import("@/components/AnswerMarkdown"));
 
 function Markdown(props: AnswerMarkdownProps) {
   return (
-    <Suspense fallback={<p className="whitespace-pre-wrap break-words text-[15px] text-ink">{props.text}</p>}>
+    <Suspense
+      fallback={
+        <p className="whitespace-pre-wrap break-words text-[15px] text-ink">
+          {props.hideMarkers ? stripMarkers(props.text) : props.text}
+        </p>
+      }
+    >
       <AnswerMarkdown {...props} />
     </Suspense>
   );
@@ -58,18 +71,11 @@ function TutorExtras({ r, cite }: { r: TutorResponse; cite: CiteProps }) {
           </div>
         </div>
       )}
-      {r.mode === "challenge" && (r.awaiting_student_attempt || r.hint_level > 0) && (
-        <div className="flex items-center gap-2 text-xs text-muted">
-          <Lightbulb aria-hidden className="size-3.5 text-navy" />
-          Hints given: {r.hint_level} / 3
-          {r.awaiting_student_attempt && <span>· Waiting for your attempt</span>}
-        </div>
-      )}
     </>
   );
 }
 
-type CiteProps = Pick<AnswerMarkdownProps, "anchorPrefix" | "citedIds">;
+type CiteProps = Pick<AnswerMarkdownProps, "anchorPrefix" | "citedIds" | "hideMarkers">;
 
 interface Props {
   entry: ChatEntry;
@@ -117,6 +123,7 @@ export function ChatMessage({ entry, active, onShowDiagnostics }: Props) {
   const cite: CiteProps = {
     anchorPrefix: `cite-${entry.key}`,
     citedIds: new Set(citations.map((c) => c.evidence_id)),
+    hideMarkers: true, // full references: the diagnostics panel
   };
   const notAnswered = !!entry.status && entry.status !== "answered" && !imported;
 
@@ -163,24 +170,18 @@ export function ChatMessage({ entry, active, onShowDiagnostics }: Props) {
           </p>
         )}
         {r && <TutorExtras r={r} cite={cite} />}
+        {entry.mode === "challenge" && entry.awaitingAttempt && (entry.hintLevel ?? 0) > 0 && (
+          <div className="flex items-center gap-2 text-xs text-muted">
+            <Lightbulb aria-hidden className="size-3.5 text-navy" />
+            Hint {entry.hintLevel}
+          </div>
+        )}
 
         {citations.length > 0 && (
-          <div className="border-t border-line-soft pt-2">
-            <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-muted">
-              Sources ({citations.length})
-            </p>
-            <ul className="space-y-1.5">
-              {citations.map((c) => (
-                <li
-                  key={`${c.evidence_id}-${c.chunk_id}`}
-                  id={`${cite.anchorPrefix}-${c.evidence_id}`}
-                  className="scroll-mt-2 rounded-md px-1 py-0.5 transition-colors"
-                >
-                  <CitationLine c={c} showClaim={false} />
-                </li>
-              ))}
-            </ul>
-          </div>
+          <p className="flex items-center gap-1.5 border-t border-line-soft pt-2 text-xs text-muted">
+            <BookOpen aria-hidden className="size-3.5 shrink-0 text-navy" />
+            <span>Source: {sourceSummary(citations)}</span>
+          </p>
         )}
       </div>
 
