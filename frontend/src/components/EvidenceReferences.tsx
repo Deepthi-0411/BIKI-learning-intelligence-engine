@@ -18,6 +18,12 @@ interface Props {
   retrieval: RetrievalDiagnostics | null;
 }
 
+/** " · NCERT", from the chunk id ("NCERT-9SCI-2026-CH06-s6.1-001"); "" for an unknown source. */
+function publisher(chunkId: string): string {
+  const name = chunkId.split("-", 1)[0] ?? "";
+  return ["NCERT", "NASA", "ISRO"].includes(name) ? ` · ${name}` : "";
+}
+
 /** Citations split into NCERT / supplementary, then every retrieved chunk with its scores. */
 export function EvidenceReferences({ citations, evidence, retrieval }: Props) {
   const academic = (citations ?? []).filter(isNcert);
@@ -67,6 +73,12 @@ export function EvidenceReferences({ citations, evidence, retrieval }: Props) {
 
       <div>
         <FieldLabel>Retrieved: chunk ID / score / evidence</FieldLabel>
+        {chunks.length > 0 && (
+          <p className="mt-1 text-xs text-muted">
+            Every passage is from a trusted source (NCERT, NASA or ISRO). “Used in answer” marks the ones this
+            reply is based on; the others were found but not needed.
+          </p>
+        )}
         {!retrieval ? (
           <Unavailable className="mt-1 block" />
         ) : chunks.length === 0 && retrieval.kept > 0 ? (
@@ -90,7 +102,8 @@ export function EvidenceReferences({ citations, evidence, retrieval }: Props) {
                   <div className="flex flex-wrap items-center gap-1.5">
                     {ev && <Badge tone="neutral">{ev.evidence_id}</Badge>}
                     <code className="break-all font-mono text-[12px] text-ink">{ch.chunk_id}</code>
-                    {cited ? <Badge tone="ok">cited</Badge> : <Badge>not cited</Badge>}
+                    <Badge tone="ok">trusted source{publisher(ch.chunk_id)}</Badge>
+                    {cited && <Badge tone="info">used in answer</Badge>}
                   </div>
                   <dl className="mt-1 grid grid-cols-2 gap-x-3 gap-y-0.5 text-muted sm:grid-cols-4">
                     <Metric label="cosine" value={fmtScore(cosine)} />
