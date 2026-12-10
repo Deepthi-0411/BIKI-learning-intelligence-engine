@@ -461,7 +461,6 @@ def test_modes_use_their_own_instructions_and_challenge_state_carries_over(world
         _answer("Inertia resists change"),  # learn, session 1
         _answer("Research view of inertia"),  # research, session 2
         challenge_reply,  # challenge, session 3
-        _rewrite("inertia tendency of a body to resist a change in its state of rest"),
         _answer("Right: they lurch forward because of inertia", hint_level=1),
     )
     q = "What is inertia?"
@@ -479,7 +478,7 @@ def test_modes_use_their_own_instructions_and_challenge_state_carries_over(world
 
     attempt = _post(c, sid, "They move forward?", mode="challenge").json()
     assert attempt["status"] == "answered"
-    history = _contents(api.bodies()[4])
+    history = _contents(api.bodies()[3])  # an attempt needs no rewrite call
     assert '<turn role="tutor" mode="challenge" hint_level="1" awaiting_student_attempt="true">' in history
 
     # A reloaded page learns the Challenge state from the stored timeline (it used to know it only for
@@ -488,6 +487,81 @@ def test_modes_use_their_own_instructions_and_challenge_state_carries_over(world
     tutor = [(i["awaiting_student_attempt"], i["hint_level"]) for i in items if i["role"] == "tutor"]
     assert tutor == [(True, 1), (False, 1)]
     assert all(i["awaiting_student_attempt"] is None for i in items if i["role"] == "student")
+
+
+def _asks(text: str, hint_level: int = 1) -> GenResponse:
+    return GenResponse(
+        _llm_json(answer_markdown=text, citations=[], awaiting_student_attempt=True, hint_level=hint_level)
+    )
+
+
+def test_a_wrong_answer_is_judged_not_called_off_topic(world: tuple) -> None:
+    # Live 2026-12-10: "My answer is 500 m/s because I multiplied 100 by 5." matched no passage by
+    # itself (0.6477 < tau 0.65), so the server called the student's answer off-topic.
+    c, _ = world
+    api = _install(
+        c.app,
+        _asks("What is the tendency of a body to resist a change in its state of rest?"),
+        _asks("**Not quite right.** That mixes up two ideas.", hint_level=2),
+    )
+    sid = _new_session(c)
+    _post(c, sid, "What is inertia?", mode="challenge")
+    r = _post(c, sid, "zzz 500 qqq", mode="challenge").json()  # shares no word with the corpus
+
+    assert r["status"] == "answered" and r["answer"].startswith("**Not quite right.**")
+    d = r["diagnostics"]
+    assert d["rewrite"]["method"] == "open_question"
+    assert d["retrieval"]["queries"] == [
+        "What is inertia? What is the tendency of a body to resist a change in its state of rest?",
+        "zzz 500 qqq",
+    ]
+    assert len(api.bodies()) == 2  # an attempt needs no rewrite call
+    assert "<student_question>\nzzz 500 qqq\n</student_question>" in _contents(api.bodies()[1])
+
+
+def test_an_off_topic_message_does_not_close_the_open_question(world: tuple) -> None:
+    c, _ = world
+    _install(
+        c.app,
+        _asks("What is the tendency of a body to resist a change in its state of rest?"),
+        GenResponse(_llm_json(status="out_of_scope", answer_markdown="Not our topic.", citations=[])),
+        _answer("**Correct.** It is inertia", hint_level=1),
+    )
+    sid = _new_session(c)
+    _post(c, sid, "What is inertia?", mode="challenge")
+    off = _post(c, sid, "What is the capital of France?", mode="challenge").json()
+    assert off["status"] == "out_of_scope"
+    assert off["awaiting_student_attempt"] is True and off["hint_level"] == 1  # still the same question
+    assert "challenge_closed_without_correct_attempt" not in off["diagnostics"]["warnings"]
+    back = _post(c, sid, "zzz", mode="challenge").json()
+    assert back["status"] == "answered"
+    # The question is what is searched for, not the refusal in between.
+    assert back["diagnostics"]["rewrite"]["query"].endswith("resist a change in its state of rest?")
+
+
+def test_open_question_keeps_the_students_own_problem_across_attempts() -> None:
+    from app.services.history_service import open_question
+    from app.services.prompt_builder import Turn
+
+    def tutor(text: str, awaiting: bool = True, mode: str = "challenge") -> Turn:
+        return Turn("tutor", text, mode=mode, hint_level=2, awaiting_student_attempt=awaiting)
+
+    def said(text: str) -> Turn:
+        return Turn("student", text, mode="challenge")
+
+    turns = [said("old"), tutor("**Correct.**", awaiting=False), said("100 m in 5 s: speed?")]
+    turns += [tutor("How are they related?"), said("500 m/s"), tutor("Not quite right [E1, E2]. Try again?")]
+    asked = open_question(turns, 8)
+    assert asked is not None and asked.opening == "100 m in 5 s: speed?" and asked.hint_level == 2
+    assert asked.query == "100 m in 5 s: speed? Not quite right. Try again?"
+    taught = open_question([said("v?"), tutor("**Not quite right.** Why. **Now you try:** What is v?")], 8)
+    assert taught is not None and taught.question == "v?\n\nBIKI: What is v?"
+    # A cut-off history must not take an attempt for the question.
+    cut = open_question(turns[4:], 2)
+    assert cut is not None and cut.opening is None
+    assert open_question([said("x"), tutor("done", awaiting=False)], 8) is None
+    assert open_question([said("x"), tutor("a fact", mode="learn")], 8) is None
+    assert open_question([], 8) is None
 
 
 # --------------------------------------------------------------------------- diagnostics + sources

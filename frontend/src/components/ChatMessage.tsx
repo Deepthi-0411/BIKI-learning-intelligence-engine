@@ -170,12 +170,15 @@ export function ChatMessage({ entry, active, onShowDiagnostics }: Props) {
           </p>
         )}
         {r && <TutorExtras r={r} cite={cite} />}
-        {entry.mode === "challenge" && entry.awaitingAttempt && (entry.hintLevel ?? 0) > 0 && (
-          <div className="flex items-center gap-2 text-xs text-muted">
-            <Lightbulb aria-hidden className="size-3.5 text-navy" />
-            Hint {entry.hintLevel}
-          </div>
-        )}
+        {entry.mode === "challenge" &&
+          entry.awaitingAttempt &&
+          !notAnswered &&
+          (entry.hintLevel ?? 0) > 0 && (
+            <div className="flex items-center gap-2 text-xs text-muted">
+              <Lightbulb aria-hidden className="size-3.5 text-navy" />
+              Hint {entry.hintLevel}
+            </div>
+          )}
 
         {citations.length > 0 && (
           <p className="flex items-center gap-1.5 border-t border-line-soft pt-2 text-xs text-muted">

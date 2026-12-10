@@ -74,7 +74,7 @@ NAMED_EXAMPLES = (
 )
 # Word budgets of answer_markdown per mode; the prompts ask for less (see app/prompts/mode_*.md).
 # Challenge: a guiding question is asked for in about 60 words, an evaluated attempt in about 120.
-WORD_BUDGET = {"learn": 130, "research": 300, "challenge": 130}
+WORD_BUDGET = {"learn": 130, "research": 300, "challenge": 170}
 # "According to NASA, ..." is the attribution the prompt asks for when only NASA / ISRO evidence
 # states a definition, so such a sentence is not flagged as a law cited to supplementary evidence.
 ATTRIBUTED = re.compile(
@@ -163,7 +163,8 @@ def check_grounding(
         if primary_given and ids and law and not any(map(is_primary, ids)):
             warnings.append("law_cited_to_supplementary_only")
         body = LIST_PREFIX.sub("", MARKER.sub("", sentence))
-        if not ids and NUMBER.search(body) and not sentence.endswith("?"):
+        # While a Challenge question is open, the numbers are the student's own or a practice example's.
+        if not guiding and not ids and NUMBER.search(body) and not sentence.endswith("?"):
             warnings.append("uncited_number")
     warnings = list(dict.fromkeys(warnings))  # one warning per kind
 

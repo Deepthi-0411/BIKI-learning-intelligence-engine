@@ -10,14 +10,20 @@ import type { ChatEntry } from "@/types/chat";
 export function challengeAttempts(entries: ChatEntry[]): string[] {
   const ids: string[] = [];
   let lastTutor: ChatEntry | null = null;
+  let pendingId = false; // the last id pushed has no reply yet
   for (const e of entries) {
     if (e.origin !== "live" || e.mode !== "challenge") continue;
     if (e.role === "tutor") {
+      if (e.status === "out_of_scope" && pendingId) ids.pop(); // an off-topic message was no attempt
+      pendingId = false;
       lastTutor = e;
       continue;
     }
     const waiting = lastTutor?.response?.awaiting_student_attempt ?? lastTutor?.awaitingAttempt ?? false;
-    if (waiting && e.status === "complete" && !isHelpRequest(e.content)) ids.push(e.key);
+    if (waiting && e.status === "complete" && !isHelpRequest(e.content)) {
+      ids.push(e.key);
+      pendingId = true;
+    }
   }
   return ids;
 }

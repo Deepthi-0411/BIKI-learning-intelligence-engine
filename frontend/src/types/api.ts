@@ -176,7 +176,7 @@ export interface EmbeddingDiagnostics {
 }
 
 export interface RewriteDiagnostics {
-  method: "not_needed" | "self_contained" | "rewritten" | "fallback";
+  method: "not_needed" | "self_contained" | "rewritten" | "fallback" | "open_question";
   original: string;
   query: string;
   fallback_reason: string | null;

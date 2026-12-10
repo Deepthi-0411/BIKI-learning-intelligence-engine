@@ -33,8 +33,8 @@ from app.core.config import Settings
 from app.core.errors import ApiError, not_found
 from app.models import LearningSession, Message
 from app.schemas.conversation import MessageDiagnostics, PostMessageRequest, TutorResponse
-from app.schemas.tutor import TutorAnswer, TutorDiagnostics
-from app.services.history_service import FINAL_TUTOR_STATUSES, load_history
+from app.schemas.tutor import RewriteDiagnostics, TutorAnswer, TutorDiagnostics
+from app.services.history_service import FINAL_TUTOR_STATUSES, load_history, open_question
 from app.services.query_rewriter import QueryRewriter
 from app.services.session_service import get_session, get_writable_session
 from app.services.tutor_service import TutorService
@@ -65,7 +65,14 @@ class ConversationService:
         history = load_history(
             db, session_id, before=student.created_at, settings=self.settings, mode=student.mode
         )
-        rewrite = self.rewriter.rewrite(student.content, history, deadline)
+        asked = open_question(history, self.settings.history_max_messages)
+        if asked is not None:
+            # The message answers BIKI's open Challenge question. An answer ("500 m/s because I
+            # multiplied") names no topic, so the question itself is what to search for; the
+            # student's words are searched next to it, and no rewrite call is needed (D52).
+            rewrite = RewriteDiagnostics(method="open_question", original=student.content, query=asked.query)
+        else:
+            rewrite = self.rewriter.rewrite(student.content, history, deadline)
         answer = self.tutor.answer(
             db,
             student.content,

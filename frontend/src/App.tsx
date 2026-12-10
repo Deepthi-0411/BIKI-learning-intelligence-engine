@@ -29,6 +29,7 @@ export default function App() {
     const before = idx > 0 ? entries.slice(0, idx).findLast((e) => e.role === "tutor") : undefined;
     const answeredQuestion = before?.response?.awaiting_student_attempt ?? before?.awaitingAttempt ?? false;
     if (before?.mode !== "challenge" || !answeredQuestion) return;
+    if (reply.status === "out_of_scope") return; // "What is the capital of France?" is not an answer
     if (isHelpRequest(entries[idx]?.content ?? "")) return; // "Can I have a hint?" is not an attempt
     evaluated.current.add(studentKey);
     void evaluate(sessionId, studentKey);

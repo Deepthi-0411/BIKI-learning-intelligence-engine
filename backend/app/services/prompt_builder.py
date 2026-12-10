@@ -59,6 +59,7 @@ class Turn:
     mode: str | None = None
     hint_level: int | None = None
     awaiting_student_attempt: bool | None = None
+    status: str | None = None  # a tutor turn's answer status; not shown to the model
 
     def open_tag(self) -> str:
         attrs = {

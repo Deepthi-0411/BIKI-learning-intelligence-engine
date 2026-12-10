@@ -116,9 +116,10 @@ def test_new_live_answer_updates_state_and_recommendation(
             Message(
                 session_id=sid,
                 role="tutor",
-                content="Why does a puck keep sliding when no net force acts?",
+                content="Why does a puck keep sliding when no net force acts? [E1]",
                 mode="challenge",
                 status="answered",
+                diagnostics={"answer": {"awaiting_student_attempt": True, "hint_level": 1}},
             )
         )
         db.commit()
@@ -143,6 +144,7 @@ def test_new_live_answer_updates_state_and_recommendation(
     assert r.status_code == 200, r.text
     body = r.json()
     assert body["created"] and body["evaluation"]["verdict"] == "correct"
+    assert body["evaluation"]["question"] == "Why does a puck keep sliding when no net force acts?"
     assert body["evaluation"]["turn_label"].startswith("live")
     after = body["learning_state"]
     assert after["evaluated_answers"] == before["evaluated_answers"] + 1

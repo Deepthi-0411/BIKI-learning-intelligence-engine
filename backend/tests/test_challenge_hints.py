@@ -72,6 +72,14 @@ def test_challenge_never_gives_the_answer_away() -> None:
     assert "Reveal" not in system
 
 
+def test_challenge_teaches_after_a_wrong_answer() -> None:
+    # Owner, 2026-12-10: say it is not quite right, what was misunderstood, and teach another way.
+    system = build_prompt("challenge", "q", [], max_hints=5).system_instruction
+    for label in ("**Not quite right.**", "**What you misunderstood:**", "**Think of it this way:**"):
+        assert label in system
+    assert "never `out_of_scope`" in system
+
+
 def test_closing_an_open_question_without_a_correct_attempt_is_flagged() -> None:
     open_q = [_tutor(2)]
     assert closed_without_correct_attempt(

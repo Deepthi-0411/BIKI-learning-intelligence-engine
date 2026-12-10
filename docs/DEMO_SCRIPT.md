@@ -49,7 +49,7 @@ Read the **Say** lines aloud. Type the **Type** lines exactly. They were rehears
 2. A wrong answer: `The braking force pushes the passenger forward.`
 3. The right answer: `The bus slows down, but the passenger's body keeps moving forward at the same speed because of inertia.`
 
-> **Say:** "In Challenge mode, BIKI never gives the answer away. I will answer wrongly on purpose. BIKI gives a hint, and on the right it marks my answer incorrect, using my own words as evidence. It also suspects a misconception: that motion needs a force. Now I correct myself, and the misconception is resolved."
+> **Say:** "In Challenge mode, BIKI never gives the answer away. I will answer wrongly on purpose. BIKI tells me what I misunderstood and teaches it another way. On the right, it marks my answer incorrect, using my own words as evidence. It also suspects a misconception: that motion needs a force. Now I correct myself, and the misconception is resolved."
 
 ### Scene 6 — Different students, different advice (2:00–2:25)
 

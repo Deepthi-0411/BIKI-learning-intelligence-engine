@@ -161,11 +161,12 @@ def test_connection_must_cite_evidence_and_hold_no_question() -> None:
         ),
         (
             "challenge",
-            "word " * 135 + "[E1]?",
+            "word " * 175 + "[E1]?",
             {"awaiting_student_attempt": True},
-            ["mode_shape: too_long (136 words > 130)"],
+            ["mode_shape: too_long (176 words > 170)"],
         ),
-        ("challenge", "word " * 135 + "[E1].", {}, []),  # an evaluated attempt may be longer
+        ("challenge", "A runner covers 20 m in 2 s. Share it. [E1]", {"awaiting_student_attempt": True}, []),
+        ("challenge", "word " * 175 + "[E1].", {}, []),  # an evaluated attempt may be longer
     ],
 )
 def test_mode_shapes(mode: str, answer: str, kw: dict[str, Any], expected: list[str]) -> None:

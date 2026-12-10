@@ -201,9 +201,10 @@ class EmbeddingDiagnostics(BaseModel):
 class RewriteDiagnostics(BaseModel):
     """How the retrieval query was formed from the student's message and the session history."""
 
-    method: Literal["not_needed", "self_contained", "rewritten", "fallback"] = Field(
+    method: Literal["not_needed", "self_contained", "rewritten", "fallback", "open_question"] = Field(
         description="not_needed: no history; self_contained: the model kept the message; rewritten: the "
-        "model's standalone query; fallback: previous student turn + message (rewrite failed)"
+        "model's standalone query; fallback: previous student turn + message (rewrite failed); "
+        "open_question: the message answers an open Challenge question, which is what is searched"
     )
     original: str
     query: str = Field(description="The text actually embedded for retrieval")

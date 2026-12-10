@@ -42,6 +42,7 @@ from app.models import (
 )
 from app.schemas import learning as api
 from app.schemas.student_interaction import imported_session_number
+from app.services.history_service import load_history, open_question
 from app.services.session_service import get_session, get_student
 
 logger = logging.getLogger(__name__)
@@ -228,12 +229,20 @@ class LearningService:
             elif last_tutor is not None:
                 pairs.append((last_tutor[:400], m.content))
                 last_tutor = None
+        # The problem the student brought ("100 metres in 5 seconds") is part of the question: without
+        # it the judge cannot tell whether a number is right (D52).
+        settings = evaluator.settings
+        turns = load_history(db, session_id, before=message.created_at, settings=settings, mode=message.mode)
+        asked = open_question(turns, settings.history_max_messages)
+        question = tutor_before[-1].content
+        if asked is not None:
+            question = asked.question
         item = AnswerInput(
             student_id=student_id,
             session_id=session_id,
             source="live",
             occurred_at=message.created_at,
-            question=tutor_before[-1].content[:MAX_TUTOR_QUESTION_CHARS],
+            question=question[:MAX_TUTOR_QUESTION_CHARS],
             answer=message.content,
             message_id=message.message_id,
             earlier_turns=tuple(pairs),

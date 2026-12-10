@@ -75,6 +75,12 @@ MESSAGES = {
     "insufficient_evidence": "I couldn't find anything in the textbook chapters or the supporting "
     "sources that answers this, so I won't guess. Try asking about motion, forces or Newton's laws.",
 }
+# Instead of the two refusals above, when the message answers BIKI's open Challenge question.
+ATTEMPT_NOT_CHECKED = (
+    "I couldn't find the textbook passage I need to check that answer, so I won't guess whether it is "
+    "right. Tell me the rule or idea you used, or ask for a hint."
+)
+REFUSALS = frozenset({"out_of_scope", "insufficient_evidence", "clarification_needed"})
 
 
 def honest_hint_level(
@@ -227,6 +233,8 @@ class TutorService:
         started = time.perf_counter()
         deadline = deadline or self.new_deadline()
         query = retrieval_query or question
+        # The message answers BIKI's open Challenge question; ``query`` is that question (D52).
+        answering = rewrite is not None and rewrite.method == "open_question"
         failed_stage: list[str] = []  # set once, read by finish()
         latency: dict[str, float | None] = {
             "embedding": None,
@@ -263,6 +271,10 @@ class TutorService:
             evidence = evidence or {}
             embed_info = embed_calls or [self.embedder.last_call]
             answer_text = MESSAGES.get(status, "")
+            if answering and output is None and status in REFUSALS:
+                answer_text = ATTEMPT_NOT_CHECKED
+            # A refusal does not close the question: the student's next message still answers it.
+            still_open = answering and status in REFUSALS
             citations = []
             premise = connection = clarification = None
             if output is not None and status not in ("provider_error", "invalid_output"):
@@ -330,8 +342,11 @@ class TutorService:
                 and "request_budget_exhausted" not in warnings
             ):
                 warnings.append("request_budget_exhausted")
-            if closed_without_correct_attempt(mode, output, history, answer_text):
+            if not still_open and closed_without_correct_attempt(mode, output, history, answer_text):
                 warnings.append("challenge_closed_without_correct_attempt")
+            hint_level = honest_hint_level(mode, output, history, self.settings.challenge_max_hints, warnings)
+            if still_open:
+                hint_level = history[-1].hint_level or 0
             result = TutorAnswer(
                 mode=mode,
                 status=status,  # type: ignore[arg-type]
@@ -339,10 +354,8 @@ class TutorService:
                 premise_correction=premise if citations else None,
                 clarification_question=clarification,
                 contemporary_connection=connection if citations else None,
-                hint_level=honest_hint_level(
-                    mode, output, history, self.settings.challenge_max_hints, warnings
-                ),
-                awaiting_student_attempt=output.awaiting_student_attempt if output else False,
+                hint_level=hint_level,
+                awaiting_student_attempt=still_open or (output.awaiting_student_attempt if output else False),
                 citations=citations,
                 evidence=[
                     EvidenceItem(
@@ -468,10 +481,13 @@ class TutorService:
             f.chunk.score for f in selection.results[-1].fused if f.chunk.category == PRIMARY_CATEGORY
         ]
         own_primary_best = max(own_primary) if own_primary else -1.0  # no NCERT candidate at all
-        if (force_expand and self.settings.retrieval_expansion) or self._should_expand(
-            rewrite, own_best, own_kept, own_primary_best
-        ):
-            expansion = self.expander.expand(question, own_best, deadline)
+        # An attempt's own words are weak by nature ("500 m/s"), so for an attempt the open question
+        # decides: a concept query runs only when that found nothing, and it is about the question.
+        weak = self._should_expand(rewrite, own_best, own_kept, own_primary_best) or (
+            answering and not selection.kept and self.settings.retrieval_expansion
+        )
+        if (force_expand and self.settings.retrieval_expansion) or weak:
+            expansion = self.expander.expand(query if answering else question, own_best, deadline)
             retrieval.expansion = expansion
             latency["expansion"] = expansion.latency_ms
             if expansion.method == "expanded" and expansion.query:
@@ -514,7 +530,11 @@ class TutorService:
         # knowledge base, otherwise insufficient_evidence).
         prompt = build_prompt(mode, question, kept, history, max_hints=self.settings.challenge_max_hints)
         if not kept and not self.settings.generate_without_evidence:
-            judged_out = retrieval.expansion is not None and retrieval.expansion.method == "out_of_scope"
+            judged_out = (
+                not answering  # an answer to BIKI's own question is never off-topic
+                and retrieval.expansion is not None
+                and retrieval.expansion.method == "out_of_scope"
+            )
             warnings.append("generation_skipped: no evidence passed the threshold")
             return finish("out_of_scope" if judged_out else "insufficient_evidence", evidence={})
         repair_errors: list[ProviderError] = []
@@ -642,7 +662,10 @@ class TutorService:
             and not force_expand
             and self.settings.retrieval_expansion
             # as for the first concept query: a rewritten follow-up already is the model's reading
-            and (rewrite is None or rewrite.method in ("not_needed", "self_contained", "fallback"))
+            and (
+                rewrite is None
+                or rewrite.method in ("not_needed", "self_contained", "fallback", "open_question")
+            )
             and deadline.can_start_attempt()
             and deadline.requests.allows_helper()
         ):

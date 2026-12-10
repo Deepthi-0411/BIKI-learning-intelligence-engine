@@ -13,6 +13,9 @@
 
 from __future__ import annotations
 
+import re
+from collections.abc import Sequence
+from dataclasses import dataclass
 from datetime import datetime
 
 from sqlalchemy import case, select
@@ -23,6 +26,60 @@ from app.models import Message
 from app.services.prompt_builder import Turn
 
 FINAL_TUTOR_STATUSES = ("answered", "clarification_needed", "insufficient_evidence", "out_of_scope")
+
+EVIDENCE_MARKER = re.compile(r"\s*\[E\d+(?:\s*,\s*E\d+)*\]")
+NOW_YOU_TRY = "**Now you try:**"  # the label before the question in a teaching reply (mode_challenge.md)
+OPEN_QUESTION_TUTOR_CHARS = 300  # the question is at the end of a longer reply
+
+
+@dataclass(frozen=True)
+class OpenQuestion:
+    """The Challenge question the student is working on (its last tutor turn waits for an attempt)."""
+
+    opening: str | None  # the student's message that started it, e.g. their own textbook problem
+    tutor_text: str
+    hint_level: int
+
+    @property
+    def query(self) -> str:
+        """What to search for while this question is open."""
+        tail = self.tutor_text
+        if len(tail) > OPEN_QUESTION_TUTOR_CHARS:
+            tail = tail[-OPEN_QUESTION_TUTOR_CHARS:].split(" ", 1)[-1]
+        return " ".join(part for part in (self.opening, tail) if part)
+
+    @property
+    def question(self) -> str:
+        """The question in plain words: the student's problem, then what BIKI last asked about it."""
+        asked = self.tutor_text.rsplit(NOW_YOU_TRY, 1)[-1].replace("**", "").strip()
+        return f"{self.opening}\n\nBIKI: {asked}" if self.opening else asked
+
+
+def open_question(turns: Sequence[Turn], window: int) -> OpenQuestion | None:
+    """The open Challenge question at the end of these turns, or ``None``.
+
+    ``window`` is the number of turns that were asked for: when that many came back, the start of
+    the question may be cut off, and an earlier attempt must not be taken for the question.
+    """
+    if not turns:
+        return None
+    last = turns[-1]
+    if last.role != "tutor" or last.mode != "challenge" or not last.awaiting_student_attempt:
+        return None
+    start = len(turns) - 1
+    while start >= 2 and turns[start - 2].role == "tutor" and turns[start - 2].awaiting_student_attempt:
+        start -= 2
+    # A refusal in between ("that is off-topic") keeps the question open but is not the question.
+    asked = next(
+        (t for t in reversed(turns[start:]) if t.role == "tutor" and t.status in (None, "answered")), last
+    )
+    cut_off = start - 1 <= 0 and len(turns) >= window
+    has_opening = start >= 1 and turns[start - 1].role == "student" and not cut_off
+    return OpenQuestion(
+        opening=turns[start - 1].text if has_opening else None,
+        tutor_text=EVIDENCE_MARKER.sub("", asked.text).strip(),
+        hint_level=last.hint_level or 0,
+    )
 
 
 def _shorten(text: str, limit: int) -> str:
@@ -71,6 +128,7 @@ def load_history(
                 mode=m.mode,
                 hint_level=answer.get("hint_level"),
                 awaiting_student_attempt=answer.get("awaiting_student_attempt"),
+                status=m.status,
             )
         )
     return turns
